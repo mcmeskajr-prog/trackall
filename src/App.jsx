@@ -55,7 +55,7 @@ import { searchGoogleBooks } from './api/books';
 import { searchComicVine } from './api/comicvine';
 import { fetchMediaDetails } from './api/details';
 import { fetchPersonalizedRecos } from './api/recommendations';
-import { smartSearch, CACHE, cacheKey } from './api/smartSearch';
+import { smartSearch, searchPage, SEARCH_PAGED_TYPES, CACHE, cacheKey } from './api/smartSearch';
 
 // ─── Contexts ─────────────────────────────────────────────────────────────────
 import { ThemeBridge, LangBridge } from './components/ContextBridges';
@@ -415,6 +415,9 @@ export default function TrackAll() {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResultsByType, setSearchResultsByType] = useState({});
   const searchSeqRef = useRef(0);
+  const searchPagesRef = useRef({});          // página já carregada por tipo («Carregar mais»)
+  const [searchMoreByType, setSearchMoreByType] = useState({}); // tipo → ainda há mais resultados?
+  const [loadingMore, setLoadingMore] = useState(false);
   const searchQueryRef = useRef("");
   const [searchHistory, setSearchHistory] = useState(() => { try { return JSON.parse(localStorage.getItem("trackall_search_history") || "[]"); } catch { return []; } });
   const [isSearching, setIsSearching] = useState(false);
@@ -1839,7 +1842,7 @@ export default function TrackAll() {
     const isNewQuery = qNorm !== searchQueryRef.current;
     searchQueryRef.current = qNorm;
     setIsSearching(true); setSearchError(""); setView("search");
-    if (isNewQuery) setSearchResultsByType({});
+    if (isNewQuery) { setSearchResultsByType({}); setSearchMoreByType({}); searchPagesRef.current = {}; }
     try {
       if (type === "all") {
         const [anime, manga, manhwa, lightnovels, livros, filmes, series, jogos, visualnovels, comics] = await Promise.allSettled([
@@ -1869,6 +1872,8 @@ export default function TrackAll() {
         // Ignorar se entretanto já foi disparada outra pesquisa mais recente
         if (searchSeqRef.current !== mySeq) return;
         setSearchResultsByType(byType);
+        searchPagesRef.current = Object.fromEntries(Object.keys(byType).map(k => [k, 1]));
+        setSearchMoreByType(Object.fromEntries(Object.entries(byType).map(([k, v]) => [k, SEARCH_PAGED_TYPES.includes(k) && v.length >= 20])));
       } else {
         // Limpar cache para garantir resultados frescos ao trocar de tipo
         const ck = cacheKey(q, type);
@@ -1879,6 +1884,8 @@ export default function TrackAll() {
         // os resultados já obtidos para os outros tipos.
         if (searchSeqRef.current !== mySeq) return;
         setSearchResultsByType(prev => ({ ...prev, [type]: typeResults }));
+        searchPagesRef.current[type] = 1;
+        setSearchMoreByType(prev => ({ ...prev, [type]: SEARCH_PAGED_TYPES.includes(type) && typeResults.length >= 20 }));
       }
       // Guardar no histórico
       if (q.trim()) {
@@ -1894,6 +1901,38 @@ export default function TrackAll() {
       if (searchSeqRef.current === mySeq) setIsSearching(false);
     }
   }, [tmdbKey, workerUrl]);
+
+  // «Carregar mais» na Pesquisa: pede a página seguinte (de um tipo, ou de todos os que ainda têm mais no separador «All»)
+  const loadMoreSearch = useCallback(async (tab) => {
+    const q = searchQueryRef.current;
+    if (!q || loadingMore) return;
+    const types = (tab === "all" ? Object.keys(searchMoreByType) : [tab]).filter(t => searchMoreByType[t]);
+    if (!types.length) return;
+    const mySeq = searchSeqRef.current;
+    setLoadingMore(true);
+    try {
+      const pages = await Promise.all(types.map(async (t) => {
+        const next = (searchPagesRef.current[t] || 1) + 1;
+        return [t, next, await searchPage(q, t, { tmdb: tmdbKey, workerUrl }, next)];
+      }));
+      if (searchSeqRef.current !== mySeq) return;
+      const fresh = {}; const more = {};
+      setSearchResultsByType(prev => {
+        const out = { ...prev };
+        for (const [t, next, list] of pages) {
+          const have = new Set((prev[t] || []).map(i => i.id));
+          const add = list.filter(i => !have.has(i.id));
+          fresh[t] = add.length;
+          out[t] = [...(prev[t] || []), ...add];
+        }
+        return out;
+      });
+      for (const [t, next, list] of pages) { searchPagesRef.current[t] = next; more[t] = list.length >= 20; }
+      setSearchMoreByType(prev => ({ ...prev, ...more }));
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [tmdbKey, workerUrl, searchMoreByType, loadingMore]);
 
   // Clicar no nome de um autor (no detalhe de um livro) pesquisa os livros dele
   useEffect(() => {
@@ -2768,7 +2807,7 @@ export default function TrackAll() {
         >
 
         <HomeView onOpenFriendItem={setSelectedItem} onOpenFriend={(id, info) => { setOpenFriendRequest({ id, info }); setView("friends"); }} view={view} setView={setView} profile={profile} user={user} items={items} library={library} setLibrary={setLibrary} stats={stats} homeStatColors={homeStatColors} homeDashboard={homeDashboard} homeFilter={homeFilter} setHomeFilter={setHomeFilter} graveyardOpen={graveyardOpen} setGraveyardOpen={setGraveyardOpen} recos={recos} personalRecos={personalRecos} recoLoading={recoLoading} loadRecos={loadRecos} setFilterStatus={setFilterStatus} setSelectedItem={setSelectedItem} />
-        {seen.current.search && <SearchView view={view} activeTab={activeTab} setActiveTab={setActiveTab} searchQuery={searchQuery} setSearchQuery={setSearchQuery} doSearch={doSearch} isSearching={isSearching} searchError={searchError} searchResultsByType={searchResultsByType} searchHistory={searchHistory} setSearchHistory={setSearchHistory} library={library} setSelectedItem={setSelectedItem} />}
+        {seen.current.search && <SearchView canLoadMore={searchMoreByType} loadingMore={loadingMore} onLoadMore={loadMoreSearch} view={view} activeTab={activeTab} setActiveTab={setActiveTab} searchQuery={searchQuery} setSearchQuery={setSearchQuery} doSearch={doSearch} isSearching={isSearching} searchError={searchError} searchResultsByType={searchResultsByType} searchHistory={searchHistory} setSearchHistory={setSearchHistory} library={library} setSelectedItem={setSelectedItem} />}
         {seen.current.explore && <ExploreView view={view} library={library} setSelectedItem={setSelectedItem} addToLibrary={addToLibrary} workerUrl={workerUrl} onBack={() => goTab("home")} />}
         {seen.current.library && <LibraryView view={view} setView={setView} items={items} filteredLib={filteredLib} sortedLib={sortedLib} library={library} activeTab={activeTab} setActiveTab={setActiveTab} filterStatus={filterStatus} setFilterStatus={setFilterStatus} filterRating={filterRating} setFilterRating={setFilterRating} libSearch={libSearch} setLibSearch={setLibSearch} libSort={libSort} setLibSort={setLibSort} libViewMode={libViewMode} setLibViewModePersist={setLibViewModePersist} searchQuery={searchQuery} doSearch={doSearch} setSelectedItem={setSelectedItem} />}
         <div style={{ display: view === "friends" ? "block" : "none" }}>{seen.current.friends && <>

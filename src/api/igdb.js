@@ -6,13 +6,13 @@ import { shuffle } from '../lib/utils';
 const SC = (id) => id ? `https://cdn.akamai.steamstatic.com/steam/apps/${id}/library_600x900.jpg` : "";
 const SB = (id) => id ? `https://cdn.akamai.steamstatic.com/steam/apps/${id}/header.jpg` : "";
 
-export async function searchIGDB(query, workerUrl) {
+export async function searchIGDB(query, workerUrl, page = 1) {
   if (!workerUrl) return null;
   const url = workerUrl.replace(/\/$/, "") + "/igdb";
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
-    body: `search "${query}"; fields name,cover.url,first_release_date,summary,total_rating,genres.name,involved_companies.company.name,external_games.uid,external_games.category,platforms.name; limit 24; where version_parent = null;`,
+    body: `search "${query}"; fields name,cover.url,first_release_date,summary,total_rating,genres.name,involved_companies.company.name,external_games.uid,external_games.category,platforms.name; limit 24; offset ${(page - 1) * 24}; where version_parent = null;`,
   });
   if (!res.ok) return null;
   const games = await res.json();

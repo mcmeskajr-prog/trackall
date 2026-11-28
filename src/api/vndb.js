@@ -78,12 +78,12 @@ export async function vndbPost(body, workerUrl) {
   return data;
 }
 
-export function buildVndbSearchBody(query) {
-  return { filters: ["search", "=", query], fields: FIELDS, sort: "searchrank", results: VNDB_PER_PAGE };
+export function buildVndbSearchBody(query, page = 1) {
+  return { filters: ["search", "=", query], fields: FIELDS, sort: "searchrank", results: VNDB_PER_PAGE, page: Math.max(page, 1) };
 }
 
-export async function searchVNDB(query, workerUrl) {
-  const d = await vndbPost(buildVndbSearchBody(query), workerUrl);
+export async function searchVNDB(query, workerUrl, page = 1) {
+  const d = await vndbPost(buildVndbSearchBody(query, page), workerUrl);
   return d.results.map((v) => mapVn(v)).filter(Boolean);
 }
 

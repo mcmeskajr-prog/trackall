@@ -2,12 +2,12 @@ import { shuffle } from '../lib/utils';
 
 // ─── TMDB — Filmes e Séries ────────────────────────────────────────────────────
 
-export async function searchTMDB(query, type, key, workerUrl) {
+export async function searchTMDB(query, type, key, workerUrl, page = 1) {
   const ep = type === "filmes" ? "movie" : "tv";
   try {
     if (workerUrl) {
       // Usar Worker — chave não exposta
-      const url = `${workerUrl.replace(/\/$/, "")}/tmdb?endpoint=/search/${ep}&query=${encodeURIComponent(query)}&language=en-US&page=1`;
+      const url = `${workerUrl.replace(/\/$/, "")}/tmdb?endpoint=/search/${ep}&query=${encodeURIComponent(query)}&language=en-US&page=${page}`;
       const res = await fetch(url);
       if (!res.ok) return null;
       const data = await res.json();
@@ -24,7 +24,7 @@ export async function searchTMDB(query, type, key, workerUrl) {
     }
     // Fallback direto (só se não houver workerUrl)
     if (!key) return null;
-    const res = await fetch(`https://api.themoviedb.org/3/search/${ep}?api_key=${key}&query=${encodeURIComponent(query)}&language=en-US&page=1`);
+    const res = await fetch(`https://api.themoviedb.org/3/search/${ep}?api_key=${key}&query=${encodeURIComponent(query)}&language=en-US&page=${page}`);
     if (!res.ok) return null;
     const data = await res.json();
     if (!data.results?.length) return null;
