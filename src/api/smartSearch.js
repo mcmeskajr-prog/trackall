@@ -33,6 +33,28 @@ function sortByRelevance(items, query) {
 }
 
 // ─── smartSearch — escolhe a melhor API por tipo ──────────────────────────────
+// Tipos em que «Carregar mais» funciona (as fontes aceitam paginação sem mexer no Worker)
+export const SEARCH_PAGED_TYPES = ["anime", "manga", "manhwa", "lightnovels", "visualnovels", "filmes", "series", "jogos"];
+
+// Página seguinte de uma pesquisa (page >= 2): devolve só os resultados dessa página, sem cache nem reordenação
+export async function searchPage(query, mediaType, keys = {}, page = 2) {
+  if (!SEARCH_PAGED_TYPES.includes(mediaType)) return [];
+  try {
+    let r = null;
+    if (mediaType === "anime") r = await searchAniList(query, "anime", keys.workerUrl, null, null, page);
+    else if (mediaType === "manga") r = await searchAniList(query, "manga", keys.workerUrl, null, null, page);
+    else if (mediaType === "manhwa") r = await searchAniList(query, "manhwa", keys.workerUrl, null, "KR", page);
+    else if (mediaType === "lightnovels") r = await searchAniList(query, "lightnovels", keys.workerUrl, "NOVEL", null, page);
+    else if (mediaType === "visualnovels") r = await searchVNDB(query, keys.workerUrl, page);
+    else if (mediaType === "filmes" || mediaType === "series") r = await searchTMDB(query, mediaType, keys.tmdb, keys.workerUrl, page);
+    else if (mediaType === "jogos") r = await searchIGDB(query, keys.workerUrl, page);
+    return r || [];
+  } catch (err) {
+    console.error('[Search] Erro ao carregar mais:', err);
+    return [];
+  }
+}
+
 export async function smartSearch(query, mediaType, keys = {}) {
   const ck = cacheKey(query, mediaType);
   if (CACHE.has(ck)) return CACHE.get(ck);

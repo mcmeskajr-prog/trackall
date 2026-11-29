@@ -8,7 +8,7 @@ import { TypeIcon } from "../components/TypeIcon";
 // ─── Vista de Pesquisa ───
 // O estado vive no TrackAll (a pesquisa tem de sobreviver à troca de separador);
 // esta vista só mostra e dispara doSearch.
-export function SearchView({ view, activeTab, setActiveTab, searchQuery, setSearchQuery, doSearch, isSearching, searchError, searchResultsByType, searchHistory, setSearchHistory, library, setSelectedItem }) {
+export function SearchView({ canLoadMore = {}, loadingMore = false, onLoadMore, view, activeTab, setActiveTab, searchQuery, setSearchQuery, doSearch, isSearching, searchError, searchResultsByType, searchHistory, setSearchHistory, library, setSelectedItem }) {
   const { accent, darkMode } = useTheme();
   const { lang, useT } = useLang();
   return (
@@ -80,6 +80,14 @@ export function SearchView({ view, activeTab, setActiveTab, searchQuery, setSear
                   ) : (
                     <div className="media-grid">
                       {currentResults.map((item) => <MediaCard key={item.id} item={item} library={library} onOpen={setSelectedItem} accent={accent} />)}
+                    </div>
+                  )}
+                  {onLoadMore && currentResults.length > 0 && (activeTab === "all" ? Object.values(canLoadMore).some(Boolean) : canLoadMore[activeTab]) && (
+                    <div style={{ textAlign: "center", padding: "28px 0 8px" }}>
+                      <button onClick={() => onLoadMore(activeTab)} disabled={loadingMore} className="glass-ctl" style={{ padding: "10px 28px", borderRadius: 8, border: `1px solid ${accent}66`, background: "transparent", color: accent, fontWeight: 800, fontSize: 13, cursor: loadingMore ? "default" : "pointer", opacity: loadingMore ? 0.6 : 1, fontFamily: "inherit" }}>
+                        {loadingMore ? (lang === "en" ? "Loading…" : "A carregar…") : (lang === "en" ? "Load more" : "Carregar mais")}
+                      </button>
+                      <div style={{ color: "#484f58", fontSize: 12, marginTop: 8 }}>{lang === "en" ? `Showing ${currentResults.length}` : `A mostrar ${currentResults.length}`}</div>
                     </div>
                   )}
                 </>

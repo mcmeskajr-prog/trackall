@@ -3,14 +3,14 @@ import { shuffle } from '../lib/utils';
 
 // ─── AniList — Anime, Manga, Manhwa, Light Novels (sem chave, CORS aberto) ────
 
-export async function searchAniList(query, type, workerUrl, format = null, country = null) {
+export async function searchAniList(query, type, workerUrl, format = null, country = null, page = 1) {
   const mediaType = type === "anime" ? "ANIME" : "MANGA";
   let extraFilters = "";
   if (format) extraFilters += `,format_in:[${format}]`;
   if (country) extraFilters += `,countryOfOrigin:"${country}"`;
   const body = JSON.stringify({
-    query: `query($s:String,$t:MediaType){Page(perPage:24){media(search:$s,type:$t,sort:SEARCH_MATCH${extraFilters}){id title{romaji english native}coverImage{large medium}startDate{year}description(asHtml:false)averageScore episodes chapters duration genres studios(isMain:true){nodes{name}}staff(perPage:2,sort:RELEVANCE){nodes{name{full}}}}}}`,
-    variables: { s: query, t: mediaType },
+    query: `query($s:String,$t:MediaType,$p:Int){Page(page:$p,perPage:24){media(search:$s,type:$t,sort:SEARCH_MATCH${extraFilters}){id title{romaji english native}coverImage{large medium}startDate{year}description(asHtml:false)averageScore episodes chapters duration genres studios(isMain:true){nodes{name}}staff(perPage:2,sort:RELEVANCE){nodes{name{full}}}}}}`,
+    variables: { s: query, t: mediaType, p: page },
   });
   const opts = { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body };
   const direct = "https://graphql.anilist.co";
