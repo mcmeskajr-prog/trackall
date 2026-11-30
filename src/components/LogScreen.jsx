@@ -91,7 +91,7 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
         </button>
       </div>
 
-      <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+      <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", display: "flex", flexDirection: "column" }}>
         {/* Item */}
         <div style={{ ...row, display: "flex", gap: 14, alignItems: "center" }}>
           {(item.cover || item.thumbnailUrl)
@@ -134,10 +134,10 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
         </div>
 
         {/* Nota pessoal */}
-        <div style={{ ...row, paddingTop: 14, paddingBottom: 14 }}>
+        <div style={{ ...row, paddingTop: 14, paddingBottom: 14, flex: isMobileDevice ? "1 0 auto" : "0 0 auto", display: "flex", flexDirection: "column", borderBottom: isMobileDevice && !showHighlight ? "none" : row.borderBottom }}>
           <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={isMobileDevice ? 5 : 4}
             placeholder={en ? "Personal note (optional)…" : "Nota pessoal (opcional)…"}
-            style={{ width: "100%", boxSizing: "border-box", resize: "none", background: "transparent", border: "none", outline: "none", color: fg, fontFamily: "inherit", fontSize: 16, lineHeight: 1.5, padding: 0 }} />
+            style={{ width: "100%", boxSizing: "border-box", resize: "none", background: "transparent", border: "none", outline: "none", color: fg, fontFamily: "inherit", fontSize: 16, lineHeight: 1.5, padding: 0, flex: isMobileDevice ? 1 : "none", minHeight: isMobileDevice ? 110 : undefined }} />
         </div>
 
         {/* Destacar */}
