@@ -133,6 +133,7 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                     accent={accent}
                     columns={typeof window !== 'undefined' && window.innerWidth < 480 ? 3 : 5}
                     size={mode === "large" ? "large" : "normal"}
+                    hideInfo={!isMobileDevice && activeTab !== "all"}
                   />
                 )}
                 {isMobileDevice && sortedLib.length > 0 && mode !== "shelves" && (
