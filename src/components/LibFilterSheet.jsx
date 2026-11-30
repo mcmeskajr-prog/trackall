@@ -7,7 +7,7 @@ import { useTheme } from "../contexts/ThemeContext";
 // Folha «Filtros» da Biblioteca (telemóvel): estado, ordenar, género, nota mínima e pesquisa.
 // A barra «Mostrar N» está colada ao fundo da folha (de ponta a ponta, sem flutuar).
 export function LibFilterSheet({ onClose, count, onClear, activeCount, filterStatus, setFilterStatus, libSort, setLibSort, filterMinRating, setFilterMinRating, filterGenre, setFilterGenre, libSearch, setLibSearch, genres }) {
-  const { accent, darkMode } = useTheme();
+  const { accent, darkMode, isMobileDevice } = useTheme();
   const { lang, useT } = useLang();
   const en = lang === "en";
   const [moreGenres, setMoreGenres] = useState(false);
@@ -26,10 +26,12 @@ export function LibFilterSheet({ onClose, count, onClear, activeCount, filterSta
 
   return createPortal(
     <>
-      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.55)" }} />
-      <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, top: 70, zIndex: 1001, background: sheetBg, borderRadius: "24px 24px 0 0", borderTop: `1px solid ${line}`, display: "flex", flexDirection: "column", boxShadow: "0 -18px 50px rgba(0,0,0,0.5)" }}>
-        <div style={{ width: 42, height: 4, borderRadius: 2, background: "rgba(128,128,128,0.35)", margin: "10px auto 6px", flexShrink: 0 }} />
-        <div style={{ flex: 1, overflowY: "auto", padding: "6px 18px 24px", WebkitOverflowScrolling: "touch" }}>
+      <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: isMobileDevice ? 45 : 1000, background: "rgba(0,0,0,0.55)" }} />
+      <div role="dialog" aria-label={en ? "Filters" : "Filtros"} style={isMobileDevice
+        ? { position: "fixed", left: 0, right: 0, bottom: "calc(74px + env(safe-area-inset-bottom))", top: 70, zIndex: 46, background: sheetBg, borderRadius: "24px 24px 0 0", borderTop: `1px solid ${line}`, display: "flex", flexDirection: "column" }
+        : { position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", width: 520, maxWidth: "calc(100vw - 32px)", maxHeight: "min(760px, 88vh)", zIndex: 1001, background: sheetBg, borderRadius: 12, border: `1px solid ${line}`, display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "0 30px 80px rgba(0,0,0,0.6)" }}>
+        {isMobileDevice && <div style={{ width: 42, height: 4, borderRadius: 2, background: "rgba(128,128,128,0.35)", margin: "10px auto 6px", flexShrink: 0 }} />}
+        <div style={{ flex: 1, overflowY: "auto", padding: isMobileDevice ? "6px 18px 24px" : "20px 24px 24px", WebkitOverflowScrolling: "touch" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ fontSize: 19, fontWeight: 800, color: fg }}>{en ? "Filters" : "Filtros"}</span>
             {activeCount > 0 && <button type="button" onClick={onClear} style={{ background: "none", border: "none", color: accent, fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, cursor: "pointer", padding: 4 }}>{en ? "Clear" : "Limpar"}</button>}
@@ -66,7 +68,7 @@ export function LibFilterSheet({ onClose, count, onClear, activeCount, filterSta
           <div style={{ height: 70 }} />
         </div>
         {/* Barra colada ao fundo da folha */}
-        <button type="button" onClick={onClose} style={{ flexShrink: 0, width: "100%", height: `calc(62px + env(safe-area-inset-bottom))`, paddingBottom: "env(safe-area-inset-bottom)", border: "none", background: accent, color: textOn, fontFamily: "inherit", fontSize: 16, fontWeight: 800, cursor: "pointer" }}>
+        <button type="button" onClick={onClose} style={{ flexShrink: 0, width: "100%", height: 58, border: "none", background: accent, color: textOn, fontFamily: "inherit", fontSize: 16, fontWeight: 800, cursor: "pointer" }}>
           {en ? `Show ${count}` : `Mostrar ${count}`}
         </button>
       </div>
