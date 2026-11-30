@@ -19,7 +19,7 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
   const { lang, useT } = useLang();
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Telemóvel: «list» passa a «prateleiras» · PC: «prateleiras» cai em «list»
-  const mode = isMobileDevice ? (libViewMode === "list" ? "shelves" : libViewMode === "large" ? "grid" : libViewMode) : libViewMode;
+  const mode = isMobileDevice ? (libViewMode === "list" ? "shelves" : libViewMode === "large" ? "grid" : libViewMode) : libViewMode === "large" ? "grid" : libViewMode;
   const activeFilters = (filterStatus !== "all" ? 1 : 0) + (filterMinRating > 0 ? 1 : 0) + (filterGenre ? 1 : 0) + (libSearch.trim() ? 1 : 0) + (filterRating !== null ? 1 : 0);
   const genres = useMemo(() => {
     const c = {};
@@ -48,9 +48,8 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                         { id: "grid", d: <g><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></g> },
                         { id: "compact", d: <g><rect x="3" y="3" width="4.5" height="4.5" rx=".8" /><rect x="9.8" y="3" width="4.5" height="4.5" rx=".8" /><rect x="16.5" y="3" width="4.5" height="4.5" rx=".8" /><rect x="3" y="9.8" width="4.5" height="4.5" rx=".8" /><rect x="9.8" y="9.8" width="4.5" height="4.5" rx=".8" /><rect x="16.5" y="9.8" width="4.5" height="4.5" rx=".8" /><rect x="3" y="16.5" width="4.5" height="4.5" rx=".8" /><rect x="9.8" y="16.5" width="4.5" height="4.5" rx=".8" /><rect x="16.5" y="16.5" width="4.5" height="4.5" rx=".8" /></g> },
                         { id: "shelves", d: <path d="M4 9h16M4 20h16M7 9V4h3v5M12 9V5h3v4M4 20v-3M20 20v-3" /> },
-                        { id: "large", pc: true, d: <rect x="5" y="4" width="14" height="16" rx="1.5" /> },
                         { id: "list", pc: true, d: <path d="M4 6h16M4 12h16M4 18h16" /> },
-                      ].filter((m) => isMobileDevice ? !m.pc : true).sort((x, y) => isMobileDevice ? 0 : ["grid", "large", "compact", "list", "shelves"].indexOf(x.id) - ["grid", "large", "compact", "list", "shelves"].indexOf(y.id)).map((m) => (
+                      ].filter((m) => isMobileDevice ? !m.pc : true).sort((x, y) => isMobileDevice ? 0 : ["grid", "compact", "list", "shelves"].indexOf(x.id) - ["grid", "compact", "list", "shelves"].indexOf(y.id)).map((m) => (
                         <button key={m.id} type="button" onClick={() => setLibViewModePersist(m.id)} aria-label={m.id} style={{ width: 34, height: 34, borderRadius: 9, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, background: mode === m.id ? (darkMode ? "rgba(255,255,255,0.14)" : "#e2e8f0") : "transparent", color: mode === m.id ? (darkMode ? "#fff" : "#0f172a") : "#8b949e" }}>
                           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{m.d}</svg>
                         </button>
