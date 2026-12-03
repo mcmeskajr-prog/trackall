@@ -1,6 +1,6 @@
-import { useState, Suspense } from "react";
+import { useState } from "react";
 import { exportAllData } from "../lib/exportData";
-import { supa, supabase } from "../config/supabase";
+import { supabase } from "../config/supabase";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { PersonalizeMobile } from "./PersonalizeMobile";
 
@@ -145,7 +145,6 @@ export function ProfileSettings(props) {
         <button onClick={() => setShowLetterboxd(true)} style={{ padding: "7px 14px", fontSize: 12, fontWeight: 700, borderRadius: 10, background: "#00e05422", border: "1px solid #00e05444", color: "#00e054", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>{useT("importMihon").replace("Import Mihon","Import").replace("Importar Mihon","Importar")}</button>
       </div>
     </div>
-
 
           </>)}
           {settingsSection === "apis" && (<>
