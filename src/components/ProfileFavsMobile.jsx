@@ -92,13 +92,13 @@ export const HofGridMobile = memo(function HofGridMobile({ list, accent, darkMod
       {slots.map((item, i) => {
         if (!item) return (
           <button key={`e${i}`} type="button" aria-label={lang === "en" ? "Add to Hall of Fame" : "Adicionar ao Hall of Fame"} onClick={onAdd}
-            style={{ width: "100%", aspectRatio: "2/3", borderRadius: 10, border: `1.5px dashed ${accent}66`, background: "transparent", color: accent, fontSize: 22, fontWeight: 300, cursor: "pointer", padding: 0 }}>+</button>
+            style={{ width: "100%", aspectRatio: "2/3", borderRadius: 3, border: `1.5px dashed ${accent}66`, background: "transparent", color: accent, fontSize: 22, fontWeight: 300, cursor: "pointer", padding: 0 }}>+</button>
         );
         const coverSrc = item.customCover || item.cover;
         const score = findLibraryEntry(library, item.id, item.type)?.item?.userRating ?? item.userRating ?? 0;
         return (
           <div key={item.id} data-ridx={i} onClick={() => onOpen && onOpen(item)} title={item.title}
-            style={{ position: "relative", width: "100%", aspectRatio: "2/3", borderRadius: 10, overflow: "hidden", cursor: "pointer", background: gradientFor(item.id), boxShadow: "0 4px 10px -6px rgba(0,0,0,0.8)", transition: "transform .15s" }}>
+            style={{ position: "relative", width: "100%", aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", cursor: "pointer", background: gradientFor(item.id), boxShadow: "0 4px 10px -6px rgba(0,0,0,0.8)", transition: "transform .15s" }}>
             {coverSrc && <CoverImg hi src={coverSrc} alt={item.title} loading="lazy" decoding="async" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} onError={(e) => { e.currentTarget.style.display = "none"; }} />}
             {score > 0 && <div style={{ position: "absolute", right: 3, top: 3, padding: "1px 4px 1px 3px", borderRadius: 6, background: "rgba(0,0,0,0.6)", color: "#fbcfe8", fontSize: 9, fontWeight: 800, display: "flex", alignItems: "center", gap: 2, lineHeight: 1.3, pointerEvents: "none" }}><Sakura size={8} />{score}</div>}
             {item._feat && <div aria-hidden style={{ position: "absolute", inset: 0, borderRadius: "inherit", boxShadow: `inset 0 0 0 2px ${accent}`, pointerEvents: "none", zIndex: 3 }} />}
@@ -136,7 +136,7 @@ function Stack({ items, wide }) {
         const pos = slots[j] - mean;
         const dropPct = (ARC_DROP * slots[j] * slots[j]) / (H / 1.5);
         return (
-          <div key={it.id} style={{ position: "absolute", left: `${50 - w / 2 + pos * w * STEP}%`, top: `${dropPct}%`, width: `${w}%`, aspectRatio: "2/3", borderRadius: 7, overflow: "hidden", zIndex: n - j, background: gradientFor(it.id), boxShadow: "0 2px 8px rgba(0,0,0,0.45)", transform: `rotate(${(pos * ARC_ROT).toFixed(1)}deg)`, transformOrigin: "50% 100%", pointerEvents: "none" }}>
+          <div key={it.id} style={{ position: "absolute", left: `${50 - w / 2 + pos * w * STEP}%`, top: `${dropPct}%`, width: `${w}%`, aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", zIndex: n - j, background: gradientFor(it.id), boxShadow: "0 2px 8px rgba(0,0,0,0.45)", transform: `rotate(${(pos * ARC_ROT).toFixed(1)}deg)`, transformOrigin: "50% 100%", pointerEvents: "none" }}>
             {src && <CoverImg hi src={src} alt={it.title} loading="lazy" decoding="async" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} onError={(e) => { e.currentTarget.style.display = "none"; }} />}
           </div>
         );
@@ -171,7 +171,7 @@ function TypeSheet({ t, list, accent, darkMode, lang, ratingOf, onOpen, onReorde
               <div data-ridx={0} style={{ position: "relative", borderRadius: 12, overflow: "hidden", padding: 16, background: darkMode ? `linear-gradient(135deg, ${accent}33, #161020 70%)` : `linear-gradient(135deg, ${accent}2e, #ffffff 75%)`, border: `1px solid ${accent}66`, transition: "transform .15s" }}>
                 <div style={{ position: "relative", display: "flex", gap: 16 }}>
                   <div onClick={() => onOpen && onOpen(first)} style={{ cursor: "pointer", flexShrink: 0 }}>
-                    {cover(first, { width: 132, height: 198, borderRadius: 14, boxShadow: `0 0 0 2px ${accent}, 0 16px 30px -10px rgba(0,0,0,0.6)` })}
+                    {cover(first, { width: 132, height: 198, borderRadius: 3, boxShadow: `0 0 0 2px ${accent}, 0 16px 30px -10px rgba(0,0,0,0.6)` })}
                   </div>
                   <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
@@ -193,7 +193,7 @@ function TypeSheet({ t, list, accent, darkMode, lang, ratingOf, onOpen, onReorde
                   const i = k + 1, r = ratingOf(it);
                   const lone = rest.length % 2 === 1 && k === rest.length - 1; // sem fila órfã: a última fica centrada
                   return (
-                    <div key={it.id} data-ridx={i} style={{ position: "relative", aspectRatio: "2/3", borderRadius: 16, overflow: "hidden", background: gradientFor(it.id), boxShadow: "0 10px 20px -12px rgba(0,0,0,0.8)", transition: "transform .15s", ...(lone ? { gridColumn: "1 / -1", width: "calc(50% - 5px)", justifySelf: "center" } : null) }}>
+                    <div key={it.id} data-ridx={i} style={{ position: "relative", aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", background: gradientFor(it.id), boxShadow: "0 10px 20px -12px rgba(0,0,0,0.8)", transition: "transform .15s", ...(lone ? { gridColumn: "1 / -1", width: "calc(50% - 5px)", justifySelf: "center" } : null) }}>
                       <div onClick={() => onOpen && onOpen(it)} style={{ position: "absolute", inset: 0, cursor: "pointer" }}>
                         {(it.customCover || it.cover) && <CoverImg hi src={it.customCover || it.cover} alt="" loading="lazy" decoding="async" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} onError={(e) => { e.currentTarget.style.display = "none"; }} />}
                         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "36px 12px 11px", background: "linear-gradient(transparent, rgba(0,0,0,0.85))", color: "#fff", pointerEvents: "none" }}>
