@@ -7,7 +7,7 @@ import { TypeIcon } from "./TypeIcon";
 import { CoverImg } from "./CoverImg";
 import { prefetchMediaDetails } from "../api/details";
 
-export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent, hideStatus }) {
+export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent, hideStatus, hideInfo = false }) {
   const { lang, useT } = useLang();
   const libItem = findLibraryEntry(library, item.id, item.type)?.item;
   const inLib = !!libItem;
@@ -81,7 +81,7 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
           </div>
         </div>
       </div>
-      <div className="card-info" style={{ padding: "6px 8px 8px" }}>
+      {!hideInfo && <div className="card-info" style={{ padding: "6px 8px 8px" }}>
         <p className="card-info-title card-title-text" style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.3, marginBottom: 2, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{item.title}</p>
         <p className="card-info-meta" style={{ fontSize: 11, color: "#484f58" }}>
           {MEDIA_TYPES.find((t) => t.id === item.type)? mediaLabel(MEDIA_TYPES.find(t=>t.id===item.type), lang) : ''}{item.year ? ` · ${item.year}` : ""}
@@ -94,7 +94,7 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
         {!inLib && (
           <div style={{ marginTop: 8, padding: "5px 0", borderTop: "1px solid #21262d", fontSize: 11, color: accent, fontWeight: 600 }}>{lang === "en" ? "+ Add" : "+ Adicionar"}</div>
         )}
-      </div>
+      </div>}
     </div>
   );
 }); // end memo(MediaCard)

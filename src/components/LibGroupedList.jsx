@@ -7,7 +7,12 @@ import { MEDIA_TYPES, STATUS_OPTIONS, mediaLabel } from "../config/constants";
 import { TypeIcon } from "./TypeIcon";
 
 export function LibGroupedList({ items, library, onOpen }) {
-  const { accent, darkMode, isMobileDevice } = useTheme();
+  const { accent, darkMode: pageDark, panelDark, panelBg, isMobileDevice } = useTheme();
+  const darkMode = panelBg ? (panelDark ?? pageDark) : pageDark;
+  // Fundo das linhas: segue o painel/opacidade escolhidos nas definições (como os restantes cartões)
+  const rowBg = panelBg || (darkMode ? "linear-gradient(160deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)), rgba(12,14,18,0.6)" : "rgba(255,255,255,0.85)");
+  const rowBorder = darkMode ? "rgba(255,255,255,0.08)" : "#e2e8f0";
+  const fmtDate = (ts) => { try { return new Date(ts).toLocaleDateString(lang === "en" ? "en-GB" : "pt-PT", { day: "numeric", month: "short", year: "numeric" }); } catch { return ""; } };
   const { lang } = useLang();
 
   const [collapsed, setCollapsed] = useState({});
@@ -39,23 +44,22 @@ export function LibGroupedList({ items, library, onOpen }) {
                 const coverSrc = libItem?.customCover || item.cover || item.thumbnailUrl;
                 return (
                   <div key={item.id} onClick={() => onOpen(item)} style={{
-                    display: "flex", alignItems: "center", gap: 12, padding: "7px 10px",
-                    borderRadius: 8, cursor: "pointer",
-                    background: darkMode ? "#161b22" : "rgba(255,252,247,0.8)",
-                    border: `1px solid ${darkMode ? "#21262d" : "#e8e0d5"}`,
-                    transition: "background 0.12s",
+                    display: "flex", alignItems: "center", gap: 12, padding: "7px 12px",
+                    borderRadius: 8, cursor: "pointer", background: rowBg, border: `1px solid ${rowBorder}`,
+                    backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", transition: "border-color 0.12s",
                   }}
-                    onMouseEnter={e => e.currentTarget.style.background = darkMode ? "#1c2128" : "#fffcf7"}
-                    onMouseLeave={e => e.currentTarget.style.background = darkMode ? "#161b22" : "rgba(255,252,247,0.8)"}>
-                    <div style={{ width: 34, height: 48, borderRadius: 5, overflow: "hidden", flexShrink: 0, background: gradientFor(item.id) }}>
+                    onMouseEnter={e => e.currentTarget.style.borderColor = darkMode ? "rgba(255,255,255,0.22)" : "#cbd5e1"}
+                    onMouseLeave={e => e.currentTarget.style.borderColor = rowBorder}>
+                    <div style={{ width: 34, height: 48, borderRadius: 3, overflow: "hidden", flexShrink: 0, background: gradientFor(item.id) }}>
                       {coverSrc && <img src={coverSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" />}
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <p style={{ fontSize: 13, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: darkMode ? "#e6edf3" : "#1a1a2e" }}>{item.title}</p>
-                      {item.year && <p style={{ fontSize: 11, color: "#8b949e", marginTop: 1 }}>{item.year}</p>}
+                      <p style={{ fontSize: 13, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: darkMode ? "#e6edf3" : "#1a1a2e" }}>{item.title}{item.year && <span style={{ fontWeight: 500, color: "#8b949e", marginLeft: 8, fontSize: 11 }}>{item.year}</span>}</p>
+                      {libItem?.userNote?.trim() && <p style={{ fontSize: 12, color: darkMode ? "#9aa6b2" : "#64748b", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{libItem.userNote.trim().replace(/\s+/g, " ")}</p>}
                     </div>
-                    {status && <span style={{ fontSize: 12, flexShrink: 0 }}>{status.emoji}</span>}
-                    {libItem?.userRating > 0 && <span style={{ fontSize: 12, color: "#f59e0b", fontWeight: 800, flexShrink: 0 }}>★ {libItem.userRating}</span>}
+                    {status && <span style={{ fontSize: 12, flexShrink: 0, color: status.color }}>{status.emoji}</span>}
+                    {libItem?.userRating > 0 && <span style={{ fontSize: 12, color: "#f59e0b", fontWeight: 800, flexShrink: 0, minWidth: 34, textAlign: "right" }}>★ {libItem.userRating}</span>}
+                    {!isMobileDevice && <span style={{ fontSize: 11.5, color: "#8b949e", flexShrink: 0, width: 92, textAlign: "right" }}>{libItem?.userStatus === "completo" && (libItem.completedAt || libItem.addedAt) ? fmtDate(libItem.completedAt || libItem.addedAt) : ""}</span>}
                   </div>
                 );
               })}

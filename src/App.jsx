@@ -74,7 +74,7 @@ const FriendsView = lazyNamed(() => import('./components/FriendsView'), 'Friends
 const CollectionViewer = lazyNamed(() => import('./components/CollectionViewer'), 'CollectionViewer');
 const TierListEditor = lazyNamed(() => import('./components/TierListEditor'), 'TierListEditor');
 const TierListViewer = lazyNamed(() => import('./components/TierListViewer'), 'TierListViewer');
-import { RatingOverlay } from './components/RatingOverlay'; // estático: abre instantâneo no Log Rápido
+import { LogScreen } from './components/LogScreen'; // estático: abre instantâneo no Log Rápido
 
 // ─── Configurações padrão ────────────────────────────────────────────────────
 const DEFAULT_TMDB_KEY = ""; // Chave movida para o Cloudflare Worker (variável TMDB_KEY)
@@ -431,6 +431,8 @@ export default function TrackAll() {
   const [filterRating, setFilterRating] = useState(null); // null | "rated" | nota exata (vem das estatísticas do perfil)
   const [libSort, setLibSort] = usePersistedState("trackall_lib_sort", "date", v => ["date", "title", "rating"].includes(v));
   const [libSearch, setLibSearch] = useState("");
+  const [filterMinRating, setFilterMinRating] = useState(0);   // Filtros (telemóvel): nota mínima · 0 = sem filtro
+  const [filterGenre, setFilterGenre] = useState(null);        // Filtros (telemóvel): género · null = sem filtro
   const [libViewMode, setLibViewMode] = useState(() => { 
     try { 
       const saved = localStorage.getItem("trackall_lib_view") || "grid";
@@ -456,7 +458,6 @@ export default function TrackAll() {
   const logInputRef = useRef(null);
   const [quickSearchOpen, setQuickSearchOpen] = useState(false);
   const [quickSearchType, setQuickSearchType] = useState(null);
-  const logPrevRef = useRef(null); // estado anterior do título no Log Rápido (para «Desfazer»)
   const [logPendingItem, setLogPendingItem] = useState(null); // item awaiting rating after log
   const [favorites, setFavorites] = useState([]);
   const [recos, setRecos] = useState({});
@@ -1727,6 +1728,47 @@ export default function TrackAll() {
     showNotif(at ? (lang === "en" ? "Date saved" : "Data guardada") : (lang === "en" ? "Date removed" : "Data removida"), accent);
   }, [library, accent, lang]);
 
+  // Log Rápido → «Registar»: grava tudo de uma vez (estado, data, nota, nota pessoal, «já vi antes») e deixa «Desfazer»
+  const saveLog = (pending, ex) => {
+    const normalized = normalizeMediaItem(pending);
+    const matched = findLibraryEntry(libraryRef.current, normalized.id, normalized.type);
+    const canonicalId = normalizeMediaId(normalized.id, normalized.type);
+    const prev = matched ? { key: matched.key, item: matched.item } : null;
+    const next = { ...libraryRef.current };
+    if (matched?.key && matched.key !== canonicalId) delete next[matched.key];
+    const base = matched?.item || { ...normalized, userRating: 0 };
+    let upd;
+    if (ex.again && matched) {
+      upd = { ...addRevision(base, { at: ex.at || Date.now(), rating: ex.rating }), id: canonicalId, userStatus: "completo" };
+    } else {
+      const { addedAt: baseAdded, ...rest } = base;
+      upd = { ...rest, id: canonicalId, userStatus: ex.status, ...(ex.rating > 0 ? { userRating: ex.rating } : {}) };
+      if (ex.status === "completo") {
+        if (ex.at === undefined) { if (baseAdded) upd.addedAt = baseAdded; }
+        else if (ex.at) { upd.addedAt = ex.at; upd.completedAt = base.completedAt || ex.at; } // at = null → «Sem data»
+      } else {
+        upd.addedAt = baseAdded || Date.now();
+      }
+    }
+    const noteTxt = (ex.note || "").trim();
+    if (noteTxt !== (base.userNote || "").trim()) upd.userNote = noteTxt;
+    next[canonicalId] = upd;
+    saveLibrary(next);
+    showNotif(`"${(pending.title || "Item").slice(0, 24)}" ✓${upd.userRating > 0 && ex.rating > 0 ? `  ★ ${ex.rating}` : ""}`, accent, {
+      label: lang === "en" ? "Undo" : "Desfazer",
+      onClick: () => {
+        const cur = { ...libraryRef.current };
+        delete cur[canonicalId];
+        if (prev) cur[prev.key] = prev.item;
+        saveLibrary(cur);
+        showNotif(lang === "en" ? "Undone ✓" : "Desfeito ✓", "#10b981");
+      },
+    });
+    if (navigator.vibrate) navigator.vibrate(30);
+    if (ex.favorite) toggleFavorite(upd);
+    if (ex.hof) toggleHallOfFame(upd);
+  };
+
   // «Completar outra vez»: acrescenta uma revisão (data + nota desta vez); não mexe na entrada original
   const addRewatch = useCallback((id, { at, rating } = {}) => {
     const matched = findLibraryEntry(libraryRef.current, id);
@@ -2004,19 +2046,23 @@ export default function TrackAll() {
     if (filterStatus !== "all" && i.userStatus !== filterStatus) return false;
     if (activeTab !== "all" && i.type !== activeTab) return false;
     if (filterRating === "rated" ? !(i.userRating > 0) : (filterRating !== null && i.userRating !== filterRating)) return false;
+    if (filterMinRating > 0 && !(i.userRating >= filterMinRating)) return false;
+    if (filterGenre && !(Array.isArray(i.genres) && i.genres.includes(filterGenre))) return false;
     if (libSearch.trim()) {
       const q = libSearch.toLowerCase().trim(); // procura no título e também nos géneros (as tags do detalhe)
       const hit = (arr) => Array.isArray(arr) && arr.some((g) => String(g).toLowerCase().includes(q));
       if (!i.title?.toLowerCase().includes(q) && !hit(i.genres) && !hit(i.keywords)) return false;
     }
     return true;
-  }), [items, filterStatus, activeTab, libSearch, filterRating]);
+  }), [items, filterStatus, activeTab, libSearch, filterRating, filterMinRating, filterGenre]);
 
   // Estatísticas do perfil → abre a Biblioteca já filtrada
   const openLibraryFiltered = ({ type, status, rating, sort } = {}) => {
     setActiveTab(type || "all");
     setFilterStatus(status || "all");
     setFilterRating(rating ?? null);
+    setFilterMinRating(0);
+    setFilterGenre(null);
     setLibSearch("");
     if (sort) setLibSort(sort);
     setView("library");
@@ -2627,62 +2673,14 @@ export default function TrackAll() {
 
         {/* ── Rating prompt after quick-log ── */}
         {logPendingItem && (
-          <RatingOverlay
+          <LogScreen
             item={logPendingItem}
-           
-            library={library}
-            again={!!logPendingItem._again}
-            revCount={(() => { const e = findLibraryEntry(library, logPendingItem.id, logPendingItem.type); return Array.isArray(e?.item?.revisions) ? e.item.revisions.length : 0; })()}
+            existing={findLibraryEntry(library, logPendingItem.id, logPendingItem.type)?.item || null}
             isFavorite={(() => { const ids = new Set(mediaIdCandidates(logPendingItem.id, logPendingItem.type) || []); return activeFavorites.some(f => ids.has(f?.id)); })()}
             isHallOfFame={(() => { const ids = new Set(mediaIdCandidates(logPendingItem.id, logPendingItem.type)); return ((activeProfile && activeProfile.hallOfFame) || []).some(h => ids.has(h.id)); })()}
             canHallOfFame={((activeProfile && activeProfile.hallOfFame) || []).length < 10}
-            onDone={(rating, extra) => {
-              const pending = logPendingItem;
-              setLogPendingItem(null);
-              const normalizedPending = normalizeMediaItem(pending);
-              const matched = getLibraryMatch(normalizedPending.id, normalizedPending.type);
-              const canonicalId = normalizeMediaId(normalizedPending.id, normalizedPending.type);
-              if (!extra) { // «Saltar» / fora: não muda mais nada (o título já ficou completo)
-                const prev0 = logPrevRef.current;
-                showNotif(`"${(pending.title || "Item").slice(0, 30)}" ✓`, accent, {
-                  label: lang === "en" ? "Undo" : "Desfazer",
-                  onClick: () => {
-                    const cur = { ...libraryRef.current };
-                    delete cur[canonicalId];
-                    if (prev0) cur[prev0.key] = prev0.item;
-                    saveLibrary(cur);
-                    showNotif(lang === "en" ? "Undone ✓" : "Desfeito ✓", "#10b981");
-                  },
-                });
-                return;
-              }
-              const next = { ...libraryRef.current };
-              if (matched?.key && matched.key !== canonicalId) delete next[matched.key];
-              const base = matched?.item || normalizedPending;
-              let upd;
-              if (pending._again) {
-                upd = { ...addRevision(base, { at: extra.at || Date.now(), rating }), id: canonicalId, userStatus: "completo" };
-              } else {
-                const { addedAt: _a, ...rest } = base;
-                upd = { ...rest, id: canonicalId, userStatus: "completo", ...(rating > 0 ? { userRating: rating } : {}) };
-                if (extra.at) { upd.addedAt = extra.at; upd.completedAt = base.completedAt || extra.at; } // «Sem data» (at = null) deixa sem data
-              }
-              next[canonicalId] = upd;
-              saveLibrary(next);
-              const prev = logPrevRef.current;
-              showNotif(`"${(pending.title || "Item").slice(0, 24)}" ✓${rating > 0 ? `  ★ ${rating}` : ""}`, accent, {
-                label: lang === "en" ? "Undo" : "Desfazer",
-                onClick: () => {
-                  const cur = { ...libraryRef.current };
-                  delete cur[canonicalId];
-                  if (prev) cur[prev.key] = prev.item;
-                  saveLibrary(cur);
-                  showNotif(lang === "en" ? "Undone ✓" : "Desfeito ✓", "#10b981");
-                },
-              });
-              if (extra.favorite) toggleFavorite(upd);
-              if (extra.hof) toggleHallOfFame(upd);
-            }}
+            onClose={() => setLogPendingItem(null)}
+            onSave={(ex) => { const pending = logPendingItem; setLogPendingItem(null); saveLog(pending, ex); }}
           />
         )}
 
@@ -2809,7 +2807,7 @@ export default function TrackAll() {
         <HomeView onOpenFriendItem={setSelectedItem} onOpenFriend={(id, info) => { setOpenFriendRequest({ id, info }); setView("friends"); }} view={view} setView={setView} profile={profile} user={user} items={items} library={library} setLibrary={setLibrary} stats={stats} homeStatColors={homeStatColors} homeDashboard={homeDashboard} homeFilter={homeFilter} setHomeFilter={setHomeFilter} graveyardOpen={graveyardOpen} setGraveyardOpen={setGraveyardOpen} recos={recos} personalRecos={personalRecos} recoLoading={recoLoading} loadRecos={loadRecos} setFilterStatus={setFilterStatus} setSelectedItem={setSelectedItem} />
         {seen.current.search && <SearchView canLoadMore={searchMoreByType} loadingMore={loadingMore} onLoadMore={loadMoreSearch} view={view} activeTab={activeTab} setActiveTab={setActiveTab} searchQuery={searchQuery} setSearchQuery={setSearchQuery} doSearch={doSearch} isSearching={isSearching} searchError={searchError} searchResultsByType={searchResultsByType} searchHistory={searchHistory} setSearchHistory={setSearchHistory} library={library} setSelectedItem={setSelectedItem} />}
         {seen.current.explore && <ExploreView view={view} library={library} setSelectedItem={setSelectedItem} addToLibrary={addToLibrary} workerUrl={workerUrl} onBack={() => goTab("home")} />}
-        {seen.current.library && <LibraryView view={view} setView={setView} items={items} filteredLib={filteredLib} sortedLib={sortedLib} library={library} activeTab={activeTab} setActiveTab={setActiveTab} filterStatus={filterStatus} setFilterStatus={setFilterStatus} filterRating={filterRating} setFilterRating={setFilterRating} libSearch={libSearch} setLibSearch={setLibSearch} libSort={libSort} setLibSort={setLibSort} libViewMode={libViewMode} setLibViewModePersist={setLibViewModePersist} searchQuery={searchQuery} doSearch={doSearch} setSelectedItem={setSelectedItem} />}
+        {seen.current.library && <LibraryView view={view} setView={setView} items={items} filteredLib={filteredLib} sortedLib={sortedLib} library={library} activeTab={activeTab} setActiveTab={setActiveTab} filterStatus={filterStatus} setFilterStatus={setFilterStatus} filterRating={filterRating} setFilterRating={setFilterRating} libSearch={libSearch} setLibSearch={setLibSearch} libSort={libSort} setLibSort={setLibSort} libViewMode={libViewMode} setLibViewModePersist={setLibViewModePersist} searchQuery={searchQuery} doSearch={doSearch} setSelectedItem={setSelectedItem} filterMinRating={filterMinRating} setFilterMinRating={setFilterMinRating} filterGenre={filterGenre} setFilterGenre={setFilterGenre} onChangeStatus={updateStatus} onAdd={(t) => { setQuickSearchType(t && t !== "all" ? t : null); setLogOpen(true); }} />}
         <div style={{ display: view === "friends" ? "block" : "none" }}>{seen.current.friends && <>
         {/* ── FRIENDS ── */}
           {demoMode || !user ? (
@@ -2984,7 +2982,7 @@ export default function TrackAll() {
         {logOpen && (
           <>
             <div onClick={() => { setLogOpen(false); setLogQuery(""); setLogResults([]); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 90 }} />
-            <div style={{ position: "fixed", bottom: isMobileDevice ? 64 : "auto", top: isMobileDevice ? "auto" : "50%", left: isMobileDevice ? 0 : "50%", right: isMobileDevice ? 0 : "auto", transform: isMobileDevice ? "none" : "translate(-50%, -50%)", width: isMobileDevice ? "auto" : 480, zIndex: 100, background: darkMode ? `radial-gradient(circle at 85% 0%, ${accent}1f, transparent 45%), #0e1014` : "#ffffff", borderRadius: isMobileDevice ? "24px 24px 0 0" : 24, border: `1px solid ${darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0"}`, borderBottom: isMobileDevice ? "none" : undefined, padding: isMobileDevice ? "12px 16px 12px" : "20px 20px 14px", boxShadow: "0 30px 80px rgba(0,0,0,0.6)", maxHeight: "70vh", overflowY: "auto" }}>
+            <div style={{ position: "fixed", bottom: isMobileDevice ? "calc(74px + env(safe-area-inset-bottom))" : "auto", top: isMobileDevice ? "auto" : "50%", left: isMobileDevice ? 0 : "50%", right: isMobileDevice ? 0 : "auto", transform: isMobileDevice ? "none" : "translate(-50%, -50%)", width: isMobileDevice ? "auto" : 480, zIndex: 100, background: darkMode ? `radial-gradient(circle at 85% 0%, ${accent}1f, transparent 45%), #0e1014` : "#ffffff", borderRadius: isMobileDevice ? "24px 24px 0 0" : 24, border: `1px solid ${darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0"}`, borderBottom: isMobileDevice ? "none" : undefined, padding: isMobileDevice ? "12px 16px 12px" : "20px 20px 14px", boxShadow: "0 30px 80px rgba(0,0,0,0.6)", maxHeight: "70vh", overflowY: "auto" }}>
               {/* Handle */}
               {isMobileDevice && <div style={{ width: 36, height: 4, background: "rgba(255,255,255,0.18)", borderRadius: 99, margin: "0 auto 14px" }} />}
               <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#8b949e", marginBottom: 12 }}>{lang === "en" ? "Quick log" : "Log rápido"}</div>
@@ -3006,31 +3004,29 @@ export default function TrackAll() {
               </div>
               {logSearching && <p style={{ fontSize: 12, color: "#484f58", marginTop: 10 }}>{useT("searching")}</p>}
               {!logQuery && !logSearching && (
-                <p style={{ fontSize: 12, color: "#6e7681", marginTop: 12, textAlign: "center" }}>{lang === "en" ? "Type to search · tap to mark as complete" : "Escreve para pesquisar · toca para marcar como completo"}</p>
+                <p style={{ fontSize: 12, color: "#6e7681", marginTop: 12, textAlign: "center" }}>{lang === "en" ? "Type to search · tap to log, or Complete for a quick one" : "Escreve para pesquisar · toca para registar, ou Concluir para um toque"}</p>
               )}
               {logResults.length > 0 && (
                 <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
                   {logResults.map(item => (
                     <div key={item.id} onClick={() => {
-                      const existing = findLibraryEntry(library, item.id, item.type);
-                      logPrevRef.current = existing ? { key: existing.key, item: existing.item } : null;
-                      const again = !!existing && existing.item?.userStatus === "completo"; // já completo → «Completar outra vez» (não mexe na data original)
-                      // 1.º mostra o painel (instantâneo); só depois grava na biblioteca, fora do caminho do toque
-                      setLogOpen(false); setLogQuery(""); setLogResults([]); setLogPendingItem(again ? { ...item, _again: true } : item);
-                      setTimeout(() => {
-                        if (existing && !again) updateStatus(item.id, "completo");
-                        else if (!existing) addToLibrary(item, "completo");
-                      }, 60);
-                    }} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 10px", borderRadius: 14, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", border: `1px solid ${darkMode ? "rgba(255,255,255,0.07)" : "transparent"}`, cursor: "pointer" }}>
+                      // abre o ecrã «Registar» (nada é gravado até carregar em Guardar)
+                      setLogOpen(false); setLogQuery(""); setLogResults([]); setLogPendingItem(item);
+                    }} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 2px", borderBottom: `1px solid ${darkMode ? "rgba(255,255,255,0.08)" : "#e2e8f0"}`, cursor: "pointer" }}>
                       {(item.cover || item.thumbnailUrl)
-                        ? <img src={item.cover || item.thumbnailUrl} alt="" style={{ width: 36, height: 50, objectFit: "cover", borderRadius: 8, flexShrink: 0 }} />
-                        : <div style={{ width: 36, height: 50, borderRadius: 6, background: gradientFor(item.id), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}><TypeIcon id={item.type} /></div>
+                        ? <img src={item.cover || item.thumbnailUrl} alt="" style={{ width: 36, height: 50, objectFit: "cover", borderRadius: 3, flexShrink: 0 }} />
+                        : <div style={{ width: 36, height: 50, borderRadius: 3, background: gradientFor(item.id), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}><TypeIcon id={item.type} /></div>
                       }
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <p style={{ fontSize: 14, fontWeight: 700, color: darkMode ? "#e6edf3" : "#0d1117", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</p>
                         <p style={{ fontSize: 11, color: "#8b949e", marginTop: 2 }}>{MEDIA_TYPES.find(t => t.id === item.type)? mediaLabel(MEDIA_TYPES.find(t=>t.id===item.type), lang) : ''}{item.year ? ` · ${item.year}` : ""}</p>
                       </div>
-                      <span style={{ fontSize: 11, color: "#34d399", fontWeight: 700, flexShrink: 0, padding: "4px 10px", borderRadius: 8, background: "rgba(52,211,153,0.12)", border: "1px solid rgba(52,211,153,0.3)" }}>✓ {lang === "en" ? "Complete" : "Completo"}</span>
+                      {(() => {
+                        const ex = findLibraryEntry(library, item.id, item.type)?.item;
+                        if (ex?.userStatus === "completo") return <span style={{ fontSize: 12, color: "#8b949e", fontWeight: 700, flexShrink: 0 }}>{lang === "en" ? "Logged" : "Registado"}</span>;
+                        return <button type="button" onClick={(e) => { e.stopPropagation(); setLogOpen(false); setLogQuery(""); setLogResults([]); saveLog(item, { status: "completo", rating: 0, at: Date.now(), note: "", again: false }); }}
+                          style={{ flexShrink: 0, padding: "7px 12px", borderRadius: 6, background: "transparent", border: `1px solid ${darkMode ? "rgba(255,255,255,0.18)" : "#cbd5e1"}`, color: darkMode ? "#e6edf3" : "#0f172a", fontFamily: "inherit", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>{lang === "en" ? "Complete" : "Concluir"}</button>;
+                      })()}
                     </div>
                   ))}
                 </div>
@@ -3056,14 +3052,12 @@ export default function TrackAll() {
           {/* Botão + central flutuante */}
           <button className="nav-center-btn" onClick={() => { setLogOpen(v => !v); goTab("home"); }}>
             <div style={{
-              width: 52, height: 52,
-              borderRadius: "50%",
-              background: logOpen ? `linear-gradient(135deg, ${accent}dd, ${accent})` : `linear-gradient(135deg, ${accent}, ${accent}cc)`,
+              width: 46, height: 46,
+              borderRadius: 13,
+              background: accent,
               display: "flex", alignItems: "center", justifyContent: "center",
-              boxShadow: `0 4px 20px ${accent}66`,
               transform: logOpen ? "rotate(45deg)" : "rotate(0deg)",
-              transition: "transform 0.2s ease, box-shadow 0.2s ease",
-              marginBottom: 10,
+              transition: "transform 0.2s ease",
             }}>
               <span style={{ fontSize: 28, color: "white", lineHeight: 1, fontWeight: 300, marginTop: -2 }}>+</span>
             </div>
