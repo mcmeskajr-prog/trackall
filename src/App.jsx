@@ -4,8 +4,6 @@ import { flushSync } from "react-dom";
 import { AppSkeleton } from './components/Skeleton';
 import { Notification } from './components/Notification';
 
-import { SidebarSearch } from './components/SidebarSearch';
-
 import { t, detectLang, saveLang } from './translations';
 // ─── Config imports ───────────────────────────────────────────────────────────
 import { MEDIA_TYPES, STATUS_OPTIONS, mediaLabel } from './config/constants';
@@ -29,7 +27,6 @@ import { addRevision, removeRevision } from './lib/revisions';
 import { initErrorReporting } from './lib/errorReporting';
 import { PwaHints } from './components/PwaHints';
 
-import { gradientFor } from './lib/utils';
 import { cacheGet, cacheSet, cacheClearAll } from './lib/bootCache';
 import { diffLibrary } from './lib/libraryDiff';
 import { setImageUser, isDataUrl, uploadDataUrl } from './lib/imageStore';
@@ -46,9 +43,6 @@ import { smartSearch, searchPage, SEARCH_PAGED_TYPES, CACHE, cacheKey } from './
 
 // ─── Contexts ─────────────────────────────────────────────────────────────────
 import { ThemeBridge, LangBridge } from './components/ContextBridges';
-import { TopSearchInput } from './components/TopSearchInput';
-
-import { TypeIcon } from "./components/TypeIcon";
 
 // Carregados só quando são precisos (code splitting): modais, editores e ecrãs secundários
 const ProfileView = lazyNamed(() => import('./components/ProfileView'), 'ProfileView');
@@ -61,6 +55,12 @@ const CollectionViewer = lazyNamed(() => import('./components/CollectionViewer')
 const TierListEditor = lazyNamed(() => import('./components/TierListEditor'), 'TierListEditor');
 const TierListViewer = lazyNamed(() => import('./components/TierListViewer'), 'TierListViewer');
 import { LogScreen } from './components/LogScreen'; // estático: abre instantâneo no Log Rápido
+import { DEMO_LIBRARY, DEMO_PROFILE } from './config/demoData';
+import { GlobalStyles } from './components/GlobalStyles';
+import { DesktopSidebar } from './components/DesktopSidebar';
+import { LogSheet } from './components/LogSheet';
+import { BottomNav } from './components/BottomNav';
+import { TopNav } from './components/TopNav';
 
 // ─── Configurações padrão ────────────────────────────────────────────────────
 const DEFAULT_TMDB_KEY = ""; // Chave movida para o Cloudflare Worker (variável TMDB_KEY)
@@ -70,95 +70,7 @@ const DEFAULT_WORKER_URL = "https://trackall-proxy.mcmeskajr.workers.dev";
 const BOOT_THEME_KEY = "trackall_boot_theme";
 const _bt = (() => { try { return JSON.parse(localStorage.getItem(BOOT_THEME_KEY) || "null") || {}; } catch { return {}; } })();
 
-// Wrapper simples para manter compatibilidade com o resto do código
-
-// ─── Theme Context ────────────────────────────────────────────────────────────
-
-function normalizeAniListType(type) {
-  if (!type) return "";
-  if (type === "ANIME" || type === "anime") return "anime";
-  if (type === "MANGA" || type === "manga" || type === "manhwa" || type === "lightnovels") return "manga";
-  return "";
-}
-
-// ─── APIs ─────────────────────────────────────────────────────────────────────
-
-// 1. AniList — ver src/api/anilist.js (searchAniList, fetchAniListSafe, fetchTrendingAnime, fetchTrendingManga)
-
-// 2. TMDB — ver src/api/tmdb.js (searchTMDB, fetchTrendingMovies, fetchTrendingSeries)
-
-// fetchMediaDetails — ver src/api/details.js
-// 3. Google Books — ver src/api/books.js (searchGoogleBooks)
-
-// 4. IGDB, Steam — ver src/api/igdb.js (searchIGDB, searchSteam, fetchTrendingGames)
-
-// 5. ComicVine — ver src/api/comicvine.js (searchComicVine)
-
-// smartSearch, CACHE, cacheKey — ver src/api/smartSearch.js
-
-// ─── Placeholder Gradients ─────────────────────────────────────────────────────
-// GRADIENTS, gradientFor — ver src/lib/utils.js
-// StarRating — ver components/StarRating.jsx
-
-// Notification — ver components/Notification.jsx
-
-// ─── Image utils ───────────────────────────────────────────────────────────────
-// Compresses an image File to a base64 JPEG ≤ 300 KB (portrait 400×600)
-// compressImage, compressBanner — ver src/lib/utils.js
-
-// ─── Mihon Backup Parser ──────────────────────────────────────────────────────
-
-// parseMihonBackup — ver lib/importParsers.js
-// ─── Google Drive OAuth helper ────────────────────────────────────────────────
-// Client ID criado em console.cloud.google.com — o utilizador tem de inserir o seu
-
-// MihonImportModal — ver components/MihonImportModal.jsx
-
-// CropModal — ver components/CropModal.jsx
-
-// CoverEditModal — ver components/CoverEditModal.jsx
-// DetailModal — ver components/DetailModal.jsx
-// ─── Media Card ────────────────────────────────────────────────────────────────
-// VirtualGrid — ver components/VirtualGrid.jsx
-
-// TiltCard — ver components/TiltCard.jsx
-
-// MediaCard — ver components/MediaCard.jsx
-
-// ─── Profile / Settings View ──────────────────────────────────────────────────
-
-// RecentSection — ver components/RecentSection.jsx
-// ─── Tier List Components ─────────────────────────────────────────────────────
-
-// ─── Collection Components ────────────────────────────────────────────────────
-
-// CollectionCard — ver components/CollectionCard.jsx
-// CollectionModal — ver components/CollectionModal.jsx
-
-// TierListCard — ver components/TierListCard.jsx
-
-// ProfileTabCompletos — ver components/ProfileTabCompletos.jsx
-// ProfileTabDiario — ver components/ProfileTabDiario.jsx
-// ProfileView — ver components/ProfileView.jsx
-// FeedTab — ver components/FeedTab.jsx
-// FriendsView — ver components/FriendsView.jsx
-// ─── Auth Screen ──────────────────────────────────────────────────────────────
-// ─── Demo Data ────────────────────────────────────────────────────────────────
-const DEMO_LIBRARY = {
-  "al-1": { id: "al-1", title: "Attack on Titan", type: "anime", userStatus: "completo", userRating: 10, cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx16498-73IhOXpJZiMF.jpg", addedAt: Date.now() - 86400000 * 2 },
-  "al-2": { id: "al-2", title: "Demon Slayer", type: "anime", userStatus: "assistindo", userRating: 9, cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg", addedAt: Date.now() - 86400000 * 4 },
-  "al-3": { id: "al-3", title: "Tokyo Ghoul", type: "manga", userStatus: "completo", userRating: 9, cover: "https://cdn.myanimelist.net/images/manga/3/258224l.jpg", addedAt: Date.now() - 86400000 * 6 },
-  "al-4": { id: "al-4", title: "Jujutsu Kaisen", type: "anime", userStatus: "planeado", userRating: 0, cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx113415-bbBWj4pEFseh.jpg", addedAt: Date.now() - 86400000 * 8 },
-  "al-5": { id: "al-5", title: "One Piece", type: "manga", userStatus: "assistindo", userRating: 10, cover: "https://cdn.myanimelist.net/images/manga/2/253146l.jpg", addedAt: Date.now() - 86400000 * 10 },
-  "al-6": { id: "al-6", title: "Chainsaw Man", type: "manga", userStatus: "completo", userRating: 9, cover: "https://cdn.myanimelist.net/images/manga/3/216464l.jpg", addedAt: Date.now() - 86400000 * 12 },
-  "tmdb-1": { id: "tmdb-1", title: "Oppenheimer", type: "filmes", userStatus: "completo", userRating: 9, cover: "https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg", addedAt: Date.now() - 86400000 * 3 },
-  "tmdb-2": { id: "tmdb-2", title: "Breaking Bad", type: "series", userStatus: "completo", userRating: 10, cover: "https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg", addedAt: Date.now() - 86400000 * 5 },
-  "tmdb-3": { id: "tmdb-3", title: "Dune: Part Two", type: "filmes", userStatus: "completo", userRating: 9, cover: "https://image.tmdb.org/t/p/w500/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg", addedAt: Date.now() - 86400000 * 1 },
-  "tmdb-4": { id: "tmdb-4", title: "The Last of Us", type: "series", userStatus: "completo", userRating: 10, cover: "https://image.tmdb.org/t/p/w500/uKvVjHNqB5VmOrdxqAt2F7J78ED.jpg", addedAt: Date.now() - 86400000 * 11 },
-  "game-1": { id: "game-1", title: "Elden Ring", type: "jogos", userStatus: "completo", userRating: 10, cover: "https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg", addedAt: Date.now() - 86400000 * 7 },
-  "game-2": { id: "game-2", title: "Hollow Knight", type: "jogos", userStatus: "completo", userRating: 9, cover: "https://images.igdb.com/igdb/image/upload/t_cover_big/co1rgi.jpg", addedAt: Date.now() - 86400000 * 14 },
-};
-// Cor das barras de navegação (topo e fundo): mais escura que o fundo, perto do preto dos modais
+// Mistura duas cores hex (usada para a meta theme-color)
 const mixHex = (hex, base, amt) => {
   try {
     const p = (h) => { const x = h.replace("#", ""); const f = x.length === 3 ? x.split("").map(c => c + c).join("") : x; return [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16)); };
@@ -167,29 +79,7 @@ const mixHex = (hex, base, amt) => {
   } catch { return base; }
 };
 
-const DEMO_PROFILE = { name: "Demo User", bio: "A explorar o TrackAll ✨", avatar: "", accent: "#f97316", favorites: [
-  { id: "al-1", title: "Attack on Titan", type: "anime", cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx16498-73IhOXpJZiMF.jpg" },
-  { id: "tmdb-2", title: "Breaking Bad", type: "series", cover: "https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg" },
-  { id: "game-1", title: "Elden Ring", type: "jogos", cover: "https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg" },
-], hallOfFame: [
-  { id: "al-1", title: "Attack on Titan", type: "anime", cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx16498-73IhOXpJZiMF.jpg" },
-  { id: "tmdb-2", title: "Breaking Bad", type: "series", cover: "https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg" },
-]};
-
-// LandingPage — ver components/LandingPage.jsx
-// ─── Recommendations ──────────────────────────────────────────────────────────
-// fetchAniListSafe, fetchTrendingAnime, fetchTrendingManga — ver src/api/anilist.js
-
-// fetchTrendingMovies, fetchTrendingSeries — ver src/api/tmdb.js
-
-// fetchTrendingGames — ver src/api/igdb.js
-
-// fetchPersonalizedRecos — ver src/api/recommendations.js
-
 // ─── Main App ──────────────────────────────────────────────────────────────────
-
-// AuthScreen — ver components/AuthScreen.jsx
-// ─── Sidebar Search ───────────────────────────────────────────────────────────
 
 export default function TrackAll() {
   const [lang, setLang] = useState(() => detectLang());
@@ -2251,359 +2141,11 @@ export default function TrackAll() {
           }} />
         )}
         {/* ── Desktop Sidebar ── */}
-        {!isMobileDevice && (() => {
-          const libByType = Object.values(library);
-          const navItems = [
-            { id: "home", icon: "⌂", label: useT("home") },
-            { id: "library", icon: "▤", label: useT("library") },
-            { id: "explore", icon: "✦", label: lang === "en" ? "Explore" : "Explorar" },
-            { id: "profile", icon: "◉", label: useT("profile") },
-          ];
-          return (
-            <aside className={`desktop-sidebar sb-${sbMode}`}>
-              {/* Logo */}
-              <div style={{ padding: "20px 16px 12px", borderBottom: `1px solid ${sbDark ? "#21262d" : "#e2e8f0"}`, marginBottom: 8 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div style={{ width: 36, height: 36, background: `linear-gradient(135deg, ${accent}, ${accent}99)`, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, fontWeight: 900, color: "white", flexShrink: 0 }}>T</div>
-                  <span style={{ fontSize: 20, fontWeight: 900, color: sbDark ? "#e6edf3" : "#0d1117", letterSpacing: "-0.5px" }}>TrackAll</span>
-                </div>
-              </div>
-
-              {/* Nav principal */}
-              <div style={{ padding: "4px 0" }}>
-                {navItems.map((n) => (
-                  <button key={n.id} className={`ds-nav-btn${view === n.id ? " active" : ""}`}
-                    onClick={() => goTab(n.id)}
-                    style={view === n.id ? { background: `${accent}1a`, color: accent } : {}}>
-                    <span className="ds-icon" style={view === n.id ? { color: accent } : {}}>{n.icon}</span>
-                    {n.label}
-                  </button>
-                ))}
-                {/* Amigos */}
-                <button className={`ds-nav-btn${view === "friends" ? " active" : ""}`}
-                  onClick={() => goTab("friends")}
-                  style={view === "friends" ? { background: `${accent}1a`, color: accent } : {}}>
-                  <span className="ds-icon" style={{ display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                      <circle cx="9" cy="7" r="3.5" fill={view === "friends" ? accent : (sbDark ? "#8b949e" : "#64748b")} />
-                      <circle cx="17" cy="8" r="2.8" fill={view === "friends" ? accent : (sbDark ? "#8b949e" : "#64748b")} opacity="0.7" />
-                      <path d="M2 19c0-3.3 3.1-6 7-6s7 2.7 7 6" stroke={view === "friends" ? accent : (sbDark ? "#8b949e" : "#64748b")} strokeWidth="1.8" fill="none" strokeLinecap="round" />
-                      <path d="M17 13c2.2 0.4 4 2.2 4 4.5" stroke={view === "friends" ? accent : (sbDark ? "#8b949e" : "#64748b")} strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.7" />
-                    </svg>
-                  </span>
-                  {useT("friends")}
-                </button>
-                <SidebarSearch accent={accent} darkMode={sbDark} activeTab={activeTab} doSearch={doSearch} setSearchQuery={setSearchQuery} setView={setView} useT={useT} />
-              </div>
-
-              {/* Botão + Log Rápido */}
-              <div style={{ padding: "8px 8px 4px" }}>
-                <button onClick={() => { setLogOpen(v => !v); }} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "10px 14px", borderRadius: 10, border: `1px solid ${accent}44`, background: `${accent}12`, cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: accent, transition: "all 0.15s" }}
-                  onMouseEnter={e => { e.currentTarget.style.background = `${accent}22`; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = `${accent}12`; }}>
-                  <span style={{ fontSize: 18 }}>+</span> {useT("quickLog")}
-                </button>
-              </div>
-
-              {/* Biblioteca por tipo */}
-              {libByType.length > 0 && (
-                <>
-                  <p className="ds-section" style={{ marginTop: 6, paddingBottom: 6 }}>{useT("library")}</p>
-                  {MEDIA_TYPES.slice(1).filter(t => libByType.some(i => i.type === t.id)).map((t, tIdx) => {
-                    const cnt = libByType.filter(i => i.type === t.id).length;
-                    const isActive = view === "library" && activeTab === t.id;
-                    
-                    return (
-                      <div key={t.id} className="ds-type-item" onClick={() => { setView("library"); setActiveTab(t.id); }}
-                        style={{ background: isActive ? `${accent}18` : undefined, borderRadius: 8, color: isActive ? accent : (sbDark ? "#8b949e" : "#64748b") }}>
-                        <span style={{ display: "flex", alignItems: "center", width: 18, flexShrink: 0, color: isActive ? accent : (sbDark ? "#8b949e" : "#64748b") }}><TypeIcon id={t.id} size={16} /></span>
-                        <span style={{ flex: 1, color: isActive ? accent : (sbDark ? "#c9d1d9" : "#374151"), fontWeight: isActive ? 700 : 500, fontSize: 13 }}>{mediaLabel(t, lang)}</span>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: isActive ? accent : "#484f58" }}>{cnt}</span>
-                      </div>
-                    );
-                  })}
-                  <div style={{ height: 12 }} />
-                </>
-              )}
-
-              {/* Avatar + nome em baixo */}
-              <div style={{ marginTop: "auto", padding: "14px 12px 16px", borderTop: `1px solid ${sbDark ? "#21262d" : "#e2e8f0"}` }}>
-                <div onClick={() => setView("profile")} role="button" tabIndex={0} onKeyDown={e => { if (e.key === "Enter") setView("profile"); }}
-                  style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer", padding: 10, borderRadius: 4, border: `1px solid ${view === "profile" ? accent + "88" : (sbDark ? "#21262d" : "#e2e8f0")}`, background: view === "profile" ? `${accent}14` : "transparent", transition: "background 0.15s, border-color 0.15s" }}
-                  onMouseEnter={e => { e.currentTarget.style.background = `${accent}14`; e.currentTarget.style.borderColor = `${accent}66`; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = view === "profile" ? `${accent}14` : "transparent"; e.currentTarget.style.borderColor = view === "profile" ? `${accent}88` : (sbDark ? "#21262d" : "#e2e8f0"); }}>
-                  <div style={{ width: 52, height: 52, borderRadius: "50%", overflow: "hidden", background: `linear-gradient(135deg, ${accent}, ${accent}66)`, border: `2px solid ${accent}`, boxShadow: `0 0 0 3px ${accent}26`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                    {profile.avatar ? <img src={profile.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span style={{ fontSize: 22 }}>👤</span>}
-                  </div>
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <p style={{ fontSize: 15, fontWeight: 800, color: sbDark ? "#e6edf3" : "#0d1117", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{profile.name || (lang === "en" ? "User" : "Utilizador")}</p>
-                    <p style={{ fontSize: 11.5, color: "#8b949e", marginTop: 1 }}>{Object.keys(library).length} {useT("inLibraryCount")}</p>
-                  </div>
-                  <span style={{ color: sbDark ? "#484f58" : "#94a3b8", fontSize: 16 }}>›</span>
-                </div>
-              </div>
-            </aside>
-          );
-        })()}
+          {!isMobileDevice && <DesktopSidebar library={library} useT={useT} lang={lang} sbMode={sbMode} sbDark={sbDark} accent={accent} view={view} goTab={goTab} activeTab={activeTab} doSearch={doSearch} setSearchQuery={setSearchQuery} setView={setView} setLogOpen={setLogOpen} setActiveTab={setActiveTab} profile={profile} />}
 
         {_topLine && <div aria-hidden="true" className="top-accent-line" style={{ position: "fixed", top: 0, left: 220, right: 0, height: 2, zIndex: 3, pointerEvents: "none", background: `linear-gradient(90deg, transparent, ${accent}dd 22%, ${accent}dd 78%, transparent)` }} />}
         <div className="desktop-main tc-zone" style={{ position: "relative", zIndex: 2, minHeight: "100vh", background: "transparent" }}>
-        <style>{`
-          * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-          body { overscroll-behavior: none; font-family: 'Outfit', 'Segoe UI', sans-serif; }
-          :root { --tc: ${activeTextContrast / 100}; }
-          ${(() => {
-            if (activeTextContrast === 100) return '';
-            const base = darkMode ? [230, 237, 243] : [13, 17, 23];
-            let r, g, b;
-            if (activeTextContrast < 100) {
-              const t = activeTextContrast / 100;
-              r = Math.round(base[0] * t); g = Math.round(base[1] * t); b = Math.round(base[2] * t);
-            } else {
-              const t = (activeTextContrast - 100) / 100;
-              r = Math.round(base[0] + (255-base[0])*t); g = Math.round(base[1] + (255-base[1])*t); b = Math.round(base[2] + (255-base[2])*t);
-            }
-            const col = `rgb(${r},${g},${b})`;
-            return `
-          .tc-zone { color: ${col} !important; }
-          .tc-zone p, .tc-zone span, .tc-zone h1, .tc-zone h2, .tc-zone h3,
-          .tc-zone h4, .tc-zone h5, .tc-zone li, .tc-zone a { color: ${col} !important; }
-          .tc-zone .no-tc, .tc-zone .no-tc *,
-          .tc-zone .rating-hover, .tc-zone .rating-hover *,
-          .tc-zone .fav-overlay, .tc-zone .fav-overlay *,
-          .tc-zone .recent-hover-overlay, .tc-zone .recent-hover-overlay *,
-          .tc-zone .btn-accent, .tc-zone .btn-accent * { color: unset !important; }
-          `;
-          })()}
-          ::-webkit-scrollbar { width: 5px; height: 5px; }
-          ::-webkit-scrollbar-track { background: transparent; }
-          ::-webkit-scrollbar-thumb { background: ${activeDarkMode ? "#30363d" : "#cbd5e1"}; border-radius: 3px; }
-          .btn-accent { background: linear-gradient(135deg, ${accent}, ${accent}cc); color: ${onAccentTxt}; border: none; border-radius: 10px; cursor: pointer; font-family: 'Outfit', sans-serif; font-weight: 700; transition: all 0.2s; }
-          .btn-accent:hover { filter: brightness(1.1); transform: translateY(-1px); box-shadow: 0 4px 20px rgba(${accentRgb},0.4); }
-          .card { background: ${activeDarkMode ? (legibleActive ? "rgba(13,17,23,0.66)" : "rgba(22,27,34,0.4)") : "rgba(255,252,247,0.55)"}; backdrop-filter: ${activeBgImage ? "blur(10px)" : "none"}; -webkit-backdrop-filter: ${activeBgImage ? "blur(10px)" : "none"}; border: 1px solid ${activeDarkMode ? "#21262d" : "#e8e0d5"}; border-radius: 12px; overflow: hidden; transition: all 0.2s; }
-          .card:hover .card-overlay { opacity: 1 !important; }
-          .media-thumb { position: relative; overflow: hidden; border-radius: 10px; }
-          .media-thumb .rating-hover { position: absolute; inset: 0; background: rgba(0,0,0,0.52); display: flex; align-items: center; justify-content: center; opacity: 0; transform: translateY(-4px); transition: opacity 0.18s ease, transform 0.18s ease; border-radius: 10px; }
-          .media-thumb:hover .rating-hover { opacity: 1; transform: translateY(0); }
-          .media-thumb:hover img { transform: scale(1.04); transition: transform 0.25s ease; }
-          .media-thumb img { transition: transform 0.25s ease; width: 100%; height: 100%; object-fit: cover; display: block; }
-          .tab-btn { background: transparent; border: none; color: ${activeDarkMode ? "#8b949e" : "#64748b"}; cursor: pointer; padding: 7px 14px; border-radius: 8px; font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; white-space: nowrap; transition: all 0.15s; }
-          .tab-btn:hover { color: ${activeDarkMode ? "#e6edf3" : "#0d1117"}; background: ${activeDarkMode ? "#21262d" : "#e2e8f0"}; }
-          .tab-btn.active { background: ${accent}; color: white; font-weight: 700; }
-          .glass-ctl { background: ${activeDarkMode ? "rgba(255,255,255,0.07)" : "rgba(255,255,255,0.55)"} !important; -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); border: 1px solid ${activeDarkMode ? "rgba(255,255,255,0.16)" : "rgba(15,23,42,0.12)"}; box-shadow: inset 0 1px 0 ${activeDarkMode ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.7)"}; }
-          input, select, textarea { background: ${activeDarkMode ? "#0d1117" : "#ffffff"}; color: ${activeDarkMode ? "#e6edf3" : "#0d1117"}; border: 1px solid ${activeDarkMode ? "#30363d" : "#e2e8f0"}; border-radius: 10px; font-family: 'Outfit', sans-serif; transition: border-color 0.15s; }
-          input::placeholder { color: ${activeDarkMode ? "#484f58" : "#94a3b8"}; }
-          input:focus, select:focus { outline: none; border-color: ${accent}; box-shadow: 0 0 0 3px rgba(${accentRgb},0.1); }
-          .modal-bg { font-family: 'Outfit', 'Segoe UI', sans-serif; color: ${activeDarkMode ? "#e6edf3" : "#0d1117"}; position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
-          .modal { background: ${activeDarkMode ? "#161b22" : "#ffffff"}; border: 1px solid ${activeDarkMode ? "#30363d" : "#e2e8f0"}; border-radius: 16px; width: 100%; overflow: hidden; }
-          .modal-glass { background: ${activeDarkMode ? (legibleActive ? "rgba(13,17,23,0.72)" : "rgba(22,27,34,0.42)") : "rgba(255,255,255,0.5)"} !important; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
-          .media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; }
-          @media (max-width: 480px) { .media-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
-          .recents-row { -webkit-overflow-scrolling: touch; scroll-snap-type: none; scroll-padding-inline: 12px; overscroll-behavior-x: contain; }
-          .recents-row > * { scroll-snap-align: start; }
-          img { will-change: auto; }
-          .card { contain: layout style; }
-          @media (max-width: 768px) {
-            .card { contain: layout; border: none; border-radius: 8px; transition: none !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
-            .fade-in { animation: none !important; }
-            .view-transition { animation: none !important; }
-            .media-thumb:hover img { transform: none !important; }
-            .media-thumb .rating-hover { display: none; }
-            .recents-row { -webkit-overflow-scrolling: touch; }
-            * { -webkit-tap-highlight-color: transparent; }
-            .card-info { display: none; }
-            .card-info-title { display: block; font-size: 10px; font-weight: 700; padding: 5px 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: ${activeDarkMode ? "#e6edf3" : "#0d1117"}; }
-            .card-info-meta { display: none; }
-          }
-          @media (max-width: 480px) {
-            .modal-bg { backdrop-filter: none !important; background: rgba(0,0,0,0.88) !important; }
-          }
-          .bottom-nav { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; right: 12px; background: ${ownDark ? `color-mix(in srgb, ${ownBgColor} 62%, transparent)` : "rgba(255,255,255,0.72)"}; backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); border: 1px solid ${ownDark ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.1)"}; border-radius: 26px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); display: flex; height: 64px; z-index: 50; }
-          .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: none; border: none; cursor: pointer; font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 600; transition: color 0.15s; color: ${activeDarkMode ? "#484f58" : "#94a3b8"}; }
-          .nav-btn.active { color: ${accent}; }
-          .nav-btn:hover { color: ${activeDarkMode ? "#8b949e" : "#64748b"}; }
-          .nav-center-btn { flex: 1; display: flex; align-items: center; justify-content: center; background: none; border: none; cursor: pointer; height: 100%; position: relative; -webkit-tap-highlight-color: transparent; }
-          .tab-btn.empty { opacity: 0.5; }
-          .tabs-scroll { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
-          .tabs-scroll::-webkit-scrollbar { display: none; }
-          .lib-layout { display: flex; gap: 20px; align-items: flex-start; }
-          .lib-sidebar { display: none; }
-          .lib-mobile-controls { display: block; }
-          @media (min-width: 768px) {
-            .lib-sidebar { display: block; width: 180px; flex-shrink: 0; background: ${computedPanelBgCSS}; border: 1px solid ${activeDarkMode ? "#21262d" : "#e2e8f0"}; border-radius: 12px; padding: 14px 10px; position: sticky; top: 70px; }
-            .lib-mobile-controls { display: none; }
-          }
-          .lib-sidebar, .desktop-sidebar, .top-nav-bar { transition: background-color 0.35s ease, border-color 0.35s ease, color 0.3s ease; }
-          @keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
-          .shimmer { background: linear-gradient(90deg, ${activeDarkMode ? "#21262d" : "#e2e8f0"} 25%, ${activeDarkMode ? "#30363d" : "#f1f5f9"} 50%, ${activeDarkMode ? "#21262d" : "#e2e8f0"} 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
-          :root {
-            --border: ${activeDarkMode ? "#21262d" : "#e2e8f0"};
-            --border2: ${activeDarkMode ? "#30363d" : "#d0d7de"};
-            --card-bg: ${activeDarkMode ? "#161b22" : "rgba(255,252,247,0.95)"};
-            --card-bg2: ${activeDarkMode ? "#0d1117" : "#f6f8fa"};
-            --on-accent: ${onAccentTxt};
-            --text-primary: ${activeDarkMode ? "#e6edf3" : "#1a1a2e"};
-            --text-secondary: ${activeDarkMode ? "#8b949e" : "#57606a"};
-            --text-muted: ${activeDarkMode ? "#484f58" : "#8c959f"};
-            --input-bg: ${activeDarkMode ? "#0d1117" : "#ffffff"};
-            --hover-bg: ${activeDarkMode ? "#21262d" : "#f3f4f6"};
-          }
-          @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-          @keyframes cardIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-          @keyframes ta-pop { 0%{transform:scale(1)} 35%{transform:scale(1.28)} 65%{transform:scale(0.92)} 100%{transform:scale(1)} }
-          @keyframes ta-bounce { 0%{transform:scale(1) translateY(0)} 30%{transform:scale(1.12) translateY(-3px)} 60%{transform:scale(0.96) translateY(1px)} 100%{transform:scale(1) translateY(0)} }
-          @keyframes ta-star { 0%{transform:scale(1) rotate(0deg)} 40%{transform:scale(1.4) rotate(-12deg)} 70%{transform:scale(0.9) rotate(6deg)} 100%{transform:scale(1) rotate(0deg)} }
-          .ta-pop { animation: ta-pop 0.32s cubic-bezier(0.34,1.56,0.64,1) both; }
-          .ta-bounce { animation: ta-bounce 0.28s cubic-bezier(0.34,1.56,0.64,1) both; }
-          .ta-star { animation: ta-star 0.3s cubic-bezier(0.34,1.56,0.64,1) both; }
-          @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
-          @keyframes modalSlideUp { from { opacity: 0; transform: translateY(32px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
-          .fade-in { animation: fadeIn 0.2s ease; }
-          .view-transition { animation: viewIn 0.18s ease both; }
-          @keyframes viewIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-          .qp-btn { transition: background 0.15s, border-color 0.15s, transform 0.1s; }
-          .qp-btn:not(:disabled):hover { transform: translateY(-1px); }
-          .qp-btn-primary:not(:disabled):hover { background: ${accent}35 !important; border-color: ${accent} !important; }
-          .qp-btn-secondary:not(:disabled):hover { background: ${activeDarkMode ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.08)"} !important; border-color: ${activeDarkMode ? "#484f58" : "#94a3b8"} !important; }
-          .recent-card:hover .recent-hover-overlay { opacity: 1 !important; }
-          .fav-card-wrap:hover .fav-hover-overlay { opacity: 1 !important; }
-          .recent-card:hover .fav-rm { opacity: 1 !important; }
-          .hof-badge svg { transition: transform 0.4s ease; }
-          .hof-rm { opacity: 0; transition: opacity 0.15s; }
-          @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-            .hof-card:hover .hof-badge { background: rgba(190,24,93,0.55) !important; }
-            .hof-card:hover .hof-badge svg { transform: rotate(72deg) scale(1.2); }
-            .hof-card:hover .hof-rm { opacity: 1; }
-          }
-          /* ── Hover unificado (capas): mesma elevação, brilho e duração em todo o lado ── */
-          .card, .recent-card > div:first-child, .fav-card-wrap > div:first-child, .hof-card > div:first-child, .ec-card { transition: transform 0.18s cubic-bezier(.2,.8,.2,1), box-shadow 0.18s ease, border-color 0.18s ease; }
-          /* ── Scroll lateral: suave, com encaixe e sem "arrastar" a página ── */
-          .hscroll { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
-          .hscroll::-webkit-scrollbar, .recents-row::-webkit-scrollbar { display: none; }
-          .hscroll > * { flex: none; }
-          .recents-row { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
-          @media (hover: hover) {
-            /* dentro de filas com scroll o brilho é mais curto, para não ser cortado nas margens */
-            .recents-row .card:hover { box-shadow: 0 0 0 1px ${accent}88, 0 12px 16px -10px ${accent}80 !important; }
-          }
-          @media (max-width: 767px) {
-            .hscroll, .recents-row { scroll-snap-type: x proximity; }
-            .hscroll { scroll-padding-inline: 16px; -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%); }
-            .recents-row { scroll-padding-inline: 12px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%); }
-            .hscroll > *, .recents-row > * { scroll-snap-align: start; }
-          }
-          /* ── Esqueleto de capa (CoverImg): brilho enquanto a imagem carrega ── */
-          @keyframes skCover { 0% { background-position: -300px 0; } 100% { background-position: 300px 0; } }
-          .sk-cover { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgba(255,255,255,0.05) 25%, rgba(255,255,255,0.12) 45%, rgba(255,255,255,0.05) 65%); background-size: 600px 100%; animation: skCover 1.3s linear infinite; }
-          @media (prefers-reduced-motion: reduce) { .sk-cover { animation: none; } }
-          .ec-act { opacity: 0; transform: translateY(4px); transition: opacity 0.16s ease, transform 0.16s ease; }
-          @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-            .card:hover, .recent-card:hover > div:first-child, .fav-card-wrap:hover > div:first-child, .hof-card:hover > div:first-child, .ec-card:hover {
-              transform: translateY(-4px) scale(1.03); position: relative; z-index: 2;
-              box-shadow: 0 0 0 1px ${accent}88, 0 18px 30px -12px ${accent}80 !important;
-              border-color: ${accent}88;
-            }
-            .ec-card:hover .ec-act { opacity: 1; transform: none; }
-          }
-          .media-grid .card { animation: cardIn 0.22s ease both; }
-          .media-grid[data-key] .card { animation: cardIn 0.22s ease both; }
-          .media-grid .card:nth-child(1)  { animation-delay: 0ms; }
-          .media-grid .card:nth-child(2)  { animation-delay: 25ms; }
-          .media-grid .card:nth-child(3)  { animation-delay: 50ms; }
-          .media-grid .card:nth-child(4)  { animation-delay: 75ms; }
-          .media-grid .card:nth-child(5)  { animation-delay: 100ms; }
-          .media-grid .card:nth-child(6)  { animation-delay: 125ms; }
-          .media-grid .card:nth-child(n+7) { animation-delay: 150ms; }
-          @media (max-width: 768px) {
-            .media-grid .card { animation: none !important; }
-            .modal-bg { align-items: flex-end !important; padding: 0 !important; }
-            .modal { border-radius: 24px 24px 0 0 !important; max-height: 88vh !important; max-height: 88dvh !important; width: 100% !important; max-width: 100% !important; overflow-y: auto !important; }
-            .cover-modal { overflow: hidden !important; display: flex !important; flex-direction: column !important; max-height: calc(88vh - 64px) !important; margin-bottom: 64px !important; }
-            .modal { position: relative; }
-            .modal::before { content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 6; width: 36px; height: 4px; background: rgba(255,255,255,0.38); border-radius: 99px; pointer-events: none; }
-            .modal-bottom-pad { padding-bottom: 80px !important; }
-          }
-          @keyframes spin { to { transform: rotate(360deg); } }
-          .spin { animation: spin 0.7s linear infinite; display: inline-block; }
-          .hero-gradient { background: transparent; border-bottom: 1px solid transparent; position: relative; }
-          ${!ownDark ? `
-            ${sbMode === "solid" && !sidebarColor ? ".desktop-sidebar { background: rgba(255,255,255,0.95) !important; border-right: 1px solid #e2e8f0 !important; }" : ""}
-            .bottom-nav { background: rgba(255,255,255,0.78) !important; }
-          ` : ""}
-          ${!activeDarkMode ? `
-            .top-nav-bar { }
-            /* Corrigir texto muted/secondary no modo claro */
-            .tc-zone span[style*="color: rgb(72, 79, 88)"],
-            .tc-zone p[style*="color: rgb(72, 79, 88)"],
-            .tc-zone div[style*="color: rgb(72, 79, 88)"] { color: #57606a !important; }
-            .tc-zone span[style*="#484f58"],
-            .tc-zone p[style*="#484f58"] { color: #57606a !important; }
-            .tc-zone span[style*="#8b949e"],
-            .tc-zone p[style*="#8b949e"] { color: #57606a !important; }
-            /* Bordas invisíveis no modo claro */
-            .tc-zone [style*="border: 1px solid rgb(33, 38, 45)"] { border-color: #e2e8f0 !important; }
-            .tc-zone [style*="border: 1px solid #21262d"] { border-color: #e2e8f0 !important; }
-            .tc-zone [style*="border-top: 1px solid #21262d"] { border-top-color: #e2e8f0 !important; }
-            .tc-zone [style*="border-bottom: 1px solid #21262d"] { border-bottom-color: #e2e8f0 !important; }
-            /* Backgrounds escuros em cards/sections */
-            .tc-zone [style*="background: rgb(13, 17, 23)"],
-            .tc-zone [style*="background: #0d1117"] { background: #f6f8fa !important; }
-            .tc-zone [style*="background: rgb(22, 27, 34)"],
-            .tc-zone [style*="background: #161b22"] { background: rgba(255,255,255,0.9) !important; }
-            .tc-zone [style*="background: rgb(33, 38, 45)"],
-            .tc-zone [style*="background: #21262d"] { background: #e8ecf0 !important; }
-          ` : ""}
-
-          /* ── Desktop layout ── */
-          @media (min-width: 900px) {
-            /* Biblioteca no PC: só a aba ativa mostra o nome, as outras ficam com ícone + contagem (cabem todas sem scroll) */
-            .tabs-compact .tab-btn:not(.active) .tab-label { display: none; }
-            .tabs-compact .tab-btn:not(.active) { padding: 7px 11px; }
-            .bottom-nav { display: none !important; }
-            .top-nav-bar { display: none !important; }
-            .desktop-sidebar { display: flex !important; }
-            .desktop-main { margin-left: 220px !important; padding-bottom: 24px !important; }
-            .media-grid { grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)) !important; gap: 16px !important; }
-            .lib-sidebar { display: block !important; }
-            .profile-desktop { display: grid !important; grid-template-columns: 300px 1fr !important; gap: 24px !important; align-items: flex-start !important; }
-            .profile-desktop-left { display: block !important; }
-            .profile-desktop-right { display: block !important; }
-            .card-title-text { display: none !important; }
-            .card-info { padding: 5px 8px 7px !important; }
-            .card-info-meta { font-size: 11px; color: #8b949e; }
-          }
-
-          /* ── Desktop sidebar ── */
-          .desktop-sidebar {
-            display: none;
-            position: fixed; left: 0; top: 0; bottom: 0; width: 220px; z-index: 50;
-            flex-direction: column;
-            background: ${sbBackground};
-            -webkit-backdrop-filter: ${sbBlur}; backdrop-filter: ${sbBlur};
-            border-right: 1px solid ${sbBorder};
-            padding: 0 0 16px 0;
-            overflow-y: hidden;
-          }
-          ${sbMode === "clear" ? `.desktop-sidebar span, .desktop-sidebar p, .desktop-sidebar button { text-shadow: 0 1px 8px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.6); }` : ""}
-          .ds-nav-btn {
-            display: flex; align-items: center; gap: 12px;
-            width: 100%; padding: 11px 16px; border: none; background: none;
-            cursor: pointer; font-family: Outfit, sans-serif; font-size: 14px; font-weight: 600;
-            color: ${sbDark ? (sbMode === "solid" ? "#8b949e" : "#c3ccd6") : "#64748b"}; border-radius: 10px; margin: 1px 8px; width: calc(100% - 16px);
-            transition: all 0.15s; text-align: left;
-          }
-          .ds-nav-btn:hover { background: ${sbMode !== "solid" ? "rgba(255,255,255,0.1)" : (sbDark ? "#161b22" : "#f1f5f9")}; color: ${sbDark ? "#e6edf3" : "#0d1117"}; }
-          .ds-nav-btn.active { background: ${accent}18; color: ${accent}; }
-          .ds-nav-btn .ds-icon { font-size: 18px; width: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-          .ds-section { font-size: 10px; font-weight: 800; color: ${sbMode !== "solid" ? "#b4bdc8" : (sbDark ? "#6e7681" : "#8c959f")}; letter-spacing: 0.1em; text-transform: uppercase; padding: 10px 24px 4px; }
-          .ds-type-item {
-            display: flex; align-items: center; gap: 8px;
-            padding: 4px 16px; font-size: 12px; cursor: pointer;
-            color: ${sbDark ? (sbMode === "solid" ? "#8b949e" : "#c3ccd6") : "#64748b"}; border-radius: 8px; margin: 0 8px;
-            transition: all 0.12s;
-          }
-          .ds-type-item:hover { background: ${sbMode !== "solid" ? "rgba(255,255,255,0.1)" : (sbDark ? "#161b22" : "#f1f5f9")}; }
-        `}</style>
+        <GlobalStyles activeTextContrast={activeTextContrast} darkMode={darkMode} activeDarkMode={activeDarkMode} accent={accent} onAccentTxt={onAccentTxt} accentRgb={accentRgb} legibleActive={legibleActive} activeBgImage={activeBgImage} ownDark={ownDark} ownBgColor={ownBgColor} computedPanelBgCSS={computedPanelBgCSS} sbMode={sbMode} sidebarColor={sidebarColor} sbBackground={sbBackground} sbBlur={sbBlur} sbBorder={sbBorder} sbDark={sbDark} />
 
         <PwaHints accent={accent} darkMode={darkMode} lang={lang} isMobile={isMobileDevice} />
         <Notification notif={notif} isMobile={isMobileDevice} onDismiss={() => setNotif(null)} />
@@ -2653,63 +2195,7 @@ export default function TrackAll() {
         )}
 
         {/* NAV TOP */}
-        <nav className="top-nav-bar" style={{ background: navScrolled ? (activeDarkMode ? `color-mix(in srgb, ${activeBgColor} ${activeBgImage ? 55 : 90}%, transparent)` : `rgba(255,255,255,${activeBgImage ? 0.7 : 0.92})`) : "transparent", backdropFilter: navScrolled && activeBgImage ? "blur(16px)" : "none", WebkitBackdropFilter: navScrolled && activeBgImage ? "blur(16px)" : "none", borderBottom: `1px solid ${navScrolled ? (activeDarkMode ? "rgba(255,255,255,0.05)" : "#e2e8f0") : "transparent"}`, padding: "0 16px", display: "flex", alignItems: "center", gap: 12, height: 56, position: "sticky", top: 0, zIndex: 40, ...(isMobileDevice && view === "profile" && profile?.banner && !profile?.hideBannerMobile ? { display: "none" } : {}) }}>
-          {!(isMobileDevice && mobileSearchOpen) && (
-            <button onClick={() => setView("home")} style={{ background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
-              <div style={{ width: 34, height: 34, background: `linear-gradient(135deg, ${accent}, ${accent}99)`, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 900, color: "white" }}>T</div>
-              <span style={{ fontSize: 18, fontWeight: 900, color: activeDarkMode ? "#e6edf3" : "#0d1117", letterSpacing: "-0.5px" }}>TrackAll</span>
-            </button>
-          )}
-
-          {isMobileDevice && !mobileSearchOpen ? (
-            <>
-              <div style={{ flex: 1 }} />
-              <button onClick={() => goTab("explore")} aria-label={lang === "en" ? "Explore" : "Explorar"}
-                style={{ width: 38, height: 38, borderRadius: 12, border: `1px solid ${view === "explore" ? accent : (activeDarkMode ? "rgba(255,255,255,0.10)" : "#e2e8f0")}`, background: activeDarkMode ? "rgba(255,255,255,0.04)" : "transparent", color: view === "explore" ? accent : (activeDarkMode ? "#aab4c0" : "#475569"), display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", marginRight: 8, flex: "none" }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></svg>
-              </button>
-              <button onClick={() => setMobileSearchOpen(true)} aria-label={lang === "en" ? "Search" : "Pesquisar"}
-                style={{ width: 38, height: 38, borderRadius: 12, border: `1px solid ${activeDarkMode ? "rgba(255,255,255,0.10)" : "#e2e8f0"}`, background: activeDarkMode ? "rgba(255,255,255,0.04)" : "transparent", color: activeDarkMode ? "#c9d1d9" : "#334155", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0 }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-              </button>
-            </>
-          ) : (
-          <div style={{ flex: 1 }}>
-            <div style={{ position: "relative" }}>
-              <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#484f58", fontSize: 14, display: "flex" }}>
-                <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="currentColor" strokeWidth="1.5"/><line x1="10.5" y1="10.5" x2="14" y2="14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
-              </span>
-              <TopSearchInput
-                value={searchQuery}
-                onValue={setSearchQuery}
-                autoFocus={isMobileDevice && mobileSearchOpen}
-                onSubmit={(q) => { doSearch(q, activeTab); setMobileSearchOpen(false); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }}
-                onEscape={() => setMobileSearchOpen(false)}
-                placeholder={lang === "en" ? "Search..." : "Pesquisar..."}
-                style={{ width: "100%", padding: "9px 36px 9px 36px", fontSize: 13 }}
-              />
-              {searchQuery && (
-                <span
-                  onClick={() => { doSearch(searchQuery, activeTab); setMobileSearchOpen(false); }}
-                  style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", cursor: "pointer", color: "#8b949e", fontSize: 16, padding: "2px 6px", borderRadius: 6, background: "#21262d" }}
-                >⏎</span>
-              )}
-            </div>
-          </div>
-          )}
-          {isMobileDevice && mobileSearchOpen && (
-            <button onClick={() => setMobileSearchOpen(false)} style={{ background: "none", border: "none", color: activeDarkMode ? "#aab4c0" : "#475569", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", padding: "6px 2px" }}>{lang === "en" ? "Cancel" : "Cancelar"}</button>
-          )}
-
-          {/* Avatar */}
-          {!(isMobileDevice && mobileSearchOpen) && (<button onClick={() => setView("profile")} style={{ background: "none", border: "none", cursor: "pointer" }}>
-            <div style={{ width: 34, height: 34, borderRadius: 999, overflow: "hidden", background: `linear-gradient(135deg, ${accent}, ${accent}66)`, border: `2px solid ${view === "profile" ? accent : "transparent"}`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              {profile.avatar
-                ? <img src={profile.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                : <span style={{ fontSize: 16 }}>👤</span>}
-            </div>
-          </button>)}
-        </nav>
+        <TopNav navScrolled={navScrolled} activeDarkMode={activeDarkMode} activeBgColor={activeBgColor} activeBgImage={activeBgImage} isMobileDevice={isMobileDevice} view={view} profile={profile} mobileSearchOpen={mobileSearchOpen} setView={setView} accent={accent} goTab={goTab} lang={lang} setMobileSearchOpen={setMobileSearchOpen} searchQuery={searchQuery} setSearchQuery={setSearchQuery} doSearch={doSearch} activeTab={activeTab} />
 
         <div
           onTouchStart={handleMainSwipeStart}
@@ -2916,104 +2402,13 @@ export default function TrackAll() {
         )}
 
         {/* LOG BOTTOM SHEET */}
-        {logOpen && (
-          <>
-            <div onClick={() => { setLogOpen(false); setLogQuery(""); setLogResults([]); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 90 }} />
-            <div style={{ position: "fixed", bottom: isMobileDevice ? "calc(74px + env(safe-area-inset-bottom))" : "auto", top: isMobileDevice ? "auto" : "50%", left: isMobileDevice ? 0 : "50%", right: isMobileDevice ? 0 : "auto", transform: isMobileDevice ? "none" : "translate(-50%, -50%)", width: isMobileDevice ? "auto" : 480, zIndex: 100, background: darkMode ? `radial-gradient(circle at 85% 0%, ${accent}1f, transparent 45%), #0e1014` : "#ffffff", borderRadius: isMobileDevice ? "24px 24px 0 0" : 24, border: `1px solid ${darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0"}`, borderBottom: isMobileDevice ? "none" : undefined, padding: isMobileDevice ? "12px 16px 12px" : "20px 20px 14px", boxShadow: "0 30px 80px rgba(0,0,0,0.6)", maxHeight: "70vh", overflowY: "auto" }}>
-              {/* Handle */}
-              {isMobileDevice && <div style={{ width: 36, height: 4, background: "rgba(255,255,255,0.18)", borderRadius: 99, margin: "0 auto 14px" }} />}
-              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#8b949e", marginBottom: 12 }}>{lang === "en" ? "Quick log" : "Log rápido"}</div>
-              {/* Type filter pills */}
-              <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 8, scrollbarWidth: "none", marginBottom: 10 }}>
-                {[{ id: null, icon: "🔍", label: "Todos" }, ...MEDIA_TYPES.filter(t => t.id !== "all")].map(t => (
-                  <button key={t.id || "all"} onClick={() => setQuickSearchType(t.id)} style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 4, padding: "7px 13px", borderRadius: 8, background: quickSearchType === t.id ? `${accent}26` : "transparent", border: `1px solid ${quickSearchType === t.id ? accent : (darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0")}`, color: quickSearchType === t.id ? (darkMode ? "#fca5a5" : accent) : (darkMode ? "#aab4c0" : "#64748b"), cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 600, WebkitTapHighlightColor: "transparent" }}>
-                    <span><TypeIcon id={t.id} /></span> {mediaLabel(t, lang) || useT("all")}
-                  </button>
-                ))}
-              </div>
-              <div style={{ position: "relative" }}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={darkMode ? "#6e7681" : "#94a3b8"} strokeWidth="2" strokeLinecap="round" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-                <input ref={logInputRef} type="text" value={logQuery} onChange={e => setLogQuery(e.target.value)}
-                  placeholder={quickSearchType ? `${lang === "en" ? "Search" : "Pesquisar"} ${(() => { const m = MEDIA_TYPES.find(t => t.id === quickSearchType); return m ? mediaLabel(m, lang) : ""; })()}...` : (lang === "en" ? "Search any title..." : "Pesquisar qualquer título...")}
-                  style={{ width: "100%", padding: "14px 16px 14px 42px", borderRadius: 14, background: darkMode ? "rgba(255,255,255,0.05)" : "#f8fafc", border: `1px solid ${darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0"}`, color: darkMode ? "#e6edf3" : "#0d1117", fontFamily: "inherit", fontSize: 15, outline: "none", boxSizing: "border-box", transition: "border-color 0.15s, box-shadow 0.15s" }}
-                  onFocus={e => { e.currentTarget.style.borderColor = accent; e.currentTarget.style.boxShadow = `0 0 0 3px ${accent}26`; }}
-                  onBlur={e => { e.currentTarget.style.borderColor = darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0"; e.currentTarget.style.boxShadow = "none"; }} />
-              </div>
-              {logSearching && <p style={{ fontSize: 12, color: "#484f58", marginTop: 10 }}>{useT("searching")}</p>}
-              {!logQuery && !logSearching && (
-                <p style={{ fontSize: 12, color: "#6e7681", marginTop: 12, textAlign: "center" }}>{lang === "en" ? "Type to search · tap to log, or Complete for a quick one" : "Escreve para pesquisar · toca para registar, ou Concluir para um toque"}</p>
-              )}
-              {logResults.length > 0 && (
-                <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 4 }}>
-                  {logResults.map(item => (
-                    <div key={item.id} onClick={() => {
-                      // abre o ecrã «Registar» (nada é gravado até carregar em Guardar)
-                      setLogOpen(false); setLogQuery(""); setLogResults([]); setLogPendingItem(item);
-                    }} style={{ display: "flex", alignItems: "center", gap: 12, padding: "8px 2px", borderBottom: `1px solid ${darkMode ? "rgba(255,255,255,0.08)" : "#e2e8f0"}`, cursor: "pointer" }}>
-                      {(item.cover || item.thumbnailUrl)
-                        ? <img src={item.cover || item.thumbnailUrl} alt="" style={{ width: 36, height: 50, objectFit: "cover", borderRadius: 3, flexShrink: 0 }} />
-                        : <div style={{ width: 36, height: 50, borderRadius: 3, background: gradientFor(item.id), display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}><TypeIcon id={item.type} /></div>
-                      }
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <p style={{ fontSize: 14, fontWeight: 700, color: darkMode ? "#e6edf3" : "#0d1117", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</p>
-                        <p style={{ fontSize: 11, color: "#8b949e", marginTop: 2 }}>{MEDIA_TYPES.find(t => t.id === item.type)? mediaLabel(MEDIA_TYPES.find(t=>t.id===item.type), lang) : ''}{item.year ? ` · ${item.year}` : ""}</p>
-                      </div>
-                      {(() => {
-                        const ex = findLibraryEntry(library, item.id, item.type)?.item;
-                        if (ex?.userStatus === "completo") return <span style={{ fontSize: 12, color: "#8b949e", fontWeight: 700, flexShrink: 0 }}>{lang === "en" ? "Logged" : "Registado"}</span>;
-                        return <button type="button" onClick={(e) => { e.stopPropagation(); setLogOpen(false); setLogQuery(""); setLogResults([]); saveLog(item, { status: "completo", rating: 0, at: Date.now(), note: "", again: false }); }}
-                          style={{ flexShrink: 0, padding: "7px 12px", borderRadius: 6, background: "transparent", border: `1px solid ${darkMode ? "rgba(255,255,255,0.18)" : "#cbd5e1"}`, color: darkMode ? "#e6edf3" : "#0f172a", fontFamily: "inherit", fontSize: 12.5, fontWeight: 800, cursor: "pointer" }}>{lang === "en" ? "Complete" : "Concluir"}</button>;
-                      })()}
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </>
-        )}
+          {logOpen && <LogSheet setLogOpen={setLogOpen} setLogQuery={setLogQuery} setLogResults={setLogResults} isMobileDevice={isMobileDevice} darkMode={darkMode} accent={accent} lang={lang} setQuickSearchType={setQuickSearchType} quickSearchType={quickSearchType} useT={useT} logInputRef={logInputRef} logQuery={logQuery} logSearching={logSearching} logResults={logResults} setLogPendingItem={setLogPendingItem} library={library} saveLog={saveLog} />}
 
         </div>
 
         {/* BOTTOM NAV */}
-        <nav className="bottom-nav">
-          {[
-            { id: "home", icon: "⌂", label: useT("home") },
-            { id: "library", icon: "▤", label: useT("library") },
-          ].map((n) => (
-            <button key={n.id} className={`nav-btn${view === n.id ? " active" : ""}`} onClick={() => goTab(n.id)} style={{ color: view === n.id ? accent : undefined }}>
-              <span style={{ fontSize: 22 }}>{n.icon}</span>
-              {n.label}
-            </button>
-          ))}
-
-          {/* Botão + central flutuante */}
-          <button className="nav-center-btn" onClick={() => { setLogOpen(v => !v); goTab("home"); }}>
-            <div style={{
-              width: 46, height: 46,
-              borderRadius: 13,
-              background: accent,
-              display: "flex", alignItems: "center", justifyContent: "center",
-              transform: logOpen ? "rotate(45deg)" : "rotate(0deg)",
-              transition: "transform 0.2s ease",
-            }}>
-              <span style={{ fontSize: 28, color: "white", lineHeight: 1, fontWeight: 300, marginTop: -2 }}>+</span>
-            </div>
-          </button>
-
-          <button className={`nav-btn${view === "friends" ? " active" : ""}`} onClick={() => goTab("friends")} style={{ color: view === "friends" ? accent : undefined }}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" style={{ display: "block" }}>
-              <circle cx="9" cy="7" r="3.5" fill={view === "friends" ? accent : "#8b949e"} />
-              <circle cx="17" cy="8" r="2.8" fill={view === "friends" ? accent : "#8b949e"} opacity="0.7" />
-              <path d="M2 19c0-3.3 3.1-6 7-6s7 2.7 7 6" stroke={view === "friends" ? accent : "#8b949e"} strokeWidth="1.8" fill="none" strokeLinecap="round" />
-              <path d="M17 13c2.2 0.4 4 2.2 4 4.5" stroke={view === "friends" ? accent : "#8b949e"} strokeWidth="1.6" fill="none" strokeLinecap="round" opacity="0.7" />
-            </svg>
-            {useT("friends")}
-          </button>
-          <button className={`nav-btn${view === "profile" ? " active" : ""}`} onClick={() => goTab("profile")} style={{ color: view === "profile" ? accent : undefined }}>
-            <span style={{ fontSize: 22 }}>◉</span>
-            {lang === "en" ? "Profile" : "Perfil"}
-          </button>
-        </nav>
+        {/* BOTTOM NAV */}
+        <BottomNav useT={useT} view={view} goTab={goTab} accent={accent} setLogOpen={setLogOpen} logOpen={logOpen} lang={lang} />
       </div>
       </LangBridge>
     </ThemeBridge>

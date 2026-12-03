@@ -13,7 +13,7 @@
 - **Deploy:** Vercel (via GitHub)
 - **Língua:** PT/EN (i18n via `translations.js`)
 - **PWA:** instalável, com service worker; fundo escuro desde o 1.º frame (ver secção PWA)
-- **Estado:** `App.jsx` ~3000 linhas (CollectionViewer, TierListEditor, TierListViewer, LogScreen e SidebarSearch já extraídos para `components/`)
+- **Estado:** `App.jsx` ~2400 linhas (CollectionViewer, TierListEditor, TierListViewer, LogScreen, SidebarSearch, GlobalStyles, DesktopSidebar, TopNav, BottomNav e LogSheet já extraídos para `components/`; dados de demo em `config/demoData.js`)
 
 ---
 
@@ -546,7 +546,7 @@ Origens: **AniList** (utilizador público, GraphQL), **Colar uma lista** (notas,
 - `MediaCard` aceita `hideInfo`; no PC, com um tipo escolhido nos separadores, a grelha não mostra a faixa de baixo.
 - Perfil (telemóvel e amigos): capas do Hall of Fame/Favoritos com cantos de 3px (PR #20).
 
-**Limpeza de código (branch `otimizacao-codigo`)**: removidos ~60 imports sem uso (sobretudo no `App.jsx`), o objeto `DB` (storage de artefacto), `DRIVE_SCOPES`, `mkNavBg`, `DEMO_FEED`, estados mortos (`homeCollapsedCurso`, `quickSearchOpen`, `showStats`, `shareCopied`, `appearSections`…), memos sem uso no `ProfileView` e blocos mortos no `FriendProfile` (`row`, `hofBlock`). `MediaCard` deixou de ter um `useState` de «imagem carregada» (causava um re-render por capa). O `MutationObserver` das filas com scroll agora agrupa por frame (`requestAnimationFrame`). **Como auditar:** `eslint` com `no-unused-vars`/`no-undef` (config só no scratchpad, não faz parte do repo) e `knip` para exports sem uso. Ficaram por tratar: exports sem uso em `lib/` e `api/` (28, inofensivos), props desestruturadas sem uso no `ProfileView`/`FriendsView`, e `__APP_BUILD__` (constante injetada pelo Vite, o lint é que não a conhece).
+**Limpeza de código (branch `otimizacao-codigo`)**: removidos ~60 imports sem uso (sobretudo no `App.jsx`), o objeto `DB` (storage de artefacto), `DRIVE_SCOPES`, `mkNavBg`, `DEMO_FEED`, estados mortos (`homeCollapsedCurso`, `quickSearchOpen`, `showStats`, `shareCopied`, `appearSections`…), memos sem uso no `ProfileView` e blocos mortos no `FriendProfile` (`row`, `hofBlock`). `MediaCard` deixou de ter um `useState` de «imagem carregada» (causava um re-render por capa). O `MutationObserver` das filas com scroll agora agrupa por frame (`requestAnimationFrame`). **Como auditar:** `eslint` com `no-unused-vars`/`no-undef` (config só no scratchpad, não faz parte do repo) e `knip` para exports sem uso. **Partir o `App.jsx` (3021 → ~2400 linhas):** `GlobalStyles.jsx` (todo o CSS global; recebe só 17 valores de tema), `DesktopSidebar.jsx`, `TopNav.jsx`, `BottomNav.jsx`, `LogSheet.jsx` (agora fecha com Esc) e `config/demoData.js`. Cada componente recebe por props exatamente o que usava (estado e setters continuam no `App`), sem mudar comportamento. Foram extraídos com um script que deteta as variáveis livres (eslint `no-undef`) — repetir o método para o próximo bloco. **O que falta** para reduzir mais: tirar a lógica (efeitos/handlers) para hooks (`useLibrary`, `useQuickLog`, `useTheme…`), que mexe em estado partilhado e pede mais cuidado. Ficaram por tratar: exports sem uso em `lib/` e `api/` (28, inofensivos), props desestruturadas sem uso no `ProfileView`/`FriendsView`, e `__APP_BUILD__` (constante injetada pelo Vite, o lint é que não a conhece).
 
 ## 🧩 Hall of Fame, favoritos e ecrã da pilha (2026-10-28)
 
