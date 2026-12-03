@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo, useEffect } from "react";
+import { useState, useRef, useMemo, useEffect, Suspense } from "react";
 import { pickImage } from "../lib/imageCheck";
 import { createPortal } from "react-dom";
 import { ThemeContext, useTheme } from "../contexts/ThemeContext";
@@ -7,13 +7,12 @@ import { compressImage } from "../lib/utils";
 import { persistImage } from "../lib/imageStore";
 import { STYLE_PRESETS } from "./AppearanceSettings";
 import { BG_PRESETS, colorName } from "../config/theme";
-import { Suspense } from "react";
 import { lazyNamed } from "../lib/lazyNamed";
 const CropModal = lazyNamed(() => import("./CropModal"), "CropModal");
 import { ColorPicker, PICKER_SUGGESTIONS } from "./ColorPicker";
 import { BannerHero } from "./BannerHero";
 import { BannerFraming } from "./BannerFraming";
-import { splitBanner, joinBanner, useBannerPalette, bannerAccentHex, DEFAULT_BANNER_STYLE, rgbToHsl, hslToHex } from "../lib/bannerColors";
+import { splitBanner, joinBanner, useBannerPalette, bannerAccentHex, rgbToHsl, hslToHex } from "../lib/bannerColors";
 import { useUiPref } from "../lib/uiPrefs";
 import { hexRgb, hexLum, overlayAlpha, onAccent as onAccentColor } from "../lib/contrast";
 

@@ -13,7 +13,6 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
   const inLib = !!libItem;
   const coverSrc = libItem?.customCover || libItem?.cover || libItem?.thumbnailUrl || item.cover || item.thumbnailUrl;
   const status = STATUS_OPTIONS.find((s) => s.id === libItem?.userStatus);
-  const [imgLoaded, setImgLoaded] = useState(false);
   const [imgError, setImgError] = useState(false);
   const warmRef = useRef(null);
 
@@ -36,7 +35,6 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
             src={coverSrc}
             alt={item.title}
             loading="lazy"
-            onLoad={() => setImgLoaded(true)}
             onError={handleError}
             style={{ width: "100%", height: "100%", objectFit: "cover", opacity: 1, display: "block" }}
           />

@@ -1,30 +1,17 @@
 import { useState, useEffect, useCallback, useRef, useMemo, Suspense } from "react";
-import { flushSync, createPortal } from "react-dom";
-import { createClient } from '@supabase/supabase-js';
-import { StarRating } from './components/StarRating';
+import { flushSync } from "react-dom";
+
 import { AppSkeleton } from './components/Skeleton';
 import { Notification } from './components/Notification';
-import { MediaCard } from './components/MediaCard';
-import { VirtualGrid } from './components/VirtualGrid';
-import { TiltCard } from './components/TiltCard';
-import { CoverEditModal } from './components/CoverEditModal';
-import { FeedTab } from './components/FeedTab';
-import { ProfileTabCompletos } from './components/ProfileTabCompletos';
-import { ProfileTabDiario } from './components/ProfileTabDiario';
-import { TierListCard } from './components/TierListCard';
-import { CollectionCard } from './components/CollectionCard';
-import { RecentSection } from './components/RecentSection';
+
 import { SidebarSearch } from './components/SidebarSearch';
-import { MihonImportModal } from './components/MihonImportModal';
-import { PaperbackImportModal } from './components/PaperbackImportModal';
-import { LetterboxdImportModal } from './components/LetterboxdImportModal';
-import { parseMihonBackup, parsePaperbackBackup, parseLetterboxdCSV } from './lib/importParsers';
+
 import { t, detectLang, saveLang } from './translations';
 // ─── Config imports ───────────────────────────────────────────────────────────
-import { MEDIA_TYPES, STATUS_OPTIONS, TIER_LEVELS, TYPE_COLORS, MONTH_PT, MONTH_EN, mediaLabel, getMediaTypeLabel, statusLabel } from './config/constants';
+import { MEDIA_TYPES, STATUS_OPTIONS, mediaLabel } from './config/constants';
 import { MAX_FAVORITES_PER_TYPE } from './config/limits';
 import { lazyNamed, prefetchIdle } from './lib/lazyNamed';
-import { ACCENT_PRESETS, BG_PRESETS, isColorDark, accentShade, accentVariant } from './config/theme';
+import { isColorDark, accentShade } from './config/theme';
 import { imageLuminance, imageStats, needsLegibility, legibleTheme, isLightOverlay, LEGIBLE_MIN_OVERLAY, overlayAlpha, isDarkLum, hexRgb, relLum, onAccent as onAccentColor } from './lib/contrast';
 import { appBgPaint } from './lib/bannerColors';
 import { useUiPref } from './lib/uiPrefs';
@@ -41,27 +28,26 @@ import { normalizeMediaId, mediaIdCandidates, findLibraryEntry, normalizeMediaIt
 import { addRevision, removeRevision } from './lib/revisions';
 import { initErrorReporting } from './lib/errorReporting';
 import { PwaHints } from './components/PwaHints';
-import { getConsumptionTime } from './lib/consumptionTime';
-import { shuffle, gradientFor, compressImage } from './lib/utils';
+
+import { gradientFor } from './lib/utils';
 import { cacheGet, cacheSet, cacheClearAll } from './lib/bootCache';
 import { diffLibrary } from './lib/libraryDiff';
 import { setImageUser, isDataUrl, uploadDataUrl } from './lib/imageStore';
 
 // ─── API imports ──────────────────────────────────────────────────────────────
 import { searchAniList, fetchAniListSafe, fetchTrendingAnime, fetchTrendingManga } from './api/anilist';
-import { searchTMDB, fetchTrendingMovies, fetchTrendingSeries } from './api/tmdb';
-import { searchIGDB, searchSteam, fetchTrendingGames } from './api/igdb';
-import { searchGoogleBooks } from './api/books';
+import { fetchTrendingMovies, fetchTrendingSeries } from './api/tmdb';
+import { fetchTrendingGames } from './api/igdb';
+
 import { searchComicVine } from './api/comicvine';
-import { fetchMediaDetails } from './api/details';
+
 import { fetchPersonalizedRecos } from './api/recommendations';
 import { smartSearch, searchPage, SEARCH_PAGED_TYPES, CACHE, cacheKey } from './api/smartSearch';
 
 // ─── Contexts ─────────────────────────────────────────────────────────────────
 import { ThemeBridge, LangBridge } from './components/ContextBridges';
 import { TopSearchInput } from './components/TopSearchInput';
-import { useTheme, useAccent, useDarkMode, useIsMobile } from './contexts/ThemeContext';
-import { useLang } from './contexts/LangContext';
+
 import { TypeIcon } from "./components/TypeIcon";
 
 // Carregados só quando são precisos (code splitting): modais, editores e ecrãs secundários
@@ -87,35 +73,6 @@ const _bt = (() => { try { return JSON.parse(localStorage.getItem(BOOT_THEME_KEY
 // Wrapper simples para manter compatibilidade com o resto do código
 
 // ─── Theme Context ────────────────────────────────────────────────────────────
-// ─── Storage (Claude artifact + localStorage para APK/Capacitor) ──────────────
-const DB = {
-  async get(key) {
-    // Tenta window.storage (Claude artifact)
-    try {
-      if (window.storage) {
-        const r = await window.storage.get(key);
-        if (r?.value != null) return r.value;
-      }
-    } catch {}
-    // Fallback localStorage (APK / browser normal)
-    try { return localStorage.getItem(key); } catch {}
-    return null;
-  },
-  async set(key, val) {
-    let ok = false;
-    // Tenta window.storage primeiro
-    try {
-      if (window.storage) {
-        const result = await window.storage.set(key, val);
-        if (result) ok = true;
-      }
-    } catch {}
-    // localStorage sempre (como backup e para APK)
-    try { localStorage.setItem(key, val); ok = true; } catch {}
-    return ok;
-  },
-};
-
 
 function normalizeAniListType(type) {
   if (!type) return "";
@@ -123,7 +80,6 @@ function normalizeAniListType(type) {
   if (type === "MANGA" || type === "manga" || type === "manhwa" || type === "lightnovels") return "manga";
   return "";
 }
-
 
 // ─── APIs ─────────────────────────────────────────────────────────────────────
 
@@ -155,11 +111,8 @@ function normalizeAniListType(type) {
 // parseMihonBackup — ver lib/importParsers.js
 // ─── Google Drive OAuth helper ────────────────────────────────────────────────
 // Client ID criado em console.cloud.google.com — o utilizador tem de inserir o seu
-const DRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.readonly';
 
 // MihonImportModal — ver components/MihonImportModal.jsx
-
-
 
 // CropModal — ver components/CropModal.jsx
 
@@ -182,9 +135,7 @@ const DRIVE_SCOPES = 'https://www.googleapis.com/auth/drive.readonly';
 // CollectionCard — ver components/CollectionCard.jsx
 // CollectionModal — ver components/CollectionModal.jsx
 
-
 // TierListCard — ver components/TierListCard.jsx
-
 
 // ProfileTabCompletos — ver components/ProfileTabCompletos.jsx
 // ProfileTabDiario — ver components/ProfileTabDiario.jsx
@@ -208,9 +159,6 @@ const DEMO_LIBRARY = {
   "game-2": { id: "game-2", title: "Hollow Knight", type: "jogos", userStatus: "completo", userRating: 9, cover: "https://images.igdb.com/igdb/image/upload/t_cover_big/co1rgi.jpg", addedAt: Date.now() - 86400000 * 14 },
 };
 // Cor das barras de navegação (topo e fundo): mais escura que o fundo, perto do preto dos modais
-const mkNavBg = (dark, bg) => dark
-  ? `color-mix(in srgb, color-mix(in srgb, ${bg || "#0d1117"} 22%, #07090c) 68%, transparent)`
-  : "rgba(255,255,255,0.75)";
 const mixHex = (hex, base, amt) => {
   try {
     const p = (h) => { const x = h.replace("#", ""); const f = x.length === 3 ? x.split("").map(c => c + c).join("") : x; return [0, 2, 4].map(i => parseInt(f.slice(i, i + 2), 16)); };
@@ -227,12 +175,6 @@ const DEMO_PROFILE = { name: "Demo User", bio: "A explorar o TrackAll ✨", avat
   { id: "al-1", title: "Attack on Titan", type: "anime", cover: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx16498-73IhOXpJZiMF.jpg" },
   { id: "tmdb-2", title: "Breaking Bad", type: "series", cover: "https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg" },
 ]};
-const DEMO_FEED = [
-  { user: "mrdk", avatar: "", action: "completou", item: "Chainsaw Man", type: "manga", rating: 9, time: "há 2h" },
-  { user: "shutw", avatar: "", action: "adicionou à biblioteca", item: "Frieren", type: "anime", rating: 0, time: "há 5h" },
-  { user: "wmans", avatar: "", action: "completou", item: "The Last of Us", type: "series", rating: 10, time: "há 1d" },
-  { user: "mrdk", avatar: "", action: "avaliou", item: "Oppenheimer", type: "filmes", rating: 8, time: "há 1d" },
-];
 
 // LandingPage — ver components/LandingPage.jsx
 // ─── Recommendations ──────────────────────────────────────────────────────────
@@ -297,7 +239,6 @@ export default function TrackAll() {
   // Filtros da biblioteca lembrados neste dispositivo (a pesquisa de texto e o filtro por nota vindo do perfil não)
   const [activeTab, setActiveTab] = usePersistedState("trackall_lib_tab", "all", v => v === "all" || MEDIA_TYPES.some(t => t.id === v));
   const [homeFilter, setHomeFilter] = useState([]);
-  const [homeCollapsedCurso, setHomeCollapsedCurso] = useState(false);
 
   // ── PWA: Register service worker + inject manifest meta tags ──
   useEffect(() => {
@@ -407,7 +348,9 @@ export default function TrackAll() {
     };
 
     attach();
-    const obs = new MutationObserver(attach);
+    // agrupa mutações (um varrimento por frame em vez de um por alteração do DOM)
+    let _raf = 0;
+    const obs = new MutationObserver(() => { if (_raf) return; _raf = requestAnimationFrame(() => { _raf = 0; attach(); }); });
     obs.observe(document.body, { childList: true, subtree: true });
     return () => { obs.disconnect(); document.removeEventListener('keydown', onKeyDown); };
   }, []);
@@ -456,7 +399,6 @@ export default function TrackAll() {
   const [logResults, setLogResults] = useState([]);
   const [logSearching, setLogSearching] = useState(false);
   const logInputRef = useRef(null);
-  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
   const [quickSearchType, setQuickSearchType] = useState(null);
   const [logPendingItem, setLogPendingItem] = useState(null); // item awaiting rating after log
   const [favorites, setFavorites] = useState([]);
@@ -1413,7 +1355,6 @@ export default function TrackAll() {
     if (navigator.vibrate) navigator.vibrate(50);
   }, [library]);
 
-
   const importPaperback = async (pbItems) => {
     const lib = { ...library };
     let added = 0, updated = 0;
@@ -2090,7 +2031,6 @@ export default function TrackAll() {
     const plannedStatuses = new Set(["planejado", "planeado"]);
     const pausedStatuses = new Set(["pausado", "pausa"]);
     const watchTypes = new Set(["anime", "filmes", "series"]);
-    const readTypes = new Set(["manga", "livros", "comics"]);
     const actionable = items.filter(i => i && i.userStatus !== "completo" && i.userStatus !== "largado" && i.userStatus !== "dropado");
     const withPriority = (list, extra = () => 0) => [...list].sort((a, b) => {
       const aScore = ((a.userRating || 0) * 20) + (a.score || 0) + extra(a);
@@ -2667,9 +2607,6 @@ export default function TrackAll() {
 
         <PwaHints accent={accent} darkMode={darkMode} lang={lang} isMobile={isMobileDevice} />
         <Notification notif={notif} isMobile={isMobileDevice} onDismiss={() => setNotif(null)} />
-
-
-
 
         {/* ── Rating prompt after quick-log ── */}
         {logPendingItem && (

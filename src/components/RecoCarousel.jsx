@@ -1,10 +1,9 @@
 import { useTheme } from "../contexts/ThemeContext";
 import { Skeleton, SkeletonStyles } from './Skeleton';
-import { useLang } from "../contexts/LangContext";
-import { MediaCard } from "./MediaCard";
+
 import { findLibraryEntry } from "../lib/mediaIds";
 import { gradientFor } from "../lib/utils";
-import { MEDIA_TYPES } from "../config/constants";
+
 import { TypeIcon } from "./TypeIcon";
 
 export function RecoCarousel({ title, icon, items, library, onOpen, loading, isPersonal }) {
