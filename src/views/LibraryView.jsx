@@ -95,7 +95,8 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                   </div>
                 ) : mode === "shelves" ? (
                   <LibShelves items={sortedLib} library={library} onOpen={setSelectedItem} onChangeStatus={onChangeStatus}
-                    onSeeAll={(st) => { setFilterStatus(st); setLibViewModePersist("grid"); }} />
+                    onSeeAll={(st) => { setFilterStatus(st); setLibViewModePersist("grid"); }}
+                    onSeeType={(t) => { setActiveTab(t); setLibViewModePersist("grid"); }} />
                 ) : mode === "list" ? (
                   <LibGroupedList
                     items={sortedLib}
