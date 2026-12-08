@@ -2,13 +2,13 @@ import { useState, useRef, useMemo, useEffect, Suspense } from "react";
 import { pickImage } from "../lib/imageCheck";
 import { createPortal } from "react-dom";
 import { useTheme } from "../contexts/ThemeContext";
-import { useLang } from "../contexts/LangContext";
+
 import { supa } from "../config/supabase";
 import { findLibraryEntry } from "../lib/mediaIds";
 import { gradientFor, compressImage } from "../lib/utils";
-import { MEDIA_TYPES, STATUS_OPTIONS, TYPE_COLORS, mediaLabel } from "../config/constants";
+import { MEDIA_TYPES, mediaLabel } from "../config/constants";
 import { MAX_FAVORITES_PER_TYPE } from "../config/limits";
-import { accentShade, accentVariant, ACCENT_PRESETS, BG_PRESETS } from "../config/theme";
+
 import { TiltCard } from "./TiltCard";
 import { InProgressHoverCss } from "./InProgressHoverCss";
 import { BannerEditor } from "./BannerEditor";
@@ -80,7 +80,6 @@ export function ProfileView(props) {
   const [showMal, setShowMal] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [showGoodreads, setShowGoodreads] = useState(false);
-  const [showStats, setShowStats] = useState(false);
   const [showFeaturedPicker, setShowFeaturedPicker] = useState(false);
   const [favFilterPref, setFavFilterPref] = useUiPref("trackall_profile_fav_filter"); // layout novo: lembra o último filtro
   const [favFilterTmp, setFavFilterTmp] = useState("all");
@@ -92,7 +91,6 @@ export function ProfileView(props) {
   const [bio, setBio] = useState(profile.bio || "");
   const [hideEmail, setHideEmail] = useState(profile.hideEmail || false);
   const [hideBannerMobile, setHideBannerMobile] = useState(profile.hideBannerMobile || false);
-  const [shareCopied, setShareCopied] = useState(false);
   const [settingsSection, setSettingsSection] = useState("aparencia");
   const [personalizing, setPersonalizing] = useState(false);
   // Separadores colantes (telemóvel): ficam em vidro quando chegam ao topo ao deslizar
@@ -130,8 +128,6 @@ export function ProfileView(props) {
     light: { bg: "rgba(255,255,255,0.72)", dm: false },
     panel: { bg: panelBg ? computedPanelBg : (darkMode ? "rgba(12,12,16,0.62)" : "rgba(255,255,255,0.72)"), dm: panelBg ? panelDM : darkMode },
   }[tabsBg] : null;
-  const [appearSections, setAppearSections] = useState({ cores: true, texto: false, fundo: false, sidebar: false, dispositivos: false, stats: false });
-  const toggleAppear = (key) => setAppearSections(p => ({ ...p, [key]: !p[key] }));
   const [avatarPreview, setAvatarPreview] = useState(profile.avatar || "");
   const [bannerPreview, setBannerPreview] = useState(splitBanner(profile.banner).url);
   const [bannerUrl, setBannerUrl] = useState(splitBanner(profile.banner).url);
@@ -140,20 +136,7 @@ export function ProfileView(props) {
   const [cropSrc, setCropSrc] = useState(null);
   const [cropType, setCropType] = useState(null); // "avatar" | "banner"
   const avatarRef = useRef();
-  const bannerRef = useRef();
   const items = useMemo(() => Object.values(library), [library]);
-  const byType = useMemo(() => {
-    const r = {};
-    MEDIA_TYPES.slice(1).forEach((t) => { r[t.id] = items.filter((i) => i.type === t.id && i.userStatus === 'completo').length; });
-    return r;
-  }, [items]);
-  const byStatus = useMemo(() => {
-    const r = {};
-    STATUS_OPTIONS.forEach((s) => { r[s.id] = items.filter((i) => i.userStatus === s.id).length; });
-    return r;
-  }, [items]);
-  const totalRatings = useMemo(() => items.filter((i) => i.userRating > 0), [items]);
-  const avgRating = totalRatings.length ? (totalRatings.reduce((a, i) => a + i.userRating, 0) / totalRatings.length).toFixed(1) : "—";
   const handleAvatarFile = (e) => {
     const file = pickImage(e); if (!file) return;
     const url = URL.createObjectURL(file);
@@ -209,7 +192,6 @@ export function ProfileView(props) {
   const v2 = !isMobileDevice && !editing && profileLayout !== "classic"; // layout novo do PC (banner + duas colunas)
   // No layout novo do PC o cabeçalho com banner mantém-se em todos os separadores (Diário, Listas, Definições…)
   const showHeaderIdentity = editing || (profileTab !== "perfil" && (!v2 || profileTab === "definicoes"));
-  const currentBanner = editing ? bannerPreview : (splitBanner(profile.banner).style.hpc ? "" : splitBanner(profile.banner).url);
   const currentAvatar = editing ? avatarPreview : profile.avatar;
 
   const renderTopGenres = (panel) => {
@@ -405,7 +387,6 @@ export function ProfileView(props) {
             {hallOfFame.map((item, idx) => {
               const coverSrc = item.customCover || item.cover;
               const score = findLibraryEntry(library, item.id, item.type)?.item?.userRating ?? item.userRating ?? 0;
-              const tone = accentVariant(accent, idx);
               return (
                 <div
                   key={item.id}
@@ -606,7 +587,6 @@ export function ProfileView(props) {
         </div>
       )}
       <div style={{ flex: 1, minWidth: 0, margin: "0 -16px", ...(isMobileDevice ? {} : { display: "flex", flexDirection: "column" }) }}>
-
 
       {/* ── Estatísticas (Fase 2) ── */}
       {!isMobileDevice && <ProfileStats items={items} panelBg={panelBg ? computedPanelBg : null} onFilter={onOpenLibrary} />}
@@ -846,7 +826,6 @@ export function ProfileView(props) {
           setShowMihon={setShowMihon} setShowPaperback={setShowPaperback} setShowLetterboxd={setShowLetterboxd} setShowAniList={setShowAniList} setShowMal={setShowMal} setShowNotes={setShowNotes} setShowGoodreads={setShowGoodreads} />
       )}
 
-
       {/* Tab Completos */}
       {profileTab === "completos" && (
         <ProfileTabCompletos items={items} library={library} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={onOpen} />
@@ -856,7 +835,6 @@ export function ProfileView(props) {
       {profileTab === "diario" && (
         <ProfileTabDiario items={items} accent={accent} darkMode={panelDM} isMobileDevice={isMobileDevice} lang={lang} onOpen={onOpen} onRemoveRevision={props.onRemoveRevision} />
       )}
-
 
       {/* Tab Tier Lists */}
       {profileTab === "tierlists" && (

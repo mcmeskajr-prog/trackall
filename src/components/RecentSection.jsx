@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
 import { gradientFor } from "../lib/utils";
-import { MEDIA_TYPES, MONTH_PT, MONTH_EN } from "../config/constants";
+import { MONTH_PT, MONTH_EN } from "../config/constants";
 import { TypeIcon } from "./TypeIcon";
 import { CoverImg } from "./CoverImg";
 

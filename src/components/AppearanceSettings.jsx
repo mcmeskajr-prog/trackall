@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { imageStats, needsLegibility, LEGIBLE_MIN_OVERLAY } from "../lib/contrast";
+import { imageStats, needsLegibility } from "../lib/contrast";
 import { pickImage } from "../lib/imageCheck";
 import { ACCENT_PRESETS, BG_PRESETS, colorName } from "../config/theme";
 import { compressImage } from "../lib/utils";

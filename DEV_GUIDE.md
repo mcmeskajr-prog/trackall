@@ -13,7 +13,7 @@
 - **Deploy:** Vercel (via GitHub)
 - **Língua:** PT/EN (i18n via `translations.js`)
 - **PWA:** instalável, com service worker; fundo escuro desde o 1.º frame (ver secção PWA)
-- **Estado:** `App.jsx` ~3040 linhas (CollectionViewer, TierListEditor, TierListViewer, RatingOverlay e SidebarSearch já extraídos para `components/`)
+- **Estado:** `App.jsx` ~2400 linhas (CollectionViewer, TierListEditor, TierListViewer, LogScreen, SidebarSearch, GlobalStyles, DesktopSidebar, TopNav, BottomNav e LogSheet já extraídos para `components/`; dados de demo em `config/demoData.js`)
 
 ---
 
@@ -293,7 +293,7 @@ Backlog do Perfil: usar o mesmo "destaque dentro do Hall of Fame" no PC; redesen
 **Detetar telemóvel:** `isMobileDevice` no `App.jsx` é **reativo** (`matchMedia('(max-width: 767px)')`), por isso muda ao redimensionar/rodar. Ainda há código que lê `window.innerWidth` uma só vez (gesto de deslizar, alguns handlers) — se mexeres nisso, passa para `isMobileDevice`.
 **Ver o telemóvel no PC:** Chrome/Edge → F12 → ícone "Toggle device toolbar" (Ctrl+Shift+M) → escolher um dispositivo. Para toque real (gestos) usar o modo de dispositivo, não só redimensionar a janela.
 
-**Barras (topo e fundo):** `mkNavBg(dark, bg)` (módulo, antes de `DEMO_PROFILE`) devolve um fundo quase preto derivado da cor de fundo do tema (`color-mix` com `#07090c`); `.bottom-nav` e a barra do topo usam-no, com linha fina `rgba(255,255,255,.07)`. `mixHex` calcula a cor da meta `theme-color` (a barra de estado do sistema) para bater com isto.
+**Barras (topo e fundo):** a `.bottom-nav` é uma barra **flutuante em vidro** (cantos 26px, margem 12px, `backdrop-filter: blur(18px)`, sombra) com o «+» central integrado (quadrado arredondado 46×46, sem sombra, roda 45° com o menu aberto). A barra do topo é transparente no topo e vidro depois de deslizar. `mixHex` calcula a cor da meta `theme-color` (a barra de estado do sistema). O helper `mkNavBg` foi removido (estava sem uso).
 **Pesquisa no topo (mobile):** `mobileSearchOpen` — por omissão só uma lupa 38×38; ao tocar, a barra abre por cima do logo/avatar com autoFocus, Enter pesquisa, Esc/"Cancelar" fecha. No PC/tablet a barra de pesquisa continua sempre visível.
 **Gesto de deslizar entre separadores** (`MAIN_SWIPE_VIEWS = home, library, friends, profile`, só `canUseMainSwipe`): o conteúdo (`mainSwipeContentRef`, `translate3d`) acompanha o dedo; o "peek" (`mainSwipePeekRef`) é agora um **indicador pequeno** (ícone + nome do destino) centrado no espaço revelado, que aparece/cresce com a distância; a página que sai perde até 50 % de opacidade. **Já não há cortina preta** a tapar o fundo. `applyMainSwipeStyle(offset, transition)` controla ambos; ao terminar repõe `opacity:1`. Scroll horizontal dentro da página (filas, chips) **bloqueia** o gesto (`isMainSwipeBlockedTarget`, `hasHorizontalScrollableParent`).
 
@@ -455,7 +455,7 @@ Origens: **AniList** (utilizador público, GraphQL), **Colar uma lista** (notas,
 ## 🆕 Ronda de 2 a 6 de novembro de 2026 (log rápido, personalização, conta, arrumação)
 
 **Log rápido e detalhes**
-- `RatingOverlay.jsx` = `RatingOverlayInner` + `RatingBoundary` (error boundary: se algo falhar chama `onDone(0, null)` em vez de deixar ecrã branco). Está importado estaticamente (sem `lazy`/`Suspense`) para abrir logo; no `App.jsx` o menu abre primeiro e o `updateStatus`/`addToLibrary` corre 60 ms depois.
+- *(substituído em 3 dez 2026 por `LogScreen.jsx`, ver a ronda de 25 nov a 3 dez)* `RatingOverlay.jsx` = `RatingOverlayInner` + `RatingBoundary` (error boundary: se algo falhar chama `onDone(0, null)` em vez de deixar ecrã branco). Está importado estaticamente (sem `lazy`/`Suspense`) para abrir logo; no `App.jsx` o menu abre primeiro e o `updateStatus`/`addToLibrary` corre 60 ms depois.
 - **Desfazer:** `updateStatus` e o log rápido mostram toast com «Desfazer» (`logPrevRef` guarda a entrada anterior; apaga `canonicalId` e repõe `prev.key`).
 - `api/details.js`: `fetchMediaDetails` tem cache em memória (Map por id, máx. 80, nunca guarda `null`) e `prefetchMediaDetails(item)`; `MediaCard` pré-carrega ao passar o rato (180 ms) / `onTouchStart`.
 - **Jogos (IGDB):** `bannerImage` = `t_1080p` da 1.ª arte (`artworks[0]`) ou, na falta, de um screenshot; o `DetailModal` usa `detailExtra.bannerImage || item.backdrop`. O Worker tem de deixar passar o endpoint de `screenshots`.
@@ -533,6 +533,20 @@ Origens: **AniList** (utilizador público, GraphQL), **Colar uma lista** (notas,
 - Por fazer: testar a eliminação de conta com uma conta de teste; decidir o bucket `covers`; e-mail de contacto na política de privacidade e região do Supabase; perfil de amigo com separadores Listas/Tier Lists; teste real do importador do MAL; Hall of Fame com 8/6 (decisão); Conquistas (por último); termos do Hardcover/VNDB antes de ir a público; monitorização de erros (Sentry).
 
 ---
+
+## 🆕 Ronda de 25 de novembro a 3 de dezembro de 2026 (Registar, estante, limpeza)
+
+**Registar (PR #19, mobile + PC)** — `components/LogScreen.jsx` substitui `RatingOverlay.jsx` (apagado). Ecrã inteiro no telemóvel, diálogo de 520px no PC. Props `{item, existing, onSave, onClose, isFavorite, isHallOfFame, canHallOfFame}`; cabeçalho ✕ · «Registar» · ✓ Guardar (nada é gravado antes). Linhas: item, estado (segmentado), data (Hoje/Ontem/data/Sem data, só se completo), nota, nota pessoal (preenche o espaço livre no telemóvel), «Destacar» (Favorito/Hall of Fame) e o interruptor **«Já vi antes»** (só aparece se o item já estiver completo; começa ligado; grava como revisão no Diário). `onSave({status, rating, at, note, again, favorite, hof})` (`at` `undefined` = não mexer, `null` = sem data). O `saveLog(pending, ex)` do `App.jsx` calcula o item final, faz **um único** `saveLibrary`, mostra o toast com Desfazer e trata favorito/HoF. Tem `LogBoundary` (error boundary). A folha do log rápido (botão +) mostra «Concluir» (completa já) ou «Registado»; tocar na linha abre o Registar sem pré-gravar.
+
+**Biblioteca como estante** — `views/LibraryView.jsx` (mobile **e** PC, a mesma estrutura): título, botão **Filtros**, seletor de vistas e separadores de tipo sublinhados com contagem (sem linha de resumo, sem barra lateral).
+- `LibFilterSheet.jsx`: pesquisa, Estado, Ordenar, Género (6 + «Mais») e Nota mínima, com «Mostrar N» colado ao fundo (nunca flutuante). Telemóvel: folha que termina **acima** da barra de navegação (z-index 45/46, abaixo da `.bottom-nav`); PC: diálogo centrado de 520px. Renderiza em `createPortal`.
+- `LibShelves.jsx` («Prateleiras»): agrupa por estado, fila horizontal de capas com «tábua»; «Ver tudo ›»; toque longo (450 ms) abre a folha de mudar estado.
+- Vistas: telemóvel grelha / compacta / prateleiras (a antiga «lista» passa a prateleiras); PC grelha / compacta / lista / prateleiras (a vista «Grande» foi removida por ser igual à grelha — valores antigos guardados mapeiam para grelha). Novos estados opcionais `filterMinRating` e `filterGenre` (por defeito desligados; limpos em `openLibraryFiltered`). Tile tracejado «+ Adicionar» por baixo da grelha (só telemóvel).
+- `LibGroupedList.jsx` (lista do PC): fundo segue `panelBg`/opacidade do painel (como `TierListCard`), mostra a **nota pessoal** numa linha e a **data de conclusão** (`completedAt`, senão `addedAt`) no fim.
+- `MediaCard` aceita `hideInfo`; no PC, com um tipo escolhido nos separadores, a grelha não mostra a faixa de baixo.
+- Perfil (telemóvel e amigos): capas do Hall of Fame/Favoritos com cantos de 3px (PR #20).
+
+**Limpeza de código (branch `otimizacao-codigo`)**: removidos ~60 imports sem uso (sobretudo no `App.jsx`), o objeto `DB` (storage de artefacto), `DRIVE_SCOPES`, `mkNavBg`, `DEMO_FEED`, estados mortos (`homeCollapsedCurso`, `quickSearchOpen`, `showStats`, `shareCopied`, `appearSections`…), memos sem uso no `ProfileView` e blocos mortos no `FriendProfile` (`row`, `hofBlock`). `MediaCard` deixou de ter um `useState` de «imagem carregada» (causava um re-render por capa). O `MutationObserver` das filas com scroll agora agrupa por frame (`requestAnimationFrame`). **Como auditar:** `eslint` com `no-unused-vars`/`no-undef` (config só no scratchpad, não faz parte do repo) e `knip` para exports sem uso. **Partir o `App.jsx` (3021 → ~2400 linhas):** `GlobalStyles.jsx` (todo o CSS global; recebe só 17 valores de tema), `DesktopSidebar.jsx`, `TopNav.jsx`, `BottomNav.jsx`, `LogSheet.jsx` (agora fecha com Esc) e `config/demoData.js`. Cada componente recebe por props exatamente o que usava (estado e setters continuam no `App`), sem mudar comportamento. Foram extraídos com um script que deteta as variáveis livres (eslint `no-undef`) — repetir o método para o próximo bloco. **O que falta** para reduzir mais: tirar a lógica (efeitos/handlers) para hooks (`useLibrary`, `useQuickLog`, `useTheme…`), que mexe em estado partilhado e pede mais cuidado. Ficaram por tratar: exports sem uso em `lib/` e `api/` (28, inofensivos), props desestruturadas sem uso no `ProfileView`/`FriendsView`, e `__APP_BUILD__` (constante injetada pelo Vite, o lint é que não a conhece).
 
 ## 🧩 Hall of Fame, favoritos e ecrã da pilha (2026-10-28)
 
@@ -654,7 +668,7 @@ Origens: **AniList** (utilizador público, GraphQL), **Colar uma lista** (notas,
 - [x] `FriendsView`, `ProfileView`, `AuthScreen`, `LandingPage`, `FeedTab`, `ProfileTabCompletos`, `ProfileTabDiario`
 - [x] Perfil v2: `ProfileCard`, `FeaturedPickerModal`, `ProfileStats`, Diário novo (ver secção "Perfil")
 - [x] `HomeView`, `LibraryView`, `SearchView` em `src/views/` (+ `LibGroupedList` e `RecoCarousel` em components/)
-- [x] `SidebarSearch`, `TierListEditor`, `TierListViewer`, `CollectionViewer`, `RatingOverlay` extraídos para `components/`
+- [x] `SidebarSearch`, `TierListEditor`, `TierListViewer`, `CollectionViewer`, `LogScreen` (antes `RatingOverlay`) extraídos para `components/`
 - [x] (2026-11-06) `HomeView` partida em blocos (`views/home/`) e separador Definições extraído do `ProfileView` para `components/ProfileSettings.jsx` — **sem alterar o aspeto** (HTML renderizado idêntico antes/depois em 7 cenários da Home e 12 do Perfil)
 - [ ] Custom hooks / dividir mais o `App.jsx` (arranque + sincronização da biblioteca seriam os próximos candidatos)
 

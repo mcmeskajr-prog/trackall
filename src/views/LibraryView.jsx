@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
-import { MEDIA_TYPES, STATUS_OPTIONS, mediaLabel, statusLabel } from "../config/constants";
+import { MEDIA_TYPES, STATUS_OPTIONS, mediaLabel } from "../config/constants";
 import { findLibraryEntry } from "../lib/mediaIds";
 import { gradientFor } from "../lib/utils";
-import { MediaCard } from "../components/MediaCard";
+
 import { VirtualGrid } from "../components/VirtualGrid";
 import { LibGroupedList } from "../components/LibGroupedList";
-import { TypeIcon } from "../components/TypeIcon";
+
 import { CoverImg } from "../components/CoverImg";
 import { LibFilterSheet } from "../components/LibFilterSheet";
 import { LibShelves } from "../components/LibShelves";
@@ -95,7 +95,8 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                   </div>
                 ) : mode === "shelves" ? (
                   <LibShelves items={sortedLib} library={library} onOpen={setSelectedItem} onChangeStatus={onChangeStatus}
-                    onSeeAll={(st) => { setFilterStatus(st); setLibViewModePersist("grid"); }} />
+                    onSeeAll={(st) => { setFilterStatus(st); setLibViewModePersist("grid"); }}
+                    onSeeType={(t) => { setActiveTab(t); setLibViewModePersist("grid"); }} />
                 ) : mode === "list" ? (
                   <LibGroupedList
                     items={sortedLib}

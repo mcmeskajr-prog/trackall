@@ -6,7 +6,7 @@ import { findLibraryEntry } from "../lib/mediaIds";
 import { gradientFor } from "../lib/utils";
 import { TypeIcon } from "./TypeIcon";
 import { CoverImg } from "./CoverImg";
-import { FriendAvatar } from "./FriendAvatar";
+
 import { BannerPageTint } from "./BannerHero";
 import { ProfileStats } from "./ProfileStats";
 import { ProfileTabCompletos } from "./ProfileTabCompletos";
@@ -144,33 +144,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
   const card = { background: panelBg || glass, borderRadius: 12, border: `1px solid ${line}`, backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" };
   const pad = isMobileDevice ? 16 : 0;
 
-  const gridCols = isMobileDevice ? "repeat(3, minmax(0, 1fr))" : "repeat(6, minmax(0, 1fr))";
   const openItem = (it) => onOpenItem && onOpenItem(it);
-
-  const row = (list, cols = 15) => (
-    <div className="hscroll" style={{ padding: "6px 4px 12px", margin: "-6px -4px -8px", gap: 12 }}>
-      {list.slice(0, cols).map(it => <div key={it.id} style={{ width: isMobileDevice ? 104 : 124 }}><Poster tilt={!isMobileDevice} item={it} onOpen={openItem} darkMode={darkMode} /></div>)}
-    </div>
-  );
-
-  const hofBlock = hall.length > 0 && (
-    <Section title="Hall of Fame" count={`${hall.length}/10`} muted={muted} accent={accent}>
-      {isMobileDevice ? (
-        <div className="hscroll" style={{ padding: "4px 16px 14px", margin: "0 -16px", gap: 10, display: "grid", gridTemplateRows: "repeat(2, auto)", gridAutoFlow: "column", gridAutoColumns: "clamp(104px, 29vw, 128px)" }}>
-          {hall.map(h => <Poster tilt={!isMobileDevice} key={h.id} item={h} onOpen={openItem} darkMode={darkMode} outline={h.id === featuredId ? accent : null}
-            badge={h.id === featuredId ? <div title={en ? "Featured" : "Em destaque"} aria-label={en ? "Featured" : "Em destaque"} style={{ position: "absolute", left: 6, top: 6, width: 20, height: 20, borderRadius: 7, background: accent, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}><svg width="11" height="11" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3.2l2.5 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.8 19.6l1.2-6L3.5 9.5l6-.7z" /></svg></div> : null} />)}
-        </div>
-      ) : (
-        <div style={{ display: "grid", ...(hall.length <= 5
-          // Poucos títulos: capas com tamanho normal, centradas (não encolhem nem ficam coladas à esquerda)
-          ? { gridTemplateColumns: `repeat(${hall.length}, minmax(0, ${hall.length <= 4 ? 190 : 170}px))`, justifyContent: "center", gap: 18 }
-          : { gridTemplateColumns: `repeat(${hall.length <= 6 ? 6 : hall.length <= 8 ? 4 : 5}, minmax(0, 1fr))`, gap: 14 }), padding: "6px 4px 10px", margin: "-6px -4px -10px" }}>
-          {hall.map(h => <Poster tilt={!isMobileDevice} key={h.id} item={h} onOpen={openItem} darkMode={darkMode} outline={h.id === featuredId ? accent : null}
-            badge={h.id === featuredId ? <div title={en ? "Featured" : "Em destaque"} aria-label={en ? "Featured" : "Em destaque"} style={{ position: "absolute", left: 6, top: 6, width: 20, height: 20, borderRadius: 7, background: accent, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}><svg width="11" height="11" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 3.2l2.5 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.8 19.6l1.2-6L3.5 9.5l6-.7z" /></svg></div> : null} />)}
-        </div>
-      )}
-    </Section>
-  );
 
   const favByType = {};
   favs.forEach(f => { (favByType[f.type] = favByType[f.type] || []).push(f); });
