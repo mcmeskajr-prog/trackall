@@ -103,18 +103,20 @@ export function ProfileActivity({ items, accent = "#dc2626", darkMode = true, is
     </div>
   );
 
+  // Sem rótulos a menos de 3 colunas do seguinte (o 1.º mês parcial) e todos na mesma linha — antes o 2.º mês caía para cima dos quadrados
+  const monthLabels = data.months.filter((x, i, a) => !(a[i + 1] && a[i + 1].c - x.c < 3));
   const grid = (
     <div style={{ flex: 1, minWidth: 0, ...(st ? {} : { maxWidth: weeks * 12, marginLeft: "auto" }) }}>
       {compact ? (
         <div style={{ position: "relative", height: 13, marginBottom: 5 }}>
-          {data.months.map(({ c, m }) => (
+          {monthLabels.map(({ c, m }) => (
             <span key={c} style={{ position: "absolute", left: `${(c / weeks) * 100}%`, fontSize: 9.5, color: muted, whiteSpace: "nowrap", lineHeight: "13px" }}>{MONTHS[m]}</span>
           ))}
         </div>
       ) : (
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))`, gap, marginBottom: isMobile ? 5 : 4, height: isMobile ? 12 : 11 }}>
-        {data.months.map(({ c, m }) => (
-          <span key={c} style={{ gridColumn: `${c + 1} / span 4`, fontSize: 9.5, color: muted, whiteSpace: "nowrap", overflow: "visible", lineHeight: isMobile ? "12px" : "11px" }}>{MONTHS[m]}</span>
+        {monthLabels.map(({ c, m }) => (
+          <span key={c} style={{ gridRow: 1, gridColumn: `${c + 1} / span 4`, fontSize: 9.5, color: muted, whiteSpace: "nowrap", overflow: "visible", lineHeight: isMobile ? "12px" : "11px" }}>{MONTHS[m]}</span>
         ))}
       </div>
       )}

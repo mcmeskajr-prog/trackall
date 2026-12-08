@@ -15,7 +15,7 @@ export function TopNav({ navScrolled, activeDarkMode, activeBgColor, activeBgIma
       <>
         <div style={{ flex: 1 }} />
         <button onClick={() => goTab("explore")} aria-label={lang === "en" ? "Explore" : "Explorar"}
-          style={{ width: 38, height: 38, borderRadius: 12, border: `1px solid ${view === "explore" ? accent : (activeDarkMode ? "rgba(255,255,255,0.10)" : "#e2e8f0")}`, background: activeDarkMode ? "rgba(255,255,255,0.04)" : "transparent", color: view === "explore" ? accent : (activeDarkMode ? "#aab4c0" : "#475569"), display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", marginRight: 8, flex: "none" }}>
+          style={{ width: 38, height: 38, borderRadius: 12, border: `1px solid ${view === "explore" ? accent : (activeDarkMode ? "rgba(255,255,255,0.10)" : "#e2e8f0")}`, background: activeDarkMode ? "rgba(255,255,255,0.04)" : "transparent", color: view === "explore" ? accent : (activeDarkMode ? "#aab4c0" : "#475569"), display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", marginRight: -4, flex: "none" }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></svg>
         </button>
         <button onClick={() => setMobileSearchOpen(true)} aria-label={lang === "en" ? "Search" : "Pesquisar"}
