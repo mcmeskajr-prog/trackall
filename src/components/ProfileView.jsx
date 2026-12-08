@@ -359,6 +359,7 @@ export function ProfileView(props) {
     profile, avatar: currentAvatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit: isMobileDevice ? openEditModal : startEditing,
     onPersonalize: isMobileDevice ? () => setPersonalizing(true) : null, onSignOut,
     onPickFeatured: onSetFeatured ? () => setShowFeaturedPicker(true) : null, onFilter: onOpenLibrary,
+    onSaveNote: onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null,
   };
 
   const hofSection = (
@@ -582,6 +583,7 @@ export function ProfileView(props) {
             onPersonalize={isMobileDevice ? () => setPersonalizing(true) : null}
             onSignOut={onSignOut}
             onPickFeatured={onSetFeatured ? () => setShowFeaturedPicker(true) : null}
+            onSaveNote={onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null}
             onFilter={onOpenLibrary}
           />
         </div>
@@ -687,7 +689,8 @@ export function ProfileView(props) {
               </div>
               <div className="pv2-aside">
                 <FeaturedCardPC featuredItem={featuredItem} library={library} items={items} onOpen={onOpen}
-                  onPickFeatured={onSetFeatured ? () => setShowFeaturedPicker(true) : null} />
+                  onPickFeatured={onSetFeatured ? () => setShowFeaturedPicker(true) : null}
+                  onSaveNote={onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null} />
                 {cursoList.length > 0 && (
                   <div className="pv2-curso" style={{ ...panel, borderRadius: 10 }}>
                     <InProgressHoverCss accent={accent} />

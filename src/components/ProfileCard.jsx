@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ProfileMenu } from "./ProfileMenu";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
@@ -13,7 +13,9 @@ import higanLine from "../assets/higan-line.webp";
 // ─── Cartão de perfil (Fase 1 do redesign) ───
 // Cartão de vidro com o item em destaque (tilt + brilho que segue o rato), nome, bio e ações.
 // Só aparece em modo de visualização; a edição continua no cabeçalho do ProfileView.
-export function ProfileCard({ profile, avatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit, onPersonalize, onSignOut, onPickFeatured, onFilter }) {
+export function ProfileCard({ profile, avatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit, onPersonalize, onSignOut, onPickFeatured, onSaveNote, onFilter }) {
+  const [editingNote, setEditingNote] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
   const { accent, darkMode: pageDark, panelDark, isMobileDevice, panelBg } = useTheme();
   const darkMode = panelDark ?? pageDark; // o cartão é um painel: o texto segue a cor do painel
   const { lang } = useLang();
@@ -66,7 +68,10 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, use
       { n: mini.avg, l: lang === "en" ? "average" : "média", f: { rating: "rated", sort: "rating" }, c: "#fbbf24" },
       { n: mini.inProgress, l: lang === "en" ? "in progress" : "em curso", f: { status: "assistindo" }, c: text },
     ];
-    const featRow = featured ? (
+    const canEditNote = !!onSaveNote && featured && !featured._auto;
+    const en = lang === "en";
+    const saveNote = () => { onSaveNote(noteDraft.trim().slice(0, 140)); setEditingNote(false); };
+    const featRow = featured ? (<>
       <button type="button" onClick={() => onOpen && onOpen(featured)} style={{ marginTop: 12, width: "100%", display: "flex", alignItems: "center", gap: 12, padding: 8, borderRadius: 16, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: text, boxSizing: "border-box",
         background: `linear-gradient(90deg, ${accent}22, ${darkMode ? "rgba(255,255,255,0.03)" : "rgba(15,23,42,0.03)"})`, border: `1px solid ${accent}55` }}>
         <div style={{ width: 48, height: 70, borderRadius: 3, overflow: "hidden", flexShrink: 0, position: "relative", background: gradientFor(featured.id) }}>
@@ -79,7 +84,23 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, use
         </div>
         {featured.userRating > 0 && <div style={{ fontSize: 12.5, color: "#fbbf24", fontWeight: 800, marginRight: 6, flexShrink: 0 }}>★ {featured.userRating}</div>}
       </button>
-    ) : (onPickFeatured ? (
+      {canEditNote && (editingNote ? (
+        <div style={{ marginTop: 8 }}>
+          <textarea autoFocus value={noteDraft} maxLength={140} rows={3} onChange={e => setNoteDraft(e.target.value)}
+            placeholder={en ? "A short phrase about why it stands out…" : "Uma frase curta sobre porque se destaca…"}
+            style={{ width: "100%", boxSizing: "border-box", resize: "none", fontFamily: "inherit", fontSize: 16, lineHeight: 1.45, padding: "10px 12px", borderRadius: 12, color: text, background: darkMode ? "rgba(0,0,0,0.25)" : "#fff", border: `1px solid ${accent}88`, outline: "none" }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+            <span style={{ fontSize: 11.5, color: sub, flex: 1 }}>{noteDraft.length}/140</span>
+            <button type="button" onClick={() => setEditingNote(false)} style={{ padding: "8px 14px", borderRadius: 10, fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: sub, background: "transparent", border: `1px solid ${divider}`, cursor: "pointer" }}>{en ? "Cancel" : "Cancelar"}</button>
+            <button type="button" onClick={saveNote} style={{ padding: "8px 16px", borderRadius: 10, fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: "#fff", background: accent, border: "none", cursor: "pointer" }}>{en ? "Save" : "Guardar"}</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" onClick={() => { setNoteDraft(featured.note || ""); setEditingNote(true); }} style={{ marginTop: 8, background: "none", border: "none", padding: "6px 2px", cursor: "pointer", fontFamily: "inherit", fontSize: 12.5, fontWeight: 600, color: sub }}>
+          {featured.note ? (en ? "Edit phrase" : "Editar frase") : (en ? "+ Add a phrase" : "+ Adicionar uma frase")}
+        </button>
+      ))}
+    </>) : (onPickFeatured ? (
       <button type="button" onClick={onPickFeatured} style={{ marginTop: 12, width: "100%", minHeight: 60, borderRadius: 16, cursor: "pointer", fontFamily: "inherit", fontSize: 13, color: sub, background: "transparent", border: `1.5px dashed ${darkMode ? "rgba(255,255,255,0.22)" : "rgba(15,23,42,0.25)"}` }}>
         {lang === "en" ? "+ Choose your featured item" : "+ Escolhe o teu item em destaque"}
       </button>
@@ -106,9 +127,9 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, use
             <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.1, marginTop: 14, overflowWrap: "anywhere" }}>{profile.name || (lang === "en" ? "User" : "Utilizador")}</div>
             {profile.bio && <div style={{ fontSize: 13.5, color: sub, marginTop: 5, lineHeight: 1.4 }}>{profile.bio}</div>}
           </div>
-          <div style={{ display: "flex", margin: "18px 0 0", borderTop: `1px solid ${divider}`, borderBottom: `1px solid ${divider}` }}>
-            {stats.map((st, i) => (
-              <button key={st.l} type="button" onClick={() => onFilter && onFilter(st.f)} style={{ flex: 1, minHeight: 60, textAlign: "center", background: "none", border: "none", borderLeft: i ? `1px solid ${divider}` : "none", padding: "10px 0", color: "inherit", font: "inherit", cursor: onFilter ? "pointer" : "default" }}>
+          <div style={{ display: "flex", margin: "18px 0 0" }}>
+            {stats.map((st) => (
+              <button key={st.l} type="button" onClick={() => onFilter && onFilter(st.f)} style={{ flex: 1, minHeight: 60, textAlign: "center", background: "none", border: "none", padding: "10px 0", color: "inherit", font: "inherit", cursor: onFilter ? "pointer" : "default" }}>
                 <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1, color: st.l === "média" || st.l === "average" ? "#fbbf24" : text }}>{st.n}</div>
                 <div style={{ fontSize: 11, color: sub, marginTop: 5 }}>{st.l}</div>
               </button>
@@ -139,8 +160,8 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, use
 
         {/* Números (cada um abre a Biblioteca filtrada) */}
         <div style={{ display: "flex", marginTop: 16, paddingTop: 14, borderTop: `1px solid ${divider}` }}>
-          {stats.map((st, i) => (
-            <button key={st.l} type="button" onClick={() => onFilter && onFilter(st.f)} style={{ flex: 1, minHeight: 44, textAlign: "center", background: "none", border: "none", borderLeft: i ? `1px solid ${divider}` : "none", padding: "2px 0", color: "inherit", font: "inherit", cursor: onFilter ? "pointer" : "default" }}>
+          {stats.map((st) => (
+            <button key={st.l} type="button" onClick={() => onFilter && onFilter(st.f)} style={{ flex: 1, minHeight: 44, textAlign: "center", background: "none", border: "none", padding: "2px 0", color: "inherit", font: "inherit", cursor: onFilter ? "pointer" : "default" }}>
               <div style={{ fontSize: 24, fontWeight: 800, lineHeight: 1, color: st.c }}>{st.n}</div>
               <div style={{ fontSize: 11.5, color: sub, marginTop: 5 }}>{st.l}</div>
             </button>
