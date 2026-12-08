@@ -250,7 +250,7 @@ export function FavStacksMobile({ favorites, library, accent, darkMode, lang, on
             <div key={t.id} data-ridx={i} role="button" tabIndex={0} onClick={() => setOpenType(t.id)}
               style={{ gridColumn: wide ? "1 / -1" : undefined, boxSizing: "border-box", padding: "4px 2px 2px", cursor: "pointer" }}>
               <Stack items={list} wide={wide} />
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, fontSize: 13, fontWeight: 800, color: text }}>
+              <div style={{ display: "flex", justifyContent: "center", alignItems: "baseline", gap: 8, marginTop: 10, fontSize: 13, fontWeight: 800, color: text }}>
                 {mediaLabel(t, lang)}<span style={{ color: muted, fontWeight: 700, fontSize: 12 }}>{list.length}/{MAX_FAVORITES_PER_TYPE}</span>
               </div>
             </div>

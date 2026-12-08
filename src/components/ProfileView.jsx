@@ -48,24 +48,17 @@ const MalImportModal = lazyNamed(() => import("./MalImportModal"), "MalImportMod
 const NotesImportModal = lazyNamed(() => import("./NotesImportModal"), "NotesImportModal");
 const GoodreadsImportModal = lazyNamed(() => import("./GoodreadsImportModal"), "GoodreadsImportModal");
 
-// Secção que abre e fecha (telemóvel): cabeçalho com título, contagem e seta; o conteúdo mantém os seus próprios espaços laterais
-function SectionAccordion({ title, right, open, onToggle, darkMode, children }) {
-  const muted = darkMode ? "#aab4c0" : "#64748b";
+// Secção do telemóvel: só o título e o conteúdo (sempre visível; sem seta de esconder nem contagem)
+function SectionAccordion({ title, darkMode, children }) {
   return (
-    <div style={{ marginBottom: open ? 8 : 0 }}>
-      <button type="button" onClick={onToggle} aria-expanded={open}
-        style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48, padding: "0 16px", background: "none", border: "none", borderBottom: open ? "none" : `1px solid ${darkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.1)"}`, color: "inherit", fontFamily: "inherit", cursor: "pointer", textAlign: "left", boxSizing: "border-box" }}>
+    <div style={{ marginBottom: 8 }}>
+      <div style={{ minHeight: 48, display: "flex", alignItems: "center", padding: "0 16px" }}>
         <span style={{ fontSize: 18, fontWeight: 800, color: darkMode ? "#e6edf3" : "#0f172a" }}>{title}</span>
-        <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: muted }}>
-          {right}
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: open ? "none" : "rotate(-90deg)", transition: "transform 0.2s" }}><path d="M6 9l6 6 6-6" /></svg>
-        </span>
-      </button>
-      {open && <div style={{ paddingTop: 4 }}>{children}</div>}
+      </div>
+      <div style={{ paddingTop: 4 }}>{children}</div>
     </div>
   );
 }
-const SECTION_DEFAULTS = { atividade: true, favoritos: true, recentes: false, curso: false };
 
 export function ProfileView(props) {
   const { profile, library, accent, bgColor, bgColorMobile, bgImage, bgImageMobile, bgSeparateDevices, onBgSeparateDevices, onBgImageMobile, onBgColorMobile, isMobileDevice, bgOverlay, bgBlur, bgParallax, legiblePanels, onLegiblePanels, darkMode, panelBg, panelOpacity, textContrast, textContrastMobile, sidebarColor, onUpdateProfile, onAccentChange, onBgChange, onBgImage, onBgOverlay, onBgBlur, onBgParallax, onPanelBg, onPanelOpacity, onTextContrast, onTextContrastMobile, onSidebarColor, onSavedThemes, onTmdbKey, tmdbKey, workerUrl, onWorkerUrl, onSignOut, userEmail, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onImportMihon, onImportPaperback, onImportLetterboxd, onImportAniList, onImportMal, onImportNotes, onImportGoodreads, onOpen, diaryPanel = null, lang = "en", useT = (k) => k, onChangeLang, userTierlists = [], userLikes = [], currentUserId = null, onCreateTierlist, onViewTierlist, onLikeTierlist, onDeleteTierlist, userCollections = [], userCollectionLikes = [], onCreateCollection, onViewCollection, onLikeCollection, onDeleteCollection, featuredItem = null, onSetFeatured, onOpenLibrary = null, onReorderHallOfFame = null, onReorderFavorites = null, onSaveFeaturedNote = null } = props;
@@ -95,8 +88,6 @@ export function ProfileView(props) {
   const favFilter = !isMobileDevice && layoutPrefEarly !== "classic" ? favFilterPref : favFilterTmp;
   const setFavFilter = (v) => { setFavFilterTmp(v); setFavFilterPref(v); };
   const [moreOpen, setMoreOpen] = useState(false); // telemóvel: menu «⋯» dos separadores
-  const [secOpen, setSecOpen] = useState(() => { try { return { ...SECTION_DEFAULTS, ...JSON.parse(localStorage.getItem("trackall.profileSections") || "{}") }; } catch { return SECTION_DEFAULTS; } });
-  const toggleSec = (k) => setSecOpen(prev => { const next = { ...prev, [k]: !prev[k] }; try { localStorage.setItem("trackall.profileSections", JSON.stringify(next)); } catch { /* sem armazenamento: só nesta sessão */ } return next; });
   const [name, setName] = useState(profile.name || "");
   const [bio, setBio] = useState(profile.bio || "");
   const [hideEmail, setHideEmail] = useState(profile.hideEmail || false);
@@ -630,11 +621,11 @@ export function ProfileView(props) {
       </>)}
 
       {/* Telemóvel: Favoritos (com os seus chips de tipo) por cima da Atividade */}
-      {isMobileDevice && <SectionAccordion title={lang === "en" ? "Favorites" : "Favoritos"} right={favorites.length} open={secOpen.favoritos} onToggle={() => toggleSec("favoritos")} darkMode={darkMode}>{favoritesBlock}</SectionAccordion>}
+      {isMobileDevice && <SectionAccordion title={lang === "en" ? "Favorites" : "Favoritos"} darkMode={darkMode}>{favoritesBlock}</SectionAccordion>}
 
       {/* ── Atividade (12 meses; 6 no telemóvel). Ocupa a faixa reservada às Conquistas até elas existirem ── */}
       {items.length > 0 && (isMobileDevice
-        ? <SectionAccordion title={lang === "en" ? "Activity" : "Atividade"} open={secOpen.atividade} onToggle={() => toggleSec("atividade")} darkMode={panelDM}><div style={{ margin: "0 16px" }}><ProfileActivity items={items} accent={accent} darkMode={panelDM} isMobile={isMobileDevice} lang={lang} panelBg={panelBg ? computedPanelBg : null} onOpen={onOpen} /></div></SectionAccordion>
+        ? <SectionAccordion title={lang === "en" ? "Activity" : "Atividade"} darkMode={panelDM}><div style={{ margin: "0 16px" }}><ProfileActivity items={items} accent={accent} darkMode={panelDM} isMobile={isMobileDevice} lang={lang} panelBg={panelBg ? computedPanelBg : null} onOpen={onOpen} /></div></SectionAccordion>
         : <div style={{ margin: "0 16px", flex: "1 1 auto", display: "flex", flexDirection: "column" }}><ProfileActivity items={items} accent={accent} darkMode={panelDM} isMobile={isMobileDevice} lang={lang} panelBg={panelBg ? computedPanelBg : null} onOpen={onOpen} /></div>)}
 
       </div>
