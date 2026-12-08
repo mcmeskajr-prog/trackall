@@ -62,7 +62,7 @@ export function FeaturedPickerModal({ items, currentId, currentNote = "", onSele
             const selected = item.id === pickedId;
             const cover = item.customCover || item.cover;
             return (
-              <button key={item.id} onClick={() => setPickedId(item.id)} aria-label={item.title} style={{ position: "relative", aspectRatio: "2/3", padding: 0, border: "none", borderRadius: 12, overflow: "hidden", cursor: "pointer", background: gradientFor(item.id), outline: selected ? `3px solid ${accent}` : "none", outlineOffset: 2 }}>
+              <button key={item.id} onClick={() => setPickedId(item.id)} aria-label={item.title} style={{ position: "relative", aspectRatio: "2/3", padding: 0, border: "none", borderRadius: 3, overflow: "hidden", cursor: "pointer", background: gradientFor(item.id), outline: selected ? `3px solid ${accent}` : "none", outlineOffset: 2 }}>
                 {cover
                   ? <img src={cover} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { e.currentTarget.style.display = "none"; }} />
                   : <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "flex-end", padding: 8, fontSize: 11, fontWeight: 700, color: "white", textAlign: "left", lineHeight: 1.2 }}>{item.title}</span>}

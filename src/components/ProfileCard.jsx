@@ -69,7 +69,7 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, use
     const featRow = featured ? (
       <button type="button" onClick={() => onOpen && onOpen(featured)} style={{ marginTop: 12, width: "100%", display: "flex", alignItems: "center", gap: 12, padding: 8, borderRadius: 16, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: text, boxSizing: "border-box",
         background: `linear-gradient(90deg, ${accent}22, ${darkMode ? "rgba(255,255,255,0.03)" : "rgba(15,23,42,0.03)"})`, border: `1px solid ${accent}55` }}>
-        <div style={{ width: 48, height: 70, borderRadius: 9, overflow: "hidden", flexShrink: 0, position: "relative", background: gradientFor(featured.id) }}>
+        <div style={{ width: 48, height: 70, borderRadius: 3, overflow: "hidden", flexShrink: 0, position: "relative", background: gradientFor(featured.id) }}>
           {coverSrc && <img src={hiRes(coverSrc)} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { if (e.currentTarget.src !== coverSrc && !e.currentTarget.dataset.fb) { e.currentTarget.dataset.fb = "1"; e.currentTarget.src = coverSrc; } else { e.currentTarget.style.display = "none"; } }} />}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>

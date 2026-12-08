@@ -167,7 +167,7 @@ export function ProfileActivity({ items, accent = "#dc2626", darkMode = true, is
               return (
                 <div key={`${it.type}-${it.id}`} onClick={sel.pinned && onOpen ? () => { setSel(null); onOpen(it); } : undefined}
                   style={{ display: "flex", alignItems: "center", gap: 10, padding: 4, borderRadius: 8, cursor: sel.pinned && onOpen ? "pointer" : "default", background: sel.pinned ? (darkMode ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.04)") : "transparent" }}>
-                  <div style={{ width: 30, height: 44, borderRadius: 5, overflow: "hidden", flexShrink: 0, background: darkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)" }}>
+                  <div style={{ width: 30, height: 44, borderRadius: 3, overflow: "hidden", flexShrink: 0, background: darkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)" }}>
                     {src && <img src={src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />}
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>

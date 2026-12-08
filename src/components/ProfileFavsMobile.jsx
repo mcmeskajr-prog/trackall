@@ -218,7 +218,6 @@ function TypeSheet({ t, list, accent, darkMode, lang, ratingOf, onOpen, onReorde
 export function FavStacksMobile({ favorites, library, accent, darkMode, lang, onOpen, onReorderFavorites, onOpenLibrary, readOnly = false }) {
   const [openType, setOpenType] = useState(null);
   const text = darkMode ? "#e6edf3" : "#0f172a", muted = darkMode ? "#aab4c0" : "#64748b";
-  const tileBg = darkMode ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.05)", tileBd = darkMode ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.1)";
   const ratingOf = (it) => findLibraryEntry(library, it.id, it.type)?.item?.userRating ?? it.userRating ?? 0;
 
   // ordem dos tipos = ordem em que aparecem na lista; dentro de cada tipo, a ordem da lista
@@ -226,7 +225,6 @@ export function FavStacksMobile({ favorites, library, accent, darkMode, lang, on
   favorites.forEach((f) => { if (!typeOrder.includes(f.type)) typeOrder.push(f.type); });
   const known = typeOrder.map((id) => MEDIA_TYPES.find((t) => t.id === id)).filter(Boolean);
   const byType = (id) => favorites.filter((f) => f.type === id);
-  const empties = readOnly ? [] : MEDIA_TYPES.slice(1).filter((t) => !typeOrder.includes(t.id));
 
   const flatten = (order, override) => {
     const out = order.flatMap((id) => (override && override.id === id ? override.list : byType(id)));
@@ -244,31 +242,21 @@ export function FavStacksMobile({ favorites, library, accent, darkMode, lang, on
 
   return (
     <div style={{ padding: "0 16px" }}>
-      <div ref={ref} style={{ "--reorder-c": accent, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, ...noSelect }}>
+      <div ref={ref} style={{ "--reorder-c": accent, display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "18px 12px", ...noSelect }}>
         {known.map((t, i) => {
           const list = byType(t.id);
           const wide = known.length % 2 === 1 && i === known.length - 1;
           return (
             <div key={t.id} data-ridx={i} role="button" tabIndex={0} onClick={() => setOpenType(t.id)}
-              style={{ gridColumn: wide ? "1 / -1" : undefined, boxSizing: "border-box", borderRadius: 18, padding: 8, background: tileBg, border: `1px solid ${tileBd}`, cursor: "pointer", transition: "transform .15s" }}>
+              style={{ gridColumn: wide ? "1 / -1" : undefined, boxSizing: "border-box", padding: "4px 2px 2px", cursor: "pointer" }}>
               <Stack items={list} wide={wide} />
-              <div style={{ display: "flex", justifyContent: "space-between", marginTop: 10, fontSize: 13, fontWeight: 800, color: text }}>
+              <div style={{ display: "flex", justifyContent: "center", alignItems: "baseline", gap: 8, marginTop: 10, fontSize: 13, fontWeight: 800, color: text }}>
                 {mediaLabel(t, lang)}<span style={{ color: muted, fontWeight: 700, fontSize: 12 }}>{list.length}/{MAX_FAVORITES_PER_TYPE}</span>
               </div>
             </div>
           );
         })}
       </div>
-      {empties.length > 0 && (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-          {empties.map((t) => (
-            <button key={t.id} type="button" onClick={() => onOpenLibrary && onOpenLibrary({ type: t.id })}
-              style={{ flex: "1 1 calc(50% - 8px)", minHeight: 52, borderRadius: 16, border: `1.5px dashed ${accent}77`, background: "transparent", color: accent, fontFamily: "inherit", fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>
-              + {mediaLabel(t, lang)}
-            </button>
-          ))}
-        </div>
-      )}
       {sheetType && (
         <TypeSheet t={sheetType} list={byType(sheetType.id)} accent={accent} darkMode={darkMode} lang={lang} ratingOf={ratingOf} onOpen={onOpen}
           onReorder={(next) => onReorderFavorites && onReorderFavorites(flatten(typeOrder, { id: sheetType.id, list: next }))} onClose={() => setOpenType(null)} />

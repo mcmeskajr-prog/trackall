@@ -94,7 +94,7 @@ export function FeaturedCardPC({ featuredItem, library, items, onOpen, onPickFea
       {head}
       <div style={{ display: "flex", gap: 18 }}>
         <div onClick={() => onOpen && onOpen(featured)} style={{ width: 128, flexShrink: 0, cursor: "pointer" }}>
-          <TiltCard maxTilt={8} glare glareOpacity={0.12} style={{ position: "relative", width: "100%", aspectRatio: "2/3", borderRadius: 7, overflow: "hidden", background: gradientFor(featured.id), boxShadow: "0 14px 26px -14px rgba(0,0,0,0.8)" }}>
+          <TiltCard maxTilt={8} glare glareOpacity={0.12} style={{ position: "relative", width: "100%", aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", background: gradientFor(featured.id), boxShadow: "0 14px 26px -14px rgba(0,0,0,0.8)" }}>
             {coverSrc
               ? <img src={hiRes(coverSrc)} alt={featured.title} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", pointerEvents: "none" }} onError={e => { if (e.currentTarget.src !== coverSrc && !e.currentTarget.dataset.fb) { e.currentTarget.dataset.fb = "1"; e.currentTarget.src = coverSrc; } else { e.currentTarget.style.display = "none"; } }} />
               : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32 }}><TypeIcon id={typeDef?.id} /></div>}
