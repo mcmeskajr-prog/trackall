@@ -7,7 +7,8 @@ const LOG_MAX = 200;
 
 const sbFetch = (env, fetchFn, path, init = {}) => fetchFn(`${env.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${path}`, {
   ...init,
-  headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}`, "Content-Type": "application/json", ...(init.headers || {}) },
+  // As chaves novas (sb_secret_…) não são JWT: vão só no "apikey". As antigas (service_role, JWT) também precisam do Authorization.
+  headers: { apikey: env.SUPABASE_SERVICE_KEY, ...(String(env.SUPABASE_SERVICE_KEY).startsWith("sb_") ? {} : { Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}` }), "Content-Type": "application/json", ...(init.headers || {}) },
 });
 
 // Lê TODAS as linhas do utilizador (a API devolve no máximo 1000 por pedido).

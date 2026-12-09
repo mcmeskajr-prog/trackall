@@ -55,6 +55,13 @@ describe("runSync", () => {
     const r = await runSync(env, { apply: false }, fakeFetch(rows, entries));
     expect(r.adds).toBe(2);
   });
+  it("chave sb_secret_ vai só no apikey; chave JWT também no Authorization", async () => {
+    const f1 = fakeFetch([], []); await runSync({ ...env, SUPABASE_SERVICE_KEY: "sb_secret_abc" }, {}, f1);
+    const h1 = f1.calls.find(c => c.url.includes("supabase")).init.headers;
+    expect(h1.apikey).toBe("sb_secret_abc"); expect(h1.Authorization).toBeUndefined();
+    const f2 = fakeFetch([], []); await runSync({ ...env, SUPABASE_SERVICE_KEY: "eyJabc" }, {}, f2);
+    expect(f2.calls.find(c => c.url.includes("supabase")).init.headers.Authorization).toBe("Bearer eyJabc");
+  });
   it("falha com configuração em falta e com erro do Supabase", async () => {
     await expect(runSync({ ...env, AUTOTRACK_USER_ID: "" }, {}, fakeFetch([], []))).rejects.toThrow(/Configuração/);
     const bad = async (u) => String(u).includes("anilist") ? new Response(JSON.stringify(anilist([])), { status: 200 }) : new Response("no", { status: 401 });
