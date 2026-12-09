@@ -4,6 +4,7 @@ import { planAniListSync, applyChanges } from "../../src/lib/autoTrack.js";
 
 export const STATE_ID = "__autotrack__";
 const LOG_MAX = 200;
+const UA = "TrackAll/1.0 (+https://trackall-green.vercel.app)"; // o AniList recusa (403) pedidos sem User-Agent vindos de servidores
 
 const sbFetch = (env, fetchFn, path, init = {}) => fetchFn(`${env.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${path}`, {
   ...init,
@@ -28,8 +29,8 @@ async function fetchAniList(user, types, fetchFn) {
   const all = [];
   for (const t of types) {
     for (let chunk = 1; chunk <= 12; chunk++) {
-      const r = await fetchFn("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query: ANILIST_QUERY, variables: { u: user, t, c: chunk } }) });
-      if (!r.ok) throw new Error(`AniList respondeu ${r.status}`);
+      const r = await fetchFn("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": UA }, body: JSON.stringify({ query: ANILIST_QUERY, variables: { u: user, t, c: chunk } }) });
+      if (!r.ok) throw new Error(`AniList respondeu ${r.status}: ${(await r.text().catch(() => "")).slice(0, 160)}`);
       const col = (await r.json())?.data?.MediaListCollection;
       if (!col) throw new Error("AniList não devolveu a lista");
       all.push(...mapAniListLists(col.lists));

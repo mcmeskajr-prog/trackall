@@ -173,6 +173,7 @@ function applyChanges(library, changes) {
 // worker/autotrack/core.js
 var STATE_ID = "__autotrack__";
 var LOG_MAX = 200;
+var UA = "TrackAll/1.0 (+https://trackall-green.vercel.app)";
 var sbFetch = (env, fetchFn, path, init = {}) => fetchFn(`${env.SUPABASE_URL.replace(/\/$/, "")}/rest/v1/${path}`, {
   ...init,
   // As chaves novas (sb_secret_…) não são JWT: vão só no "apikey". As antigas (service_role, JWT) também precisam do Authorization.
@@ -195,9 +196,9 @@ async function fetchAniList(user, types, fetchFn) {
   const all = [];
   for (const t of types) {
     for (let chunk = 1; chunk <= 12; chunk++) {
-      const r = await fetchFn("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query: ANILIST_QUERY, variables: { u: user, t, c: chunk } }) });
+      const r = await fetchFn("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": UA }, body: JSON.stringify({ query: ANILIST_QUERY, variables: { u: user, t, c: chunk } }) });
       if (!r.ok)
-        throw new Error(`AniList respondeu ${r.status}`);
+        throw new Error(`AniList respondeu ${r.status}: ${(await r.text().catch(() => "")).slice(0, 160)}`);
       const col = (await r.json())?.data?.MediaListCollection;
       if (!col)
         throw new Error("AniList n\xE3o devolveu a lista");
