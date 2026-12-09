@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
+import { createPortal } from "react-dom";
 import { ProfileMenu } from "./ProfileMenu";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
@@ -16,6 +17,7 @@ import higanLine from "../assets/higan-line.webp";
 export function ProfileCard({ profile, avatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit, onPersonalize, onSignOut, onPickFeatured, onSaveNote, onFilter }) {
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
+  const lp = useRef({ t: null, x: 0, y: 0, fired: false });
   const { accent, darkMode: pageDark, panelDark, isMobileDevice, panelBg } = useTheme();
   const darkMode = panelDark ?? pageDark; // o cartão é um painel: o texto segue a cor do painel
   const { lang } = useLang();
@@ -71,8 +73,17 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, use
     const canEditNote = !!onSaveNote && featured && !featured._auto;
     const en = lang === "en";
     const saveNote = () => { onSaveNote(noteDraft.trim().slice(0, 140)); setEditingNote(false); };
+    const startLp = (e) => { if (!canEditNote) return; const r = lp.current; r.fired = false; r.x = e.clientX; r.y = e.clientY; clearTimeout(r.t);
+      r.t = setTimeout(() => { r.fired = true; try { navigator.vibrate && navigator.vibrate(12); } catch (_) {} setNoteDraft(featured.note || ""); setEditingNote(true); }, 450); };
+    const cancelLp = () => clearTimeout(lp.current.t);
+    const lpProps = {
+      onPointerDown: startLp, onPointerUp: cancelLp, onPointerCancel: cancelLp, onPointerLeave: cancelLp,
+      onPointerMove: (e) => { if (Math.abs(e.clientX - lp.current.x) > 8 || Math.abs(e.clientY - lp.current.y) > 8) cancelLp(); },
+      onContextMenu: (e) => { if (canEditNote) e.preventDefault(); },
+      onClick: () => { if (lp.current.fired) { lp.current.fired = false; return; } onOpen && onOpen(featured); },
+    };
     const featRow = featured ? (<>
-      <button type="button" onClick={() => onOpen && onOpen(featured)} style={{ marginTop: 12, width: "100%", display: "flex", alignItems: "center", gap: 12, padding: 8, borderRadius: 16, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: text, boxSizing: "border-box",
+      <button type="button" {...lpProps} style={{ WebkitTouchCallout: "none", userSelect: "none", WebkitUserSelect: "none", marginTop: 12, width: "100%", display: "flex", alignItems: "center", gap: 12, padding: 8, borderRadius: 16, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: text, boxSizing: "border-box",
         background: `linear-gradient(90deg, ${accent}22, ${darkMode ? "rgba(255,255,255,0.03)" : "rgba(15,23,42,0.03)"})`, border: `1px solid ${accent}55` }}>
         <div style={{ width: 48, height: 70, borderRadius: 3, overflow: "hidden", flexShrink: 0, position: "relative", background: gradientFor(featured.id) }}>
           {coverSrc && <img src={hiRes(coverSrc)} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { if (e.currentTarget.src !== coverSrc && !e.currentTarget.dataset.fb) { e.currentTarget.dataset.fb = "1"; e.currentTarget.src = coverSrc; } else { e.currentTarget.style.display = "none"; } }} />}
@@ -84,22 +95,22 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, use
         </div>
         {featured.userRating > 0 && <div style={{ fontSize: 12.5, color: "#fbbf24", fontWeight: 800, marginRight: 6, flexShrink: 0 }}>★ {featured.userRating}</div>}
       </button>
-      {canEditNote && (editingNote ? (
-        <div style={{ marginTop: 8 }}>
-          <textarea autoFocus value={noteDraft} maxLength={140} rows={3} onChange={e => setNoteDraft(e.target.value)}
-            placeholder={en ? "A short phrase about why it stands out…" : "Uma frase curta sobre porque se destaca…"}
-            style={{ width: "100%", boxSizing: "border-box", resize: "none", fontFamily: "inherit", fontSize: 16, lineHeight: 1.45, padding: "10px 12px", borderRadius: 12, color: text, background: darkMode ? "rgba(0,0,0,0.25)" : "#fff", border: `1px solid ${accent}88`, outline: "none" }} />
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-            <span style={{ fontSize: 11.5, color: sub, flex: 1 }}>{noteDraft.length}/140</span>
-            <button type="button" onClick={() => setEditingNote(false)} style={{ padding: "8px 14px", borderRadius: 10, fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: sub, background: "transparent", border: `1px solid ${divider}`, cursor: "pointer" }}>{en ? "Cancel" : "Cancelar"}</button>
-            <button type="button" onClick={saveNote} style={{ padding: "8px 16px", borderRadius: 10, fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: "#fff", background: accent, border: "none", cursor: "pointer" }}>{en ? "Save" : "Guardar"}</button>
+      {canEditNote && editingNote && createPortal(
+        <div style={{ position: "fixed", inset: 0, zIndex: 60, display: "flex", alignItems: "flex-end", background: "rgba(0,0,0,0.5)", animation: "tkFade .18s ease" }} onClick={() => setEditingNote(false)}>
+          <style>{"@keyframes tkFade{from{opacity:0}to{opacity:1}}@keyframes tkUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}"}</style>
+          <div onClick={e => e.stopPropagation()} style={{ width: "100%", boxSizing: "border-box", padding: "18px 16px calc(16px + env(safe-area-inset-bottom))", borderRadius: "20px 20px 0 0", background: darkMode ? "#12161c" : "#fff", color: text, animation: "tkUp .22s ease" }}>
+            <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{featured.title}</div>
+            <div style={{ fontSize: 12, color: sub, marginBottom: 10 }}>{en ? "Why does it stand out?" : "Porque se destaca?"}</div>
+            <textarea autoFocus value={noteDraft} maxLength={140} rows={3} onChange={e => setNoteDraft(e.target.value)}
+              placeholder={en ? "A short phrase about why it stands out…" : "Uma frase curta sobre porque se destaca…"}
+              style={{ width: "100%", boxSizing: "border-box", resize: "none", fontFamily: "inherit", fontSize: 16, lineHeight: 1.45, padding: "10px 12px", borderRadius: 12, color: text, background: darkMode ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.04)", border: `1px solid ${accent}88`, outline: "none" }} />
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
+              <span style={{ fontSize: 11.5, color: sub, flex: 1 }}>{noteDraft.length}/140</span>
+              <button type="button" onClick={() => setEditingNote(false)} style={{ height: 44, padding: "0 18px", borderRadius: 12, fontFamily: "inherit", fontSize: 14, fontWeight: 700, color: sub, background: "transparent", border: `1px solid ${divider}`, cursor: "pointer" }}>{en ? "Cancel" : "Cancelar"}</button>
+              <button type="button" onClick={saveNote} style={{ height: 44, padding: "0 22px", borderRadius: 12, fontFamily: "inherit", fontSize: 14, fontWeight: 700, color: "#fff", background: accent, border: "none", cursor: "pointer" }}>{en ? "Save" : "Guardar"}</button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <button type="button" onClick={() => { setNoteDraft(featured.note || ""); setEditingNote(true); }} style={{ marginTop: 8, background: "none", border: "none", padding: "6px 2px", cursor: "pointer", fontFamily: "inherit", fontSize: 12.5, fontWeight: 600, color: sub }}>
-          {featured.note ? (en ? "Edit phrase" : "Editar frase") : (en ? "+ Add a phrase" : "+ Adicionar uma frase")}
-        </button>
-      ))}
+        </div>, document.body)}
     </>) : (onPickFeatured ? (
       <button type="button" onClick={onPickFeatured} style={{ marginTop: 12, width: "100%", minHeight: 60, borderRadius: 16, cursor: "pointer", fontFamily: "inherit", fontSize: 13, color: sub, background: "transparent", border: `1.5px dashed ${darkMode ? "rgba(255,255,255,0.22)" : "rgba(15,23,42,0.25)"}` }}>
         {lang === "en" ? "+ Choose your featured item" : "+ Escolhe o teu item em destaque"}
@@ -114,7 +125,7 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, use
       const outBtn = (c) => ({ flex: 1, height: 44, borderRadius: 14, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 700, background: c === accent ? `${accent}14` : "transparent", color: accent, border: `1.5px solid ${c}` });
       return (
         <div style={{ color: text }}>
-          <div style={{ position: "relative", height: 236 }}>
+          <div style={{ position: "relative", height: 184 }}>
             <ProfileMenu items={menuItems} accent={accent} darkMode={darkMode} lang={lang} style={{ right: 14, top: "calc(12px + env(safe-area-inset-top))" }} />
             {bUrl && <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}><img src={bUrl} alt="" decoding="async" crossOrigin="anonymous" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", ...bannerFit(bst, "mobile"), display: "block", pointerEvents: "none", filter: filt, WebkitMaskImage: mask, maskImage: mask }} /></div>}
           </div>
