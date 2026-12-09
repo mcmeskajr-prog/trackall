@@ -22,3 +22,10 @@ Devolve `{applied:false, adds, statusChanges, queue, preview:[…]}`. Quando o r
 
 ## Desfazer / desligar
 Apagar o Cron ou pôr `AUTOTRACK_APPLY` a 0 pára tudo. O registo das últimas 200 mudanças está em `__autotrack__.data.log` (o ecrã de desfazer vem no PR 3).
+
+## Se o AniList bloquear o Cloudflare (403 "manually blocked")
+Acontece com IPs partilhados do Cloudflare. Alternativa: o GitHub Actions corre a mesma lógica (`.github/workflows/autotrack.yml`, `scripts/autotrack-run.mjs`).
+Repositório → Settings → Secrets and variables → Actions:
+- **Variables:** `AUTOTRACK_USER_ID`, `ANILIST_USER`, `SUPABASE_URL` (e `AUTOTRACK_APPLY` = `1` quando quiseres que escreva).
+- **Secrets:** `SUPABASE_SERVICE_KEY`.
+Teste: Actions → "Track automático (AniList)" → Run workflow (apply = 0) → ver o registo.
