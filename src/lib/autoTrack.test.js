@@ -15,6 +15,13 @@ describe("planAniListSync", () => {
   it("importa a nota só se pedido", () => {
     expect(plan([R(1, "completo")], {}, {}, { importRatings: true }).changes[0].item.userRating).toBe(9);
   });
+  it("respeita o limite de adições por corrida e deixa o resto para a seguinte", () => {
+    const first = plan([R(1, "completo"), R(2, "completo"), R(3, "completo")], {}, {}, { maxAdds: 2 });
+    expect(first.changes.map(c => c.id)).toEqual(["al-manga-1", "al-manga-2"]);
+    expect(first.nextState.seen["al-manga-3"]).toBeUndefined();
+    const lib = applyChanges({}, first.changes);
+    expect(plan([R(1, "completo"), R(2, "completo"), R(3, "completo")], lib, first.nextState, { maxAdds: 2 }).changes.map(c => c.id)).toEqual(["al-manga-3"]);
+  });
   it("só trata os tipos pedidos (manga por defeito)", () => {
     expect(plan([{ ...R(2, "completo"), type: "anime" }]).changes).toEqual([]);
     expect(plan([{ ...R(2, "completo"), type: "anime" }], {}, {}, { types: ["anime"] }).changes).toHaveLength(1);

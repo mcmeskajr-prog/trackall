@@ -1,0 +1,24 @@
+# Track automático (Worker `trackall-autotrack`)
+
+Sincroniza o AniList → biblioteca TrackAll, de hora a hora, **só para o utilizador configurado**.
+Corre em modo de **pré-visualização** (não escreve nada) até pores `AUTOTRACK_APPLY=1`.
+
+## Regras
+Nunca baixa estado · não toca em notas, favoritos, Hall of Fame nem frase do destaque · só reage quando o estado no AniList mudou desde a última vez · o que apagares não volta · dúvidas (títulos repetidos) vão para a fila · máx. 50 adições por corrida (`AUTOTRACK_MAX_ADDS`).
+Lógica em `src/lib/autoTrack.js` (testada). Estado e registo ficam numa linha especial `__autotrack__` da tabela `library` (a app ignora linhas com `__`).
+
+## Instalar (uma vez, tu no Cloudflare)
+1. `npm run build:autotrack` → gera `worker/autotrack.bundle.js` (já vem no repositório).
+2. Cloudflare → Workers & Pages → **Create Worker** `trackall-autotrack` → *Edit code* → cola o conteúdo de `worker/autotrack.bundle.js` → Deploy.
+3. Settings → Variables (texto): `AUTOTRACK_USER_ID` (UUID da conta), `ANILIST_USER`, `SUPABASE_URL`. Opcional: `AUTOTRACK_TYPES` (`manga` por defeito; `manga,anime`).
+4. Settings → Variables (**Secret**): `SUPABASE_SERVICE_KEY` (chave *service_role* do Supabase) e `AUTOTRACK_TOKEN` (inventa uma palavra-passe longa).
+5. Settings → Triggers → **Cron**: `0 * * * *` (de hora a hora).
+
+## Testar (ainda sem escrever)
+```
+curl -X POST "https://trackall-autotrack.<a-tua-conta>.workers.dev/run" -H "Authorization: Bearer <AUTOTRACK_TOKEN>"
+```
+Devolve `{applied:false, adds, statusChanges, queue, preview:[…]}`. Quando o resultado fizer sentido, cria a variável `AUTOTRACK_APPLY` = `1`.
+
+## Desfazer / desligar
+Apagar o Cron ou pôr `AUTOTRACK_APPLY` a 0 pára tudo. O registo das últimas 200 mudanças está em `__autotrack__.data.log` (o ecrã de desfazer vem no PR 3).

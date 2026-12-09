@@ -1,0 +1,63 @@
+import { describe, it, expect } from "vitest";
+import { runSync, STATE_ID } from "./core.js";
+
+const UID = "fdf06356-09fb-4ada-9d5e-b00329a65348";
+const env = { AUTOTRACK_USER_ID: UID, ANILIST_USER: "MeskaJr", SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_KEY: "k" };
+const media = (id, title) => ({ id, type: "MANGA", title: { romaji: title, english: null, native: "" }, coverImage: { large: "c" }, startDate: {}, genres: [] });
+const anilist = (entries) => ({ data: { MediaListCollection: { hasNextChunk: false, lists: [{ isCustomList: false, entries }] } } });
+
+function fakeFetch(rows, entries) {
+  const calls = [];
+  const fn = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    const u = String(url);
+    if (u.includes("graphql.anilist.co")) return new Response(JSON.stringify(anilist(entries)), { status: 200 });
+    if (u.includes("/rest/v1/library") && (init.method || "GET") === "GET") return new Response(JSON.stringify(rows), { status: 200 });
+    if (u.includes("/rest/v1/library") && init.method === "POST") return new Response("", { status: 201 });
+    return new Response("?", { status: 500 });
+  };
+  fn.calls = calls;
+  return fn;
+}
+
+describe("runSync", () => {
+  const entries = [{ status: "CURRENT", score: 9, completedAt: {}, media: media(1, "Obra Um") }, { status: "COMPLETED", score: 8, completedAt: {}, media: media(2, "Obra Dois") }];
+
+  it("pré-visualização não escreve nada", async () => {
+    const f = fakeFetch([], entries);
+    const r = await runSync(env, { apply: false }, f);
+    expect(r).toMatchObject({ applied: false, adds: 2, statusChanges: 0 });
+    expect(f.calls.some(c => c.init.method === "POST" && c.url.includes("supabase"))).toBe(false);
+  });
+  it("com apply escreve só o utilizador configurado, mais a linha de estado", async () => {
+    const f = fakeFetch([], entries);
+    const r = await runSync(env, { apply: true, now: 1000 }, f);
+    expect(r.applied).toBe(true);
+    const post = f.calls.find(c => c.init.method === "POST" && c.url.includes("supabase"));
+    const body = JSON.parse(post.init.body);
+    expect(body.every(x => x.user_id === UID)).toBe(true);
+    expect(body.map(x => x.media_id)).toEqual(["al-manga-1", "al-manga-2", STATE_ID]);
+    expect(body[0].data.userRating).toBe(0);
+    expect(body[2].data.seen).toEqual({ "al-manga-1": "assistindo", "al-manga-2": "completo" });
+    expect(body[2].data.log).toHaveLength(2);
+  });
+  it("segunda corrida com o estado guardado não escreve itens", async () => {
+    const first = await (async () => { const f = fakeFetch([], entries); await runSync(env, { apply: true, now: 1000 }, f); return JSON.parse(f.calls.find(c => c.init.method === "POST" && c.url.includes("supabase")).init.body); })();
+    const rows = first.map(x => ({ media_id: x.media_id, data: x.data }));
+    const f2 = fakeFetch(rows, entries);
+    const r = await runSync(env, { apply: true, now: 2000 }, f2);
+    expect(r).toMatchObject({ adds: 0, statusChanges: 0 });
+    const body = JSON.parse(f2.calls.find(c => c.init.method === "POST" && c.url.includes("supabase")).init.body);
+    expect(body.map(x => x.media_id)).toEqual([STATE_ID]);
+  });
+  it("não mexe em linhas especiais nem as trata como itens", async () => {
+    const rows = [{ media_id: "__hall_of_fame__", data: { hall: [] } }];
+    const r = await runSync(env, { apply: false }, fakeFetch(rows, entries));
+    expect(r.adds).toBe(2);
+  });
+  it("falha com configuração em falta e com erro do Supabase", async () => {
+    await expect(runSync({ ...env, AUTOTRACK_USER_ID: "" }, {}, fakeFetch([], []))).rejects.toThrow(/Configuração/);
+    const bad = async (u) => String(u).includes("anilist") ? new Response(JSON.stringify(anilist([])), { status: 200 }) : new Response("no", { status: 401 });
+    await expect(runSync(env, {}, bad)).rejects.toThrow(/leitura falhou/);
+  });
+});

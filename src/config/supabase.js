@@ -100,7 +100,7 @@ const supa = {
     if (error) { console.error('getLibrary error:', error); return {}; }
     const lib = {};
     (data || []).forEach(row => {
-      if (row.media_id && row.media_id !== '__hall_of_fame__' && row.data) {
+      if (row.media_id && !row.media_id.startsWith('__') && row.data) {
         lib[row.media_id] = { ...row.data, id: row.media_id };
       }
     });
