@@ -709,3 +709,7 @@ npm uninstall <pkg>  # Remove pacote
 git add .
 git commit -m "mensagem"
 git push
+
+## Track automático
+- `src/lib/anilistMap.js` (conversão pura do AniList), `src/lib/autoTrack.js` (`planAniListSync`/`applyChanges`, testados), `worker/autotrack/` (Worker com cron; ver `worker/AUTOTRACK.md`). `npm run build:autotrack` regenera `worker/autotrack.bundle.js` (colar no Cloudflare).
+- A linha `__autotrack__` da tabela `library` guarda estado e registo; os carregadores (`getLibrary`, `fetchLibrary`) ignoram todas as linhas com `__`.

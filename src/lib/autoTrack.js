@@ -34,7 +34,8 @@ function titleIndex(library) {
 // remote: itens do AniList (formato de mapAniListLists). state: { seen: { [id]: estadoVisto } }.
 // Devolve { changes, queue, nextState }.
 export function planAniListSync(remote, library, state = {}, opts = {}) {
-  const { now = Date.now(), importRatings = false, types = ["manga"] } = opts;
+  const { now = Date.now(), importRatings = false, types = ["manga"], maxAdds = Infinity } = opts;
+  let adds = 0;
   const seen = state.seen || {};
   const nextSeen = { ...seen };
   const changes = [], queue = [];
@@ -55,8 +56,10 @@ export function planAniListSync(remote, library, state = {}, opts = {}) {
     }
 
     if (!hit) {
+      if (prev === undefined && adds >= maxAdds) continue; // limite por corrida: fica para a próxima (não marca como visto)
       nextSeen[r.id] = r.userStatus;
       if (prev !== undefined) continue; // já o tínhamos visto e deixou de estar na biblioteca → foi apagado, respeita
+      adds++;
       const at = r.addedAt || now;
       changes.push({ kind: "add", id: r.id, item: { ...r, userRating: importRatings ? r.userRating : 0, addedAt: at, ...(r.userStatus === "completo" ? { completedAt: at } : {}) } });
       continue;

@@ -401,7 +401,7 @@ export default function TrackAll() {
     if (error) throw error;
     const lib = {};
     (data || []).forEach(row => {
-      if (row.media_id && row.media_id !== "__hall_of_fame__" && row.data) lib[row.media_id] = { ...row.data, id: row.media_id };
+      if (row.media_id && !row.media_id.startsWith("__") && row.data) lib[row.media_id] = { ...row.data, id: row.media_id };
     });
     return lib;
   };
