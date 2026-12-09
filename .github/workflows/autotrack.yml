@@ -1,0 +1,28 @@
+name: Track automático (AniList)
+# De hora a hora. Só escreve se a variável do repositório AUTOTRACK_APPLY for "1".
+# Manualmente (Actions → Run workflow) podes escolher pré-visualizar ou aplicar.
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Aplicar as mudanças? (1 = sim, 0 = só pré-visualizar)"
+        default: "0"
+concurrency: autotrack
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: node scripts/autotrack-run.mjs
+        env:
+          AUTOTRACK_USER_ID: ${{ vars.AUTOTRACK_USER_ID }}
+          ANILIST_USER: ${{ vars.ANILIST_USER }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          AUTOTRACK_APPLY: ${{ github.event_name == 'workflow_dispatch' && inputs.apply || vars.AUTOTRACK_APPLY }}
