@@ -62,6 +62,12 @@ describe("runSync", () => {
     const f2 = fakeFetch([], []); await runSync({ ...env, SUPABASE_SERVICE_KEY: "eyJabc" }, {}, f2);
     expect(f2.calls.find(c => c.url.includes("supabase")).init.headers.Authorization).toBe("Bearer eyJabc");
   });
+  it("o pedido ao AniList leva User-Agent e o erro mostra o detalhe", async () => {
+    const f = fakeFetch([], entries); await runSync(env, {}, f);
+    expect(f.calls.find(c => c.url.includes("anilist")).init.headers["User-Agent"]).toMatch(/TrackAll/);
+    const forbidden = async (u) => String(u).includes("anilist") ? new Response("blocked", { status: 403 }) : new Response("[]", { status: 200 });
+    await expect(runSync(env, {}, forbidden)).rejects.toThrow(/403: blocked/);
+  });
   it("falha com configuração em falta e com erro do Supabase", async () => {
     await expect(runSync({ ...env, AUTOTRACK_USER_ID: "" }, {}, fakeFetch([], []))).rejects.toThrow(/Configuração/);
     const bad = async (u) => String(u).includes("anilist") ? new Response(JSON.stringify(anilist([])), { status: 200 }) : new Response("no", { status: 401 });
