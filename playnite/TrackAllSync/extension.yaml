@@ -1,0 +1,6 @@
+Id: TrackAllSync_Script
+Name: TrackAll Sync
+Author: Noé
+Version: 0.1
+Module: TrackAllSync.psm1
+Type: Script
