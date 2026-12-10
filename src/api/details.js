@@ -4,6 +4,7 @@
 
 import { enrichBook, fetchOpenLibraryWork } from "./books";
 import { fetchVndbDetails } from "./vndb";
+import { resolveIgdbId } from "./igdbResolve";
 
 async function fetchMediaDetailsRaw(item, tmdbKey, workerUrl) {
   const wUrl = (workerUrl || "https://trackall-proxy.mcmeskajr.workers.dev").replace(/\/$/, "");
@@ -68,8 +69,9 @@ async function fetchMediaDetailsRaw(item, tmdbKey, workerUrl) {
     if (id.startsWith("vndb-")) return await fetchVndbDetails(id, workerUrl, (typeof localStorage !== "undefined" && localStorage.getItem("trackall_lang") === "en") ? "en" : "pt");
 
     // IGDB jogos
-    if (id.startsWith("igdb-")) {
-      const igdbId = id.replace("igdb-", "");
+    const resolvedIgdb = id.startsWith("igdb-") ? id.replace("igdb-", "") : await resolveIgdbId(item, wUrl);
+    if (resolvedIgdb) {
+      const igdbId = resolvedIgdb;
       const [mainRes, videosRes, artworksRes, shotsRes] = await Promise.allSettled([
         // Campos sem time_to_beat (endpoint separada) e sem artworks inline
         fetch(`${wUrl}/igdb-query`, { method: "POST", headers: { "Content-Type": "application/json" },
