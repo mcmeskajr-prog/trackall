@@ -32,3 +32,12 @@ Teste: Actions → "Track automático (AniList)" → Run workflow (apply = 0) �
 
 ## Ecrã na app
 Definições → **Track automático** (só aparece depois da primeira corrida): interruptor (grava `enabled` na linha `__autotrack__`; o script não corre nem escreve se estiver desligado), fila «Para decidir» (grava `links`/`ignored`) e registo com «Desfazer». Desfazer uma obra nova apaga-a; desfazer uma subida repõe o estado anterior; se mexeste na obra depois, pede confirmação.
+
+## Playnite (jogos e visual novels)
+`POST https://<worker>/playnite` com `Authorization: Bearer <AUTOTRACK_TOKEN>` e corpo `{ "events": [ … ] }` (1 a 200). Cada evento:
+`{ playniteId, name, folderName?, kind: "game"|"vn", steamAppId?, vndbId?, platform?, year?, description?, genres?[], coverB64? (JPEG pequeno, máx. 400 KB), totalSeconds, lastPlayedAt? }`.
+- Jogo novo entra como **Planejado**; passa a **Assistindo** quando `totalSeconds` ≥ 20 min. Nunca baixa estado. O tempo fica só como dado escondido (`playSeconds`), nunca é mostrado.
+- Ids: visual novel com VNDB → `vndb-vN`; jogo com Steam → `steam-<appid>`; senão `pn-<id do Playnite>`.
+- Liga por título (ou nome da pasta de instalação) a itens existentes; dúvida → fila «Para decidir». O que apagaste não volta.
+- A capa (se vier) sobe para o Storage (`profile-images`) e só o URL curto é guardado.
+- Pré-visualização por defeito (`?dry=1` ou sem `AUTOTRACK_APPLY=1`). Lógica pura em `src/lib/playniteSync.js`.

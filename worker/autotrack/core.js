@@ -1,6 +1,7 @@
 // ─── Track automático — núcleo do Worker (sem Cloudflare; `fetchFn` é injetável para testes) ───
 import { mapAniListLists, ANILIST_QUERY } from "../../src/lib/anilistMap.js";
 import { planAniListSync, applyChanges } from "../../src/lib/autoTrack.js";
+import { planPlayniteSync, playniteItemId } from "../../src/lib/playniteSync.js";
 
 export const STATE_ID = "__autotrack__";
 const LOG_MAX = 200;
@@ -62,7 +63,56 @@ export async function runSync(env, { apply = false, now = Date.now() } = {}, fet
 
   const stamp = new Date(now).toISOString();
   const rowsOut = changes.map(c => ({ user_id: userId, media_id: c.id, data: after[c.id], updated_at: stamp }));
-  rowsOut.push({ user_id: userId, media_id: STATE_ID, updated_at: stamp, data: { ...nextState, lastRun: now, queue, log: [...(state.log || []), ...logNew].slice(-LOG_MAX) } });
+  rowsOut.push({ user_id: userId, media_id: STATE_ID, updated_at: stamp, data: { ...nextState, lastRun: now, queue: [...(state.queue || []).filter(q => String(q.remoteId).startsWith("pn:")), ...queue], log: [...(state.log || []), ...logNew].slice(-LOG_MAX) } });
+  const r = await sbFetch(env, fetchFn, "library?on_conflict=user_id,media_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rowsOut) });
+  if (!r.ok) throw new Error(`Supabase escrita falhou (${r.status}): ${(await r.text()).slice(0, 200)}`);
+  return { ...summary, applied: true };
+}
+
+const sha1Hex = async (bytes) => [...new Uint8Array(await crypto.subtle.digest("SHA-1", bytes))].map(b => b.toString(16).padStart(2, "0")).join("");
+const b64ToBytes = (b64) => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+
+// Envia a capa (JPEG pequeno, em base64) para o Storage e devolve o URL curto. Nunca guardamos base64 na base de dados.
+async function uploadCover(env, fetchFn, userId, b64) {
+  const bytes = b64ToBytes(b64);
+  if (bytes.length > 400 * 1024) throw new Error("capa demasiado grande");
+  const path = `${userId}/img-${await sha1Hex(bytes)}.jpg`;
+  const base = env.SUPABASE_URL.replace(/\/$/, "");
+  const r = await fetchFn(`${base}/storage/v1/object/profile-images/${path}`, { method: "POST", body: bytes, headers: { apikey: env.SUPABASE_SERVICE_KEY, ...(String(env.SUPABASE_SERVICE_KEY).startsWith("sb_") ? {} : { Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}` }), "Content-Type": "image/jpeg", "x-upsert": "true" } });
+  if (!r.ok) throw new Error(`upload da capa falhou (${r.status})`);
+  return `${base}/storage/v1/object/public/profile-images/${path}`;
+}
+
+// Recebe eventos da extensão do Playnite e aplica-os (só escreve se apply === true).
+export async function runPlaynite(env, events, { apply = false, now = Date.now() } = {}, fetchFn = fetch) {
+  const userId = env.AUTOTRACK_USER_ID;
+  if (!userId || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) throw new Error("Configuração em falta (AUTOTRACK_USER_ID, SUPABASE_URL, SUPABASE_SERVICE_KEY)");
+  if (!Array.isArray(events) || events.length === 0 || events.length > 200) throw new Error("eventos inválidos (1 a 200)");
+  const rows = await loadRows(env, fetchFn, userId);
+  const library = {}; let state = {};
+  for (const r of rows) {
+    if (r.media_id === STATE_ID) state = r.data || {};
+    else if (!r.media_id.startsWith("__") && r.data) library[r.media_id] = { ...r.data, id: r.media_id };
+  }
+  if (state.enabled === false) return { applied: false, skipped: "desligado", adds: 0, statusChanges: 0, queue: 0, preview: [] };
+  const { changes, queue, nextState } = planPlayniteSync(events, library, state, { now });
+  // capas só para jogos novos
+  if (apply) {
+    for (const c of changes) {
+      if (c.kind !== "add") continue;
+      const ev = events.find(e => playniteItemId(e) === c.id && e.coverB64);
+      if (ev) { try { c.item.cover = await uploadCover(env, fetchFn, userId, ev.coverB64); } catch (e) { console.error("capa:", e.message); } }
+    }
+  }
+  const after = applyChanges(library, changes);
+  const logNew = changes.filter(c => c.kind !== "meta").map(c => ({ at: now, kind: c.kind, id: c.id, title: after[c.id]?.title || c.id, from: c.from ?? null, to: c.kind === "add" ? c.item.userStatus : c.to }));
+  const batchKeys = new Set(events.map(e => `pn:${e.playniteId}`));
+  const newQueue = [...(state.queue || []).filter(q => !String(q.remoteId).startsWith("pn:") || !batchKeys.has(q.remoteId)), ...queue];
+  const summary = { applied: false, adds: changes.filter(c => c.kind === "add").length, statusChanges: changes.filter(c => c.kind === "status").length, queue: queue.length, preview: logNew.slice(0, 30) };
+  if (!apply) return summary;
+  const stamp = new Date(now).toISOString();
+  const rowsOut = changes.map(c => ({ user_id: userId, media_id: c.id, data: after[c.id], updated_at: stamp }));
+  rowsOut.push({ user_id: userId, media_id: STATE_ID, updated_at: stamp, data: { ...nextState, queue: newQueue, log: [...(state.log || []), ...logNew].slice(-LOG_MAX) } });
   const r = await sbFetch(env, fetchFn, "library?on_conflict=user_id,media_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rowsOut) });
   if (!r.ok) throw new Error(`Supabase escrita falhou (${r.status}): ${(await r.text()).slice(0, 200)}`);
   return { ...summary, applied: true };

@@ -166,10 +166,101 @@ function applyChanges(library, changes) {
   for (const c of changes || []) {
     if (c.kind === "add")
       next[c.id] = c.item;
+    else if (c.kind === "meta" && next[c.id])
+      next[c.id] = { ...next[c.id], ...c.patch };
     else if (c.kind === "status" && next[c.id])
       next[c.id] = { ...next[c.id], userStatus: c.to, ...c.completedAt ? { completedAt: next[c.id].completedAt || c.completedAt } : {} };
   }
   return next;
+}
+
+// src/lib/playniteSync.js
+var MIN_PLAY_SECONDS = 20 * 60;
+var TYPE = { game: "jogos", vn: "visualnovels" };
+var normTitle2 = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+function playniteItemId(ev) {
+  if (ev.kind === "vn" && ev.vndbId)
+    return `vndb-${String(ev.vndbId).replace(/^v/i, "v")}`.toLowerCase();
+  if (ev.steamAppId)
+    return `steam-${ev.steamAppId}`;
+  return `pn-${ev.playniteId}`;
+}
+function planPlayniteSync(events, library, state = {}, opts = {}) {
+  const { now = Date.now(), minSeconds = MIN_PLAY_SECONDS } = opts;
+  const seen = { ...state.pnSeen || {} }, links = state.links || {}, ignored = state.ignored || {};
+  const changes = [], queue = [];
+  const idx = /* @__PURE__ */ new Map();
+  for (const [key, it] of Object.entries(library || {})) {
+    if (key.startsWith("__") || !it)
+      continue;
+    for (const t of [it.title, it.titleEn]) {
+      const n = normTitle2(t);
+      if (!n)
+        continue;
+      const k = `${it.type || ""}|${n}`;
+      if (!idx.has(k))
+        idx.set(k, /* @__PURE__ */ new Set());
+      idx.get(k).add(key);
+    }
+  }
+  const planned = /* @__PURE__ */ new Set();
+  for (const ev of events || []) {
+    if (!ev || !ev.playniteId || !ev.name)
+      continue;
+    const type = TYPE[ev.kind] || "jogos";
+    const pk = `pn:${ev.playniteId}`;
+    if (ignored[pk])
+      continue;
+    const id = playniteItemId(ev);
+    const want = (ev.totalSeconds || 0) >= minSeconds ? "assistindo" : "planejado";
+    let hit = library[links[pk]] ? { key: links[pk], item: library[links[pk]] } : findLibraryEntry(library, id, type);
+    if (!hit) {
+      const cands = /* @__PURE__ */ new Set();
+      for (const t of [ev.name, ev.folderName]) {
+        const n = normTitle2(t);
+        if (n)
+          (idx.get(`${type}|${n}`) || []).forEach((k) => cands.add(k));
+      }
+      if (cands.size > 1) {
+        queue.push({ reason: "ambiguous", remoteId: pk, title: ev.name, candidates: [...cands] });
+        continue;
+      }
+      if (cands.size === 1) {
+        const key = [...cands][0];
+        hit = { key, item: library[key] };
+      }
+    }
+    if (!hit) {
+      if (seen[pk] !== void 0 || planned.has(id))
+        continue;
+      planned.add(id);
+      seen[pk] = want;
+      changes.push({ kind: "add", id, item: {
+        id,
+        type,
+        title: ev.name,
+        cover: ev.coverUrl || "",
+        year: ev.year ? String(ev.year) : "",
+        synopsis: String(ev.description || "").slice(0, 400),
+        genres: (ev.genres || []).slice(0, 4),
+        platforms: ev.platform || "",
+        source: "Playnite",
+        ...ev.steamAppId ? { steamAppId: String(ev.steamAppId) } : {},
+        userStatus: want,
+        userRating: 0,
+        addedAt: now,
+        playSeconds: ev.totalSeconds || 0
+      } });
+      continue;
+    }
+    seen[pk] = want;
+    const cur = hit.item?.userStatus;
+    if ((STATUS_RANK[want] ?? -1) > (STATUS_RANK[cur] ?? -1))
+      changes.push({ kind: "status", id: hit.key, from: cur || null, to: want });
+    else if ((ev.totalSeconds || 0) > (hit.item?.playSeconds || 0))
+      changes.push({ kind: "meta", id: hit.key, patch: { playSeconds: ev.totalSeconds } });
+  }
+  return { changes, queue, nextState: { ...state, pnSeen: seen } };
 }
 
 // worker/autotrack/core.js
@@ -237,7 +328,67 @@ async function runSync(env, { apply = false, now = Date.now() } = {}, fetchFn = 
     return summary;
   const stamp = new Date(now).toISOString();
   const rowsOut = changes.map((c) => ({ user_id: userId, media_id: c.id, data: after[c.id], updated_at: stamp }));
-  rowsOut.push({ user_id: userId, media_id: STATE_ID, updated_at: stamp, data: { ...nextState, lastRun: now, queue, log: [...state.log || [], ...logNew].slice(-LOG_MAX) } });
+  rowsOut.push({ user_id: userId, media_id: STATE_ID, updated_at: stamp, data: { ...nextState, lastRun: now, queue: [...(state.queue || []).filter((q) => String(q.remoteId).startsWith("pn:")), ...queue], log: [...state.log || [], ...logNew].slice(-LOG_MAX) } });
+  const r = await sbFetch(env, fetchFn, "library?on_conflict=user_id,media_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rowsOut) });
+  if (!r.ok)
+    throw new Error(`Supabase escrita falhou (${r.status}): ${(await r.text()).slice(0, 200)}`);
+  return { ...summary, applied: true };
+}
+var sha1Hex = async (bytes) => [...new Uint8Array(await crypto.subtle.digest("SHA-1", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+var b64ToBytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+async function uploadCover(env, fetchFn, userId, b64) {
+  const bytes = b64ToBytes(b64);
+  if (bytes.length > 400 * 1024)
+    throw new Error("capa demasiado grande");
+  const path = `${userId}/img-${await sha1Hex(bytes)}.jpg`;
+  const base = env.SUPABASE_URL.replace(/\/$/, "");
+  const r = await fetchFn(`${base}/storage/v1/object/profile-images/${path}`, { method: "POST", body: bytes, headers: { apikey: env.SUPABASE_SERVICE_KEY, ...String(env.SUPABASE_SERVICE_KEY).startsWith("sb_") ? {} : { Authorization: `Bearer ${env.SUPABASE_SERVICE_KEY}` }, "Content-Type": "image/jpeg", "x-upsert": "true" } });
+  if (!r.ok)
+    throw new Error(`upload da capa falhou (${r.status})`);
+  return `${base}/storage/v1/object/public/profile-images/${path}`;
+}
+async function runPlaynite(env, events, { apply = false, now = Date.now() } = {}, fetchFn = fetch) {
+  const userId = env.AUTOTRACK_USER_ID;
+  if (!userId || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
+    throw new Error("Configura\xE7\xE3o em falta (AUTOTRACK_USER_ID, SUPABASE_URL, SUPABASE_SERVICE_KEY)");
+  if (!Array.isArray(events) || events.length === 0 || events.length > 200)
+    throw new Error("eventos inv\xE1lidos (1 a 200)");
+  const rows = await loadRows(env, fetchFn, userId);
+  const library = {};
+  let state = {};
+  for (const r2 of rows) {
+    if (r2.media_id === STATE_ID)
+      state = r2.data || {};
+    else if (!r2.media_id.startsWith("__") && r2.data)
+      library[r2.media_id] = { ...r2.data, id: r2.media_id };
+  }
+  if (state.enabled === false)
+    return { applied: false, skipped: "desligado", adds: 0, statusChanges: 0, queue: 0, preview: [] };
+  const { changes, queue, nextState } = planPlayniteSync(events, library, state, { now });
+  if (apply) {
+    for (const c of changes) {
+      if (c.kind !== "add")
+        continue;
+      const ev = events.find((e) => playniteItemId(e) === c.id && e.coverB64);
+      if (ev) {
+        try {
+          c.item.cover = await uploadCover(env, fetchFn, userId, ev.coverB64);
+        } catch (e) {
+          console.error("capa:", e.message);
+        }
+      }
+    }
+  }
+  const after = applyChanges(library, changes);
+  const logNew = changes.filter((c) => c.kind !== "meta").map((c) => ({ at: now, kind: c.kind, id: c.id, title: after[c.id]?.title || c.id, from: c.from ?? null, to: c.kind === "add" ? c.item.userStatus : c.to }));
+  const batchKeys = new Set(events.map((e) => `pn:${e.playniteId}`));
+  const newQueue = [...(state.queue || []).filter((q) => !String(q.remoteId).startsWith("pn:") || !batchKeys.has(q.remoteId)), ...queue];
+  const summary = { applied: false, adds: changes.filter((c) => c.kind === "add").length, statusChanges: changes.filter((c) => c.kind === "status").length, queue: queue.length, preview: logNew.slice(0, 30) };
+  if (!apply)
+    return summary;
+  const stamp = new Date(now).toISOString();
+  const rowsOut = changes.map((c) => ({ user_id: userId, media_id: c.id, data: after[c.id], updated_at: stamp }));
+  rowsOut.push({ user_id: userId, media_id: STATE_ID, updated_at: stamp, data: { ...nextState, queue: newQueue, log: [...state.log || [], ...logNew].slice(-LOG_MAX) } });
   const r = await sbFetch(env, fetchFn, "library?on_conflict=user_id,media_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rowsOut) });
   if (!r.ok)
     throw new Error(`Supabase escrita falhou (${r.status}): ${(await r.text()).slice(0, 200)}`);
@@ -261,6 +412,21 @@ var autotrack_default = {
         return json(await runSync(env, { apply: env.AUTOTRACK_APPLY === "1" && url.searchParams.get("dry") !== "1" }));
       } catch (e) {
         return json({ error: e.message }, 500);
+      }
+    }
+    if (url.pathname === "/playnite" && req.method === "POST") {
+      if (!env.AUTOTRACK_TOKEN || req.headers.get("Authorization") !== `Bearer ${env.AUTOTRACK_TOKEN}`)
+        return json({ error: "unauthorized" }, 401);
+      let body;
+      try {
+        body = await req.json();
+      } catch {
+        return json({ error: "JSON inv\xE1lido" }, 400);
+      }
+      try {
+        return json(await runPlaynite(env, body.events, { apply: env.AUTOTRACK_APPLY === "1" && url.searchParams.get("dry") !== "1" }));
+      } catch (e) {
+        return json({ error: e.message }, 400);
       }
     }
     return json({ error: "not found" }, 404);
