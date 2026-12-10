@@ -3,6 +3,7 @@ import { exportAllData } from "../lib/exportData";
 import { supabase } from "../config/supabase";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { PersonalizeMobile } from "./PersonalizeMobile";
+import { AutoTrackSection, useAutoTrackState } from "./AutoTrackSection";
 
 // Separador «Definições» do Perfil: Aparência, Importar, APIs, Geral e Zona de perigo.
 // Recebe os mesmos props do ProfileView (tema/ações) + o estado que vive lá (secção aberta, modais de importação).
@@ -17,6 +18,7 @@ export function ProfileSettings(props) {
     settingsSection, setSettingsSection, setShowMihon, setShowPaperback, setShowLetterboxd, setShowAniList, setShowMal, setShowNotes, setShowGoodreads,
     personalizeProps, panelDM, computedPanelBg, lang, useT,
   } = props;
+  const [autoState, saveAutoState] = useAutoTrackState(currentUserId); // só existe para quem tem o track automático ligado
   const [exporting, setExporting] = useState(false);
   // Exportar tudo (RGPD: acesso e portabilidade). Pede à base de dados o que não está em memória.
   const handleExportData = async () => {
@@ -37,6 +39,7 @@ export function ProfileSettings(props) {
             { id: "aparencia", label: lang === "en" ? "Appearance" : "Aparência" },
             { id: "importar", label: lang === "en" ? "Import" : "Importar" },
             { id: "apis", label: "APIs" },
+            ...(autoState ? [{ id: "auto", label: lang === "en" ? "Auto tracking" : "Track automático" }] : []),
             { id: "geral", label: lang === "en" ? "General" : "Geral" },
             { id: "perigo", label: lang === "en" ? "Danger zone" : "Zona de perigo" },
           ].map(s => {
@@ -147,6 +150,12 @@ export function ProfileSettings(props) {
     </div>
 
           </>)}
+          {settingsSection === "auto" && autoState && (
+            <div style={{ background: computedPanelBg, border: `1px solid ${panelDM ? "#21262d" : "#e2e8f0"}`, borderRadius: 12, padding: 16, marginBottom: 20 }}>
+              <AutoTrackSection state={autoState} onSave={saveAutoState} library={library || {}} onSaveLibrary={props.onSaveLibrary || (() => {})}
+                accent={accent} darkMode={panelDM} isMobileDevice={isMobileDevice} lang={lang} />
+            </div>
+          )}
           {settingsSection === "apis" && (<>
     {/* API Status */}
     <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12, color: "#8b949e", display: "flex", alignItems: "center", gap: 10 }}>{lang === "en" ? "API SETTINGS" : "CONFIGURAÇÕES API"}<span style={{ flex: 1, height: 1, background: "linear-gradient(90deg, #30363d, transparent)" }} /></h3>

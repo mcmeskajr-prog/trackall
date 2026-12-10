@@ -62,6 +62,11 @@ describe("planAniListSync", () => {
     const lib = { __hall_of_fame__: { type: "manga", title: "Obra 1" } };
     expect(plan([R(1, "assistindo")], lib).changes[0].kind).toBe("add");
   });
+  it("usa a ligação escolhida na fila e respeita «ignorar»", () => {
+    const lib = { a: { type: "manga", title: "Obra 1", userStatus: "planejado" }, b: { type: "manga", title: "Obra 1", userStatus: "planejado" } };
+    expect(plan([R(1, "assistindo")], lib, { links: { "al-manga-1": "b" } }).changes).toEqual([{ kind: "status", id: "b", from: "planejado", to: "assistindo" }]);
+    expect(plan([R(1, "assistindo")], lib, { ignored: { "al-manga-1": true } })).toMatchObject({ changes: [], queue: [] });
+  });
   it("é idempotente: segunda corrida com o estado novo não muda nada", () => {
     const first = plan([R(1, "assistindo"), R(2, "completo")]);
     const lib = applyChanges({}, first.changes);

@@ -29,3 +29,6 @@ Repositório → Settings → Secrets and variables → Actions:
 - **Variables:** `AUTOTRACK_USER_ID`, `ANILIST_USER`, `SUPABASE_URL` (e `AUTOTRACK_APPLY` = `1` quando quiseres que escreva).
 - **Secrets:** `SUPABASE_SERVICE_KEY`.
 Teste: Actions → "Track automático (AniList)" → Run workflow (apply = 0) → ver o registo.
+
+## Ecrã na app
+Definições → **Track automático** (só aparece depois da primeira corrida): interruptor (grava `enabled` na linha `__autotrack__`; o script não corre nem escreve se estiver desligado), fila «Para decidir» (grava `links`/`ignored`) e registo com «Desfazer». Desfazer uma obra nova apaga-a; desfazer uma subida repõe o estado anterior; se mexeste na obra depois, pede confirmação.
