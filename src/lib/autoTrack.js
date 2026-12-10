@@ -82,6 +82,7 @@ export function applyChanges(library, changes) {
   const next = { ...(library || {}) };
   for (const c of changes || []) {
     if (c.kind === "add") next[c.id] = c.item;
+    else if (c.kind === "meta" && next[c.id]) next[c.id] = { ...next[c.id], ...c.patch };
     else if (c.kind === "status" && next[c.id]) next[c.id] = { ...next[c.id], userStatus: c.to, ...(c.completedAt ? { completedAt: next[c.id].completedAt || c.completedAt } : {}) };
   }
   return next;

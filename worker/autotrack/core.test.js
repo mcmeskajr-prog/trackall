@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { runSync, STATE_ID } from "./core.js";
+import { runSync, runPlaynite, STATE_ID } from "./core.js";
 
 const UID = "fdf06356-09fb-4ada-9d5e-b00329a65348";
 const env = { AUTOTRACK_USER_ID: UID, ANILIST_USER: "MeskaJr", SUPABASE_URL: "https://x.supabase.co", SUPABASE_SERVICE_KEY: "k" };
@@ -78,5 +78,39 @@ describe("runSync", () => {
     await expect(runSync({ ...env, AUTOTRACK_USER_ID: "" }, {}, fakeFetch([], []))).rejects.toThrow(/Configuração/);
     const bad = async (u) => String(u).includes("anilist") ? new Response(JSON.stringify(anilist([])), { status: 200 }) : new Response("no", { status: 401 });
     await expect(runSync(env, {}, bad)).rejects.toThrow(/leitura falhou/);
+  });
+});
+
+describe("runPlaynite", () => {
+  const ev = (n, extra = {}) => ({ playniteId: `g${n}`, name: `Jogo ${n}`, kind: "game", totalSeconds: 5000, ...extra });
+  const jpeg = btoa("fakejpegbytes");
+  const mk = (rows) => { const calls = []; const f = async (u, init = {}) => { calls.push({ url: String(u), init }); const x = String(u);
+    if (x.includes("/storage/")) return new Response("{}", { status: 200 });
+    if (x.includes("/rest/v1/library") && (init.method || "GET") === "GET") return new Response(JSON.stringify(rows), { status: 200 });
+    return new Response("", { status: 201 }); }; f.calls = calls; return f; };
+  it("pré-visualização não escreve nem envia capas", async () => {
+    const f = mk([]); const r = await runPlaynite(env, [ev(1, { coverB64: jpeg })], { apply: false }, f);
+    expect(r).toMatchObject({ applied: false, adds: 1 });
+    expect(f.calls.some(c => c.init.method === "POST")).toBe(false);
+  });
+  it("com apply envia a capa para o Storage e grava só o URL curto", async () => {
+    const f = mk([]); const r = await runPlaynite(env, [ev(1, { coverB64: jpeg })], { apply: true, now: 5 }, f);
+    expect(r.applied).toBe(true);
+    expect(f.calls.some(c => c.url.includes(`/storage/v1/object/profile-images/${UID}/img-`))).toBe(true);
+    const body = JSON.parse(f.calls.find(c => c.url.includes("on_conflict")).init.body);
+    expect(body[0].data.cover).toMatch(/\/object\/public\/profile-images\/.+\.jpg$/);
+    expect(JSON.stringify(body)).not.toContain(jpeg);
+    expect(body.map(x => x.media_id)).toEqual(["pn-g1", STATE_ID]);
+  });
+  it("mantém a fila do AniList e valida os eventos", async () => {
+    const f = mk([{ media_id: STATE_ID, data: { queue: [{ remoteId: "al-manga-9", title: "X", candidates: [] }] } }]);
+    await runPlaynite(env, [ev(1)], { apply: true }, f);
+    const body = JSON.parse(f.calls.find(c => c.url.includes("on_conflict")).init.body);
+    expect(body.at(-1).data.queue[0].remoteId).toBe("al-manga-9");
+    await expect(runPlaynite(env, [], {}, mk([]))).rejects.toThrow(/inválidos/);
+  });
+  it("desligado na app: ignora os eventos", async () => {
+    const r = await runPlaynite(env, [ev(1)], { apply: true }, mk([{ media_id: STATE_ID, data: { enabled: false } }]));
+    expect(r.skipped).toBe("desligado");
   });
 });
