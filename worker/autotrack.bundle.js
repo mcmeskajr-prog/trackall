@@ -113,15 +113,17 @@ function titleIndex(library) {
 function planAniListSync(remote, library, state = {}, opts = {}) {
   const { now = Date.now(), importRatings = false, types = ["manga"], maxAdds = Infinity } = opts;
   let adds = 0;
-  const seen = state.seen || {};
+  const seen = state.seen || {}, links = state.links || {}, ignored = state.ignored || {};
   const nextSeen = { ...seen };
   const changes = [], queue = [];
   const idx = titleIndex(library);
   for (const r of remote || []) {
     if (!r || !r.id || !types.includes(r.type))
       continue;
+    if (ignored[r.id])
+      continue;
     const prev = seen[r.id];
-    let hit = findLibraryEntry(library, r.id, r.type);
+    let hit = library[links[r.id]] ? { key: links[r.id], item: library[links[r.id]] } : findLibraryEntry(library, r.id, r.type);
     if (!hit) {
       const cands = /* @__PURE__ */ new Set();
       for (const t of [r.title, r.titleEn]) {
@@ -223,11 +225,13 @@ async function runSync(env, { apply = false, now = Date.now() } = {}, fetchFn = 
     else if (!r2.media_id.startsWith("__") && r2.data)
       library[r2.media_id] = { ...r2.data, id: r2.media_id };
   }
+  if (state.enabled === false)
+    return { applied: false, skipped: "desligado", remoteCount: 0, adds: 0, statusChanges: 0, queue: (state.queue || []).length, preview: [], queuePreview: [] };
   const remote = await fetchAniList(aniUser, types.map((t) => t.toUpperCase()), fetchFn);
   const { changes, queue, nextState } = planAniListSync(remote, library, state, { now, types, maxAdds: Number(env.AUTOTRACK_MAX_ADDS) || 50 });
   const after = applyChanges(library, changes);
   const title = (id) => after[id]?.title || library[id]?.title || id;
-  const logNew = changes.map((c) => ({ at: now, kind: c.kind, id: c.id, title: title(c.id), from: c.from ?? null, to: c.kind === "add" ? c.item.userStatus : c.to }));
+  const logNew = changes.map((c) => ({ at: now, kind: c.kind, id: c.id, title: title(c.id), from: c.from ?? null, to: c.kind === "add" ? c.item.userStatus : c.to, ...c.completedAt ? { completedAt: c.completedAt } : {} }));
   const summary = { applied: false, remoteCount: remote.length, adds: changes.filter((c) => c.kind === "add").length, statusChanges: changes.filter((c) => c.kind === "status").length, queue: queue.length, preview: logNew.slice(0, 30), queuePreview: queue.slice(0, 10) };
   if (!apply)
     return summary;

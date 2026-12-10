@@ -2317,6 +2317,7 @@ export default function TrackAll() {
             onToggleHallOfFame={toggleHallOfFame}
             onReorderHallOfFame={demoMode ? null : reorderHallOfFame}
             onReorderFavorites={demoMode ? null : reorderFavorites}
+            onSaveLibrary={saveLibrary}
             onImportMihon={importMihon}
             onImportPaperback={importPaperback}
             onImportLetterboxd={importLetterboxd}

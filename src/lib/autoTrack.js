@@ -9,6 +9,7 @@
 //    assim as tuas alterações manuais não são desfeitas;
 //  • o que apagaste da biblioteca não volta a ser adicionado;
 //  • correspondência duvidosa (mais de um candidato com o mesmo título) vai para a fila, não é adicionada;
+//  • state.links {idRemoto: chaveNaBiblioteca} e state.ignored {idRemoto: true} vêm das tuas decisões na fila;
 //  • sem capítulos nem horas na interface (os campos só viajam nos dados).
 import { findLibraryEntry } from "./mediaIds";
 
@@ -36,15 +37,16 @@ function titleIndex(library) {
 export function planAniListSync(remote, library, state = {}, opts = {}) {
   const { now = Date.now(), importRatings = false, types = ["manga"], maxAdds = Infinity } = opts;
   let adds = 0;
-  const seen = state.seen || {};
+  const seen = state.seen || {}, links = state.links || {}, ignored = state.ignored || {};
   const nextSeen = { ...seen };
   const changes = [], queue = [];
   const idx = titleIndex(library);
 
   for (const r of remote || []) {
     if (!r || !r.id || !types.includes(r.type)) continue;
+    if (ignored[r.id]) continue; // «Ignorar esta» na fila
     const prev = seen[r.id];
-    let hit = findLibraryEntry(library, r.id, r.type);
+    let hit = library[links[r.id]] ? { key: links[r.id], item: library[links[r.id]] } : findLibraryEntry(library, r.id, r.type); // «É esta» na fila
     if (!hit) {
       const cands = new Set();
       for (const t of [r.title, r.titleEn]) {

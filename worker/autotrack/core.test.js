@@ -68,6 +68,12 @@ describe("runSync", () => {
     const forbidden = async (u) => String(u).includes("anilist") ? new Response("blocked", { status: 403 }) : new Response("[]", { status: 200 });
     await expect(runSync(env, {}, forbidden)).rejects.toThrow(/403: blocked/);
   });
+  it("desligado na app (enabled=false): não vai ao AniList nem escreve", async () => {
+    const f = fakeFetch([{ media_id: STATE_ID, data: { enabled: false, queue: [] } }], entries);
+    const r = await runSync(env, { apply: true }, f);
+    expect(r.skipped).toBe("desligado");
+    expect(f.calls.some(c => c.url.includes("anilist") || c.init.method === "POST")).toBe(false);
+  });
   it("falha com configuração em falta e com erro do Supabase", async () => {
     await expect(runSync({ ...env, AUTOTRACK_USER_ID: "" }, {}, fakeFetch([], []))).rejects.toThrow(/Configuração/);
     const bad = async (u) => String(u).includes("anilist") ? new Response(JSON.stringify(anilist([])), { status: 200 }) : new Response("no", { status: 401 });
