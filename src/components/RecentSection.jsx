@@ -15,23 +15,23 @@ export function RecentSection({ items, onOpen, showDiary = true, part = "all", b
   const [showAllCompleto, setShowAllCompleto] = useState(false);
   const [showDiaryAll, setShowDiaryAll] = useState(false);
 
-  const inCurso = useMemo(() => [...items].filter(i => i.userStatus === "assistindo").sort((a, b) => b.addedAt - a.addedAt), [items]);
-  const completados = useMemo(() => [...items].filter(i => i.userStatus === "completo" && i.addedAt).sort((a, b) => b.addedAt - a.addedAt), [items]);
+  const inCurso = useMemo(() => [...items].filter(i => i.userStatus === "assistindo").sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)), [items]);
+  const completados = useMemo(() => [...items].filter(i => i.userStatus === "completo" && i.addedAt).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)), [items]);
 
   const ItemGrid = ({ list, showAll, maxPreview = 10 }) => {
     const visible = showAll ? list : list.slice(0, maxPreview);
     return (
       <div className={showAll ? "" : "recents-row"} style={{
         display: showAll ? "grid" : "flex",
-        gridTemplateColumns: showAll ? "repeat(auto-fill, minmax(72px, 1fr))" : undefined,
+        gridTemplateColumns: showAll ? "repeat(auto-fill, minmax(84px, 1fr))" : undefined,
         gap: 10, overflowX: showAll ? "visible" : "auto",
         paddingBottom: 4, scrollbarWidth: "none",
       }}>
         {visible.map((item) => {
           const coverSrc = item.customCover || item.cover || item.thumbnailUrl;
           return (
-            <div key={item.id} onClick={() => onOpen && onOpen(item)} style={{ flexShrink: 0, width: showAll ? undefined : 72, cursor: "pointer" }}>
-              <div className="ec-card" style={{ width: showAll ? "100%" : 72, height: 104, borderRadius: 8, overflow: "hidden", background: gradientFor(item.id), border: "none", marginBottom: 4, position: "relative" }}>
+            <div key={item.id} onClick={() => onOpen && onOpen(item)} style={{ flexShrink: 0, width: showAll ? undefined : (isMobileDevice ? "clamp(84px, 24vw, 100px)" : 120), cursor: "pointer" }}>
+              <div className="ec-card" style={{ width: "100%", aspectRatio: "2/3", borderRadius: isMobileDevice ? 10 : 12, overflow: "hidden", background: gradientFor(item.id), border: "none", marginBottom: 6, position: "relative", boxShadow: "0 12px 22px -10px rgba(0,0,0,0.75)" }}>
                 {coverSrc
                   ? <CoverImg src={coverSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => e.currentTarget.style.display = "none"} />
                   : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}><TypeIcon id={item.type} /></div>
