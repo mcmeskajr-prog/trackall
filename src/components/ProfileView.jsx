@@ -670,7 +670,7 @@ export function ProfileView(props) {
 
       {/* ── Layout novo do PC: duas colunas (Hall of Fame, Favoritos, Recentes | Destaque, Em curso, Atividade) ── */}
       {v2 && profileTab === "perfil" && (() => {
-        const cursoList = items.filter(i => i.userStatus === "assistindo").slice(0, 2);
+        const cursoList = items.filter(i => i.userStatus === "assistindo").sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 2);
         const panel = { borderRadius: 16, padding: 20, boxSizing: "border-box", background: panelBg ? computedPanelBg : (darkMode ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.8)"), border: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.1)"}` };
         const eyebrow = { fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: darkMode ? "#8b95a1" : "#64748b", margin: 0 };
         // Diário recente: acompanha a altura da coluna da esquerda (5 entradas com uma fila de Favoritos; +5 por cada fila extra, até 15)
