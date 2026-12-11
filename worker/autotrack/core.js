@@ -34,7 +34,7 @@ async function fetchAniList(user, types, fetchFn) {
       if (!r.ok) throw new Error(`AniList respondeu ${r.status}: ${(await r.text().catch(() => "")).slice(0, 160)}`);
       const col = (await r.json())?.data?.MediaListCollection;
       if (!col) throw new Error("AniList não devolveu a lista");
-      all.push(...mapAniListLists(col.lists));
+      all.push(...mapAniListLists(col.lists, { kinds: true }));
       if (!col.hasNextChunk) break;
     }
   }
@@ -45,7 +45,7 @@ async function fetchAniList(user, types, fetchFn) {
 export async function runSync(env, { apply = false, now = Date.now() } = {}, fetchFn = fetch) {
   const userId = env.AUTOTRACK_USER_ID, aniUser = env.ANILIST_USER;
   if (!userId || !aniUser || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY) throw new Error("Configuração em falta (AUTOTRACK_USER_ID, ANILIST_USER, SUPABASE_URL, SUPABASE_SERVICE_KEY)");
-  const types = (env.AUTOTRACK_TYPES || "manga").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  const types = (env.AUTOTRACK_TYPES || "manga,manhwa,lightnovels").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
   const rows = await loadRows(env, fetchFn, userId);
   const library = {}; let state = {};
   for (const r of rows) {
@@ -53,7 +53,9 @@ export async function runSync(env, { apply = false, now = Date.now() } = {}, fet
     else if (!r.media_id.startsWith("__") && r.data) library[r.media_id] = { ...r.data, id: r.media_id };
   }
   if (state.enabled === false) return { applied: false, skipped: "desligado", remoteCount: 0, adds: 0, statusChanges: 0, queue: (state.queue || []).length, preview: [], queuePreview: [] };
-  const remote = await fetchAniList(aniUser, types.map(t => t.toUpperCase()), fetchFn);
+  // tipos da app → tipos do AniList (manhwa e light novels vêm da lista MANGA)
+  const aniTypes = [...new Set(types.map(t => (t === "anime" ? "ANIME" : "MANGA")))];
+  const remote = await fetchAniList(aniUser, aniTypes, fetchFn);
   const { changes, queue, nextState } = planAniListSync(remote, library, state, { now, types, maxAdds: Number(env.AUTOTRACK_MAX_ADDS) || 50 });
   const after = applyChanges(library, changes);
   const title = (id) => (after[id]?.title || library[id]?.title || id);

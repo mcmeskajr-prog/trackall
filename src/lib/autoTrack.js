@@ -35,7 +35,7 @@ function titleIndex(library) {
 // remote: itens do AniList (formato de mapAniListLists). state: { seen: { [id]: estadoVisto } }.
 // Devolve { changes, queue, nextState }.
 export function planAniListSync(remote, library, state = {}, opts = {}) {
-  const { now = Date.now(), importRatings = false, types = ["manga"], maxAdds = Infinity } = opts;
+  const { now = Date.now(), importRatings = false, types = ["manga", "manhwa", "lightnovels"], maxAdds = Infinity } = opts;
   let adds = 0;
   const seen = state.seen || {}, links = state.links || {}, ignored = state.ignored || {};
   const nextSeen = { ...seen };

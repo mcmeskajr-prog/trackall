@@ -48,15 +48,16 @@ var fuzzyDateToMs = (d) => {
   const t = new Date(d.year, d.month - 1, d.day, 12).getTime();
   return Number.isFinite(t) ? t : null;
 };
-function mapAniListEntry(entry) {
+function mapAniListEntry(entry, { kinds = false } = {}) {
   const m = entry?.media;
   if (!m || !m.id)
     return null;
-  const type = m.type === "ANIME" ? "anime" : "manga";
+  const type = m.type === "ANIME" ? "anime" : kinds && m.format === "NOVEL" ? "lightnovels" : kinds && m.countryOfOrigin === "KR" ? "manhwa" : "manga";
+  const idKind = m.type === "ANIME" ? "anime" : "manga";
   const userStatus = STATUS[entry.status] || "planejado";
   const doneAt = userStatus === "completo" ? fuzzyDateToMs(entry.completedAt) : null;
   return {
-    id: normalizeMediaId(`al-${type}-${m.id}`, type),
+    id: normalizeMediaId(`al-${idKind}-${m.id}`, type),
     title: m.title?.english || m.title?.romaji || m.title?.native || "",
     titleEn: m.title?.english || "",
     cover: m.coverImage?.large || m.coverImage?.medium || "",
@@ -73,13 +74,13 @@ function mapAniListEntry(entry) {
     ...doneAt ? { addedAt: doneAt } : {}
   };
 }
-function mapAniListLists(lists) {
+function mapAniListLists(lists, opts) {
   const seen = /* @__PURE__ */ new Set(), out = [];
   for (const l of lists || []) {
     if (l?.isCustomList)
       continue;
     for (const e of l?.entries || []) {
-      const it = mapAniListEntry(e);
+      const it = mapAniListEntry(e, opts);
       if (it && !seen.has(it.id)) {
         seen.add(it.id);
         out.push(it);
@@ -88,7 +89,7 @@ function mapAniListLists(lists) {
   }
   return out;
 }
-var ANILIST_QUERY = `query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{isCustomList entries{status score(format:POINT_10_DECIMAL) completedAt{year month day} media{id type title{romaji english native} coverImage{large medium} startDate{year} genres episodes chapters description(asHtml:false) averageScore}}}}}`;
+var ANILIST_QUERY = `query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{isCustomList entries{status score(format:POINT_10_DECIMAL) completedAt{year month day} media{id type format countryOfOrigin title{romaji english native} coverImage{large medium} startDate{year} genres episodes chapters description(asHtml:false) averageScore}}}}}`;
 
 // src/lib/autoTrack.js
 var STATUS_RANK = { planejado: 0, pausado: 1, dropado: 1, assistindo: 2, completo: 3 };
@@ -111,7 +112,7 @@ function titleIndex(library) {
   return idx;
 }
 function planAniListSync(remote, library, state = {}, opts = {}) {
-  const { now = Date.now(), importRatings = false, types = ["manga"], maxAdds = Infinity } = opts;
+  const { now = Date.now(), importRatings = false, types = ["manga", "manhwa", "lightnovels"], maxAdds = Infinity } = opts;
   let adds = 0;
   const seen = state.seen || {}, links = state.links || {}, ignored = state.ignored || {};
   const nextSeen = { ...seen };
@@ -301,7 +302,7 @@ async function fetchAniList(user, types, fetchFn) {
       const col = (await r.json())?.data?.MediaListCollection;
       if (!col)
         throw new Error("AniList n\xE3o devolveu a lista");
-      all.push(...mapAniListLists(col.lists));
+      all.push(...mapAniListLists(col.lists, { kinds: true }));
       if (!col.hasNextChunk)
         break;
     }
@@ -312,7 +313,7 @@ async function runSync(env, { apply = false, now = Date.now() } = {}, fetchFn = 
   const userId = env.AUTOTRACK_USER_ID, aniUser = env.ANILIST_USER;
   if (!userId || !aniUser || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_KEY)
     throw new Error("Configura\xE7\xE3o em falta (AUTOTRACK_USER_ID, ANILIST_USER, SUPABASE_URL, SUPABASE_SERVICE_KEY)");
-  const types = (env.AUTOTRACK_TYPES || "manga").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const types = (env.AUTOTRACK_TYPES || "manga,manhwa,lightnovels").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   const rows = await loadRows(env, fetchFn, userId);
   const library = {};
   let state = {};
@@ -324,7 +325,8 @@ async function runSync(env, { apply = false, now = Date.now() } = {}, fetchFn = 
   }
   if (state.enabled === false)
     return { applied: false, skipped: "desligado", remoteCount: 0, adds: 0, statusChanges: 0, queue: (state.queue || []).length, preview: [], queuePreview: [] };
-  const remote = await fetchAniList(aniUser, types.map((t) => t.toUpperCase()), fetchFn);
+  const aniTypes = [...new Set(types.map((t) => t === "anime" ? "ANIME" : "MANGA"))];
+  const remote = await fetchAniList(aniUser, aniTypes, fetchFn);
   const { changes, queue, nextState } = planAniListSync(remote, library, state, { now, types, maxAdds: Number(env.AUTOTRACK_MAX_ADDS) || 50 });
   const after = applyChanges(library, changes);
   const title = (id) => after[id]?.title || library[id]?.title || id;
@@ -401,16 +403,49 @@ async function runPlaynite(env, events, { apply = false, now = Date.now() } = {}
   return { ...summary, applied: true };
 }
 
+// worker/autotrack/dispatch.js
+async function dispatchWorkflow(env, fetchFn = fetch) {
+  if (!env.GITHUB_TOKEN)
+    return { ok: false, status: 0, error: "GITHUB_TOKEN em falta" };
+  const repo = env.GITHUB_REPO || "mcmeskajr-prog/trackall";
+  const wf = env.GITHUB_WORKFLOW || "autotrack.yml";
+  const ref = env.GITHUB_REF || "main";
+  try {
+    const r = await fetchFn(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/dispatches`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "TrackAll-autotrack",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ ref, inputs: { apply: env.AUTOTRACK_APPLY === "1" ? "1" : "0" } })
+    });
+    if (r.status === 204)
+      return { ok: true, status: 204 };
+    return { ok: false, status: r.status, error: (await r.text().catch(() => "")).slice(0, 200) };
+  } catch (e) {
+    return { ok: false, status: 0, error: String(e.message || e).slice(0, 200) };
+  }
+}
+
 // worker/autotrack/index.js
 var json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 var autotrack_default = {
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(runSync(env, { apply: env.AUTOTRACK_APPLY === "1" }).then((r) => console.log("autotrack", JSON.stringify({ ...r, preview: void 0, queuePreview: void 0 }))).catch((e) => console.error("autotrack falhou:", e.message)));
+    ctx.waitUntil(dispatchWorkflow(env).then((r) => console.log("autotrack dispatch", JSON.stringify(r))));
   },
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === "/health")
       return json({ ok: true, apply: env.AUTOTRACK_APPLY === "1" });
+    if (url.pathname === "/dispatch" && req.method === "POST") {
+      if (!env.AUTOTRACK_TOKEN || req.headers.get("Authorization") !== `Bearer ${env.AUTOTRACK_TOKEN}`)
+        return json({ error: "unauthorized" }, 401);
+      const r = await dispatchWorkflow(env);
+      return json(r, r.ok ? 200 : 502);
+    }
     if (url.pathname === "/run") {
       if (!env.AUTOTRACK_TOKEN || req.headers.get("Authorization") !== `Bearer ${env.AUTOTRACK_TOKEN}`)
         return json({ error: "unauthorized" }, 401);
