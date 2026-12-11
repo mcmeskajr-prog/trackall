@@ -19,18 +19,20 @@ export function RecentSection({ items, onOpen, showDiary = true, part = "all", b
   const completados = useMemo(() => [...items].filter(i => i.userStatus === "completo" && i.addedAt).sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)), [items]);
 
   const ItemGrid = ({ list, showAll, maxPreview = 10 }) => {
-    const visible = showAll ? list : list.slice(0, maxPreview);
+    // PC: mesma grelha de 7 colunas dos Recentes; telemóvel: fila com scroll, cartões do mesmo tamanho
+    const pcRow = !showAll && !isMobileDevice;
+    const visible = showAll ? list : list.slice(0, pcRow ? 7 : maxPreview);
     return (
-      <div className={showAll ? "" : "recents-row"} style={{
-        display: showAll ? "grid" : "flex",
-        gridTemplateColumns: showAll ? "repeat(auto-fill, minmax(84px, 1fr))" : undefined,
-        gap: 10, overflowX: showAll ? "visible" : "auto",
+      <div className={showAll || pcRow ? "" : "recents-row"} style={{
+        display: showAll || pcRow ? "grid" : "flex",
+        gridTemplateColumns: showAll ? "repeat(auto-fill, minmax(84px, 1fr))" : pcRow ? "repeat(7, minmax(0, 1fr))" : undefined,
+        gap: pcRow ? 14 : 10, overflowX: showAll || pcRow ? "visible" : "auto",
         paddingBottom: 4, scrollbarWidth: "none",
       }}>
         {visible.map((item) => {
           const coverSrc = item.customCover || item.cover || item.thumbnailUrl;
           return (
-            <div key={item.id} onClick={() => onOpen && onOpen(item)} style={{ flexShrink: 0, width: showAll ? undefined : (isMobileDevice ? "clamp(84px, 24vw, 100px)" : 120), cursor: "pointer" }}>
+            <div key={item.id} onClick={() => onOpen && onOpen(item)} style={{ flexShrink: 0, width: showAll || pcRow ? undefined : "clamp(84px, 24vw, 100px)", minWidth: 0, cursor: "pointer" }}>
               <div className="ec-card" style={{ width: "100%", aspectRatio: "2/3", borderRadius: isMobileDevice ? 10 : 12, overflow: "hidden", background: gradientFor(item.id), border: "none", marginBottom: 6, position: "relative", boxShadow: "0 12px 22px -10px rgba(0,0,0,0.75)" }}>
                 {coverSrc
                   ? <CoverImg src={coverSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => e.currentTarget.style.display = "none"} />
