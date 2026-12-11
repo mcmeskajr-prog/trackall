@@ -670,7 +670,7 @@ export function ProfileView(props) {
 
       {/* ── Layout novo do PC: duas colunas (Hall of Fame, Favoritos, Recentes | Destaque, Em curso, Atividade) ── */}
       {v2 && profileTab === "perfil" && (() => {
-        const cursoList = items.filter(i => i.userStatus === "assistindo").sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 2);
+        const cursoList = items.filter(i => i.userStatus === "assistindo").sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 3);
         const panel = { borderRadius: 16, padding: 20, boxSizing: "border-box", background: panelBg ? computedPanelBg : (darkMode ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.8)"), border: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.1)"}` };
         const eyebrow = { fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: darkMode ? "#8b95a1" : "#64748b", margin: 0 };
         // Diário recente: acompanha a altura da coluna da esquerda (5 entradas com uma fila de Favoritos; +5 por cada fila extra, até 15)
@@ -700,18 +700,21 @@ export function ProfileView(props) {
                         ? <button type="button" onClick={() => onOpenLibrary({ status: "assistindo" })} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 800, color: accent }}>{lang === "en" ? `See all (${nCurso}) →` : `Ver todos (${nCurso}) →`}</button>
                         : <span style={{ fontSize: 12, color: darkMode ? "#aab4c0" : "#64748b", fontWeight: 700 }}>{nCurso}</span>}
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                      {cursoList.map(it => (
-                        <div key={it.id} className="pv2-row" onClick={() => onOpen && onOpen(it)} style={{ display: "flex", gap: 12, alignItems: "center", cursor: "pointer", minWidth: 0 }}>
-                          <div className="pv2-row-cover" style={{ width: 34, height: 50, borderRadius: 3, overflow: "hidden", position: "relative", flexShrink: 0, background: gradientFor(it.id) }}>
-                            {(it.customCover || it.cover) && <CoverImg hi src={it.customCover || it.cover} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { e.currentTarget.style.display = "none"; }} />}
+                    <style>{`.pv2-tile .pv2-row-cover img{transition:transform .3s ease}.pv2-tile:hover .pv2-row-cover img{transform:scale(1.06)}.pv2-tile:hover .pv2-row-title{color:${accent} !important}`}</style>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
+                      {cursoList.map(it => {
+                        const mt = MEDIA_TYPES.find(t => t.id === it.type);
+                        const ch = it.lastChapter ? String(it.lastChapter).replace(/chapter /i, "Ch.").replace(/vol\.\d+\s*/i, "") : "";
+                        return (
+                          <div key={it.id} className="pv2-tile" onClick={() => onOpen && onOpen(it)} style={{ cursor: "pointer", minWidth: 0 }}>
+                            <div className="pv2-row-cover" style={{ width: "100%", aspectRatio: "2/3", borderRadius: 12, overflow: "hidden", position: "relative", background: gradientFor(it.id), boxShadow: "0 12px 22px -10px rgba(0,0,0,0.75)" }}>
+                              {(it.customCover || it.cover) && <CoverImg hi src={it.customCover || it.cover} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { e.currentTarget.style.display = "none"; }} />}
+                            </div>
+                            <div className="pv2-row-title" style={{ fontSize: 12, fontWeight: 800, marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: darkMode ? "#e6edf3" : "#0f172a", transition: "color 0.15s ease" }}>{it.title}</div>
+                            <div style={{ fontSize: 11, color: darkMode ? "#aab4c0" : "#64748b", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ch || (mt ? mediaLabel(mt, lang) : "")}</div>
                           </div>
-                          <div style={{ minWidth: 0 }}>
-                            <div className="pv2-row-title" style={{ fontSize: 14, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: darkMode ? "#e6edf3" : "#0f172a", transition: "color 0.15s ease" }}>{it.title}</div>
-                            <div style={{ fontSize: 12, color: darkMode ? "#aab4c0" : "#64748b", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(MEDIA_TYPES.find(t => t.id === it.type) ? mediaLabel(MEDIA_TYPES.find(t => t.id === it.type), lang) : "")}{it.lastChapter ? ` · ${String(it.lastChapter).replace(/chapter /i, "Cap. ").replace(/vol\.\d+\s*/i, "")}` : ""}</div>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
