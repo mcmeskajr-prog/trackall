@@ -22,14 +22,19 @@ export const fuzzyDateToMs = (d) => {
 };
 
 // Uma entrada da lista do AniList → item da biblioteca (mesma forma dos itens vindos da pesquisa)
-export function mapAniListEntry(entry) {
+// kinds: true → distingue manhwa (origem KR) e light novels (formato NOVEL), como a pesquisa da app.
+// Por defeito (importador) tudo o que é MANGA fica "manga", como sempre foi. O id mantém-se al-manga-N.
+export function mapAniListEntry(entry, { kinds = false } = {}) {
   const m = entry?.media;
   if (!m || !m.id) return null;
-  const type = m.type === "ANIME" ? "anime" : "manga";
+  const type = m.type === "ANIME" ? "anime"
+    : kinds && m.format === "NOVEL" ? "lightnovels"
+    : kinds && m.countryOfOrigin === "KR" ? "manhwa" : "manga";
+  const idKind = m.type === "ANIME" ? "anime" : "manga";
   const userStatus = STATUS[entry.status] || "planejado";
   const doneAt = userStatus === "completo" ? fuzzyDateToMs(entry.completedAt) : null;
   return {
-    id: normalizeMediaId(`al-${type}-${m.id}`, type),
+    id: normalizeMediaId(`al-${idKind}-${m.id}`, type),
     title: m.title?.english || m.title?.romaji || m.title?.native || "",
     titleEn: m.title?.english || "",
     cover: m.coverImage?.large || m.coverImage?.medium || "",
@@ -48,16 +53,16 @@ export function mapAniListEntry(entry) {
 }
 
 // Várias listas (a "Completed", "Watching"…, mais as personalizadas) → itens sem repetidos
-export function mapAniListLists(lists) {
+export function mapAniListLists(lists, opts) {
   const seen = new Set(), out = [];
   for (const l of lists || []) {
     if (l?.isCustomList) continue; // as listas personalizadas repetem entradas das normais
     for (const e of l?.entries || []) {
-      const it = mapAniListEntry(e);
+      const it = mapAniListEntry(e, opts);
       if (it && !seen.has(it.id)) { seen.add(it.id); out.push(it); }
     }
   }
   return out;
 }
 
-export const ANILIST_QUERY = `query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{isCustomList entries{status score(format:POINT_10_DECIMAL) completedAt{year month day} media{id type title{romaji english native} coverImage{large medium} startDate{year} genres episodes chapters description(asHtml:false) averageScore}}}}}`;
+export const ANILIST_QUERY = `query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{isCustomList entries{status score(format:POINT_10_DECIMAL) completedAt{year month day} media{id type format countryOfOrigin title{romaji english native} coverImage{large medium} startDate{year} genres episodes chapters description(asHtml:false) averageScore}}}}}`;
