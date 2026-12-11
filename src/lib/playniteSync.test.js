@@ -54,3 +54,11 @@ describe("planPlayniteSync", () => {
     expect(plan([E(1, { totalSeconds: 3600 })], applyChanges(lib, again.changes), again.nextState).changes).toEqual([]);
   });
 });
+
+describe("planPlayniteSync · Steam App ID em itens existentes", () => {
+  it("guarda o steamAppId (escondido) num item que ainda não o tinha", () => {
+    const lib = { "pn-x": { id: "pn-x", type: "jogos", title: "Black Souls II", userStatus: "planejado", playSeconds: 6 } };
+    const { changes } = planPlayniteSync([{ playniteId: "x", name: "Black Souls II", kind: "game", steamAppId: 3855540, totalSeconds: 6 }], lib, {}, { now: 1 });
+    expect(changes).toEqual([{ kind: "meta", id: "pn-x", patch: { steamAppId: "3855540" } }]);
+  });
+});

@@ -114,6 +114,30 @@ async function fetchMediaDetailsRaw(item, tmdbKey, workerUrl) {
       };
     }
 
+    // Jogos da Steam sem página no IGDB: detalhes pela própria Steam (App ID no id ou guardado no item)
+    {
+      const sid = id.startsWith("steam-") ? id.slice(6) : (item.steamAppId ? String(item.steamAppId) : "");
+      if (item.type === "jogos" && /^\d+$/.test(sid)) {
+        const lang = (typeof localStorage !== "undefined" && localStorage.getItem("trackall_lang") === "en") ? "en" : "pt";
+        const r = await fetchWithTimeout(`${wUrl}/steam-app?appid=${sid}&l=${lang}`, {});
+        if (r.ok) {
+          const g = await r.json();
+          const shots = Array.isArray(g.screenshots) ? g.screenshots : [];
+          return {
+            synopsis: g.summary || null,
+            genres: g.genres || [],
+            platforms: g.platforms || [],
+            franchises: [],
+            developer: g.developers?.[0] || null,
+            videos: [],
+            artworks: shots,
+            bannerImage: g.background || shots[0] || null,
+            score: null,
+          };
+        }
+      }
+    }
+
     // Google Books — pesquisar pelo título+autor para obter detalhes
     if (id.startsWith("gb-")) {
       // Pesquisa com intitle + inauthor para maior precisão
