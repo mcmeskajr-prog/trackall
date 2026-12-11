@@ -60,8 +60,13 @@ export function planPlayniteSync(events, library, state = {}, opts = {}) {
     }
     seen[pk] = want;
     const cur = hit.item?.userStatus;
-    if ((STATUS_RANK[want] ?? -1) > (STATUS_RANK[cur] ?? -1)) changes.push({ kind: "status", id: hit.key, from: cur || null, to: want });
-    else if ((ev.totalSeconds || 0) > (hit.item?.playSeconds || 0)) changes.push({ kind: "meta", id: hit.key, patch: { playSeconds: ev.totalSeconds } }); // só dados escondidos
+    const upgrade = (STATUS_RANK[want] ?? -1) > (STATUS_RANK[cur] ?? -1);
+    if (upgrade) changes.push({ kind: "status", id: hit.key, from: cur || null, to: want });
+    // só dados escondidos: tempo jogado e, se faltar, o Steam App ID (para os detalhes da Steam)
+    const patch = {};
+    if (!upgrade && (ev.totalSeconds || 0) > (hit.item?.playSeconds || 0)) patch.playSeconds = ev.totalSeconds;
+    if (ev.steamAppId && !hit.item?.steamAppId) patch.steamAppId = String(ev.steamAppId);
+    if (Object.keys(patch).length) changes.push({ kind: "meta", id: hit.key, patch });
   }
   return { changes, queue, nextState: { ...state, pnSeen: seen } };
 }

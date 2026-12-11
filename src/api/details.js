@@ -4,6 +4,7 @@
 
 import { enrichBook, fetchOpenLibraryWork } from "./books";
 import { fetchVndbDetails } from "./vndb";
+import { resolveIgdbId } from "./igdbResolve";
 
 async function fetchMediaDetailsRaw(item, tmdbKey, workerUrl) {
   const wUrl = (workerUrl || "https://trackall-proxy.mcmeskajr.workers.dev").replace(/\/$/, "");
@@ -68,8 +69,9 @@ async function fetchMediaDetailsRaw(item, tmdbKey, workerUrl) {
     if (id.startsWith("vndb-")) return await fetchVndbDetails(id, workerUrl, (typeof localStorage !== "undefined" && localStorage.getItem("trackall_lang") === "en") ? "en" : "pt");
 
     // IGDB jogos
-    if (id.startsWith("igdb-")) {
-      const igdbId = id.replace("igdb-", "");
+    const resolvedIgdb = id.startsWith("igdb-") ? id.replace("igdb-", "") : await resolveIgdbId(item, wUrl);
+    if (resolvedIgdb) {
+      const igdbId = resolvedIgdb;
       const [mainRes, videosRes, artworksRes, shotsRes] = await Promise.allSettled([
         // Campos sem time_to_beat (endpoint separada) e sem artworks inline
         fetch(`${wUrl}/igdb-query`, { method: "POST", headers: { "Content-Type": "application/json" },
@@ -110,6 +112,30 @@ async function fetchMediaDetailsRaw(item, tmdbKey, workerUrl) {
         bannerImage,
         score: g.total_rating ? +(g.total_rating / 10).toFixed(1) : null,
       };
+    }
+
+    // Jogos da Steam sem página no IGDB: detalhes pela própria Steam (App ID no id ou guardado no item)
+    {
+      const sid = id.startsWith("steam-") ? id.slice(6) : (item.steamAppId ? String(item.steamAppId) : "");
+      if (item.type === "jogos" && /^\d+$/.test(sid)) {
+        const lang = (typeof localStorage !== "undefined" && localStorage.getItem("trackall_lang") === "en") ? "en" : "pt";
+        const r = await fetchWithTimeout(`${wUrl}/steam-app?appid=${sid}&l=${lang}`, {});
+        if (r.ok) {
+          const g = await r.json();
+          const shots = Array.isArray(g.screenshots) ? g.screenshots : [];
+          return {
+            synopsis: g.summary || null,
+            genres: g.genres || [],
+            platforms: g.platforms || [],
+            franchises: [],
+            developer: g.developers?.[0] || null,
+            videos: [],
+            artworks: shots,
+            bannerImage: g.background || shots[0] || null,
+            score: null,
+          };
+        }
+      }
     }
 
     // Google Books — pesquisar pelo título+autor para obter detalhes

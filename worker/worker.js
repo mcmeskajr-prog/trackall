@@ -210,6 +210,33 @@ export default {
       }
     }
 
+    // Detalhes de um jogo da Steam pelo App ID (screenshots, developer, géneros…). Sem chave.
+    if (path === "/steam-app" && request.method === "GET") {
+      const appid = (url.searchParams.get("appid") || "").replace(/[^0-9]/g, "");
+      const l = url.searchParams.get("l") === "en" ? "english" : "portuguese";
+      if (!appid) return json({ error: "Parametro appid obrigatorio" }, 400, corsHeaders);
+      try {
+        const resp = await fetch(`https://store.steampowered.com/api/appdetails?appids=${appid}&l=${l}&cc=PT`, { headers: { "User-Agent": "TrackAll/1.0" } });
+        if (!resp.ok) return json({ error: `Steam erro ${resp.status}` }, resp.status, corsHeaders);
+        const d = (await resp.json())?.[appid];
+        if (!d?.success || !d.data) return json({ error: "Nao encontrado" }, 404, corsHeaders);
+        const g = d.data;
+        return json({
+          name: g.name || "",
+          summary: g.short_description || "",
+          developers: g.developers || [],
+          publishers: g.publishers || [],
+          genres: (g.genres || []).map(x => x.description).filter(Boolean),
+          screenshots: (g.screenshots || []).slice(0, 12).map(x => x.path_full).filter(Boolean),
+          background: g.background_raw || g.background || null,
+          platforms: Object.entries(g.platforms || {}).filter(([, v]) => v).map(([k]) => ({ windows: "PC (Windows)", mac: "Mac", linux: "Linux" }[k] || k)),
+          metacritic: g.metacritic?.score || null,
+        }, 200, corsHeaders);
+      } catch (e) {
+        return json({ error: "Erro interno Steam", detail: e.message }, 500, corsHeaders);
+      }
+    }
+
     if (path === "/comicvine" && request.method === "GET") {
       const query = url.searchParams.get("q");
       if (!query) return json({ error: "Parametro q obrigatorio" }, 400, corsHeaders);

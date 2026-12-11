@@ -12,6 +12,7 @@ import { CoverEditModal } from "./CoverEditModal";
 import { TypeIcon } from "./TypeIcon";
 import { ActionIcon } from "./ActionIcon";
 import { CompletedPanel } from "./CompletedPanel";
+import { resolveIgdbId } from "../api/igdbResolve";
 
 export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, onUpdateRating, onUpdateDate, onRewatch, onChangeCover, onUpdateLastChapter, onClose, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onUpdateDuration, onUpdateTags, onUpdateNote, tmdbKey, workerUrl, showNotif = () => {}, setView = () => {}, setLibSearch = () => {} }) {
   const { accent, darkMode, isMobileDevice } = useTheme();
@@ -62,7 +63,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
   const isSerie = currentItem.type === "series";
   const hasCast = isAniList || isTMDB || currentItem?.id?.startsWith("cv-") || currentItem?.id?.startsWith("cva-");
   const hasRelations = isAniList;
-  const hasMedia = isTMDB || isIGDB || detailExtra?.videos?.length > 0 || detailExtra?.artworks?.length > 0;
+  const hasMedia = isTMDB || isIGDB || screenshots?.length > 0 || detailExtra?.videos?.length > 0 || detailExtra?.artworks?.length > 0;
 
   const wUrl = (workerUrl || "https://trackall-proxy.mcmeskajr.workers.dev").replace(/\/$/, "");
 
@@ -231,8 +232,8 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
       }
 
       // ── IGDB jogos ──
-      else if (id.startsWith("igdb-")) {
-        const igdbId = id.replace("igdb-", "");
+      else if (id.startsWith("igdb-") || (await resolveIgdbId(capturedItem, wUrl))) {
+        const igdbId = id.startsWith("igdb-") ? id.replace("igdb-", "") : await resolveIgdbId(capturedItem, wUrl);
         const [ssRes, simRes, dlcRes] = await Promise.allSettled([
           fetch(`${wUrl}/igdb-query`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: "screenshots", body: `fields image_id; where game = ${igdbId}; limit 12;` }) }).then(r => r.json()),
           fetch(`${wUrl}/igdb-query`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: "games", body: `fields name,cover.image_id,similar_games.name,similar_games.cover.image_id,similar_games.id; where id = ${igdbId}; limit 1;` }) }).then(r => r.json()),
