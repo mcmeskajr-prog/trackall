@@ -33,7 +33,7 @@ export function RecentSection({ items, onOpen, showDiary = true, part = "all", b
           const coverSrc = item.customCover || item.cover || item.thumbnailUrl;
           return (
             <div key={item.id} onClick={() => onOpen && onOpen(item)} style={{ flexShrink: 0, width: showAll || pcRow ? undefined : "clamp(84px, 24vw, 100px)", minWidth: 0, cursor: "pointer" }}>
-              <div className="ec-card" style={{ width: "100%", aspectRatio: "2/3", borderRadius: isMobileDevice ? 10 : 12, overflow: "hidden", background: gradientFor(item.id), border: "none", marginBottom: 6, position: "relative", boxShadow: "0 12px 22px -10px rgba(0,0,0,0.75)" }}>
+              <div className="ec-card" style={{ width: "100%", aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", background: gradientFor(item.id), border: "none", marginBottom: 6, position: "relative", boxShadow: "0 12px 22px -10px rgba(0,0,0,0.75)" }}>
                 {coverSrc
                   ? <CoverImg src={coverSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => e.currentTarget.style.display = "none"} />
                   : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}><TypeIcon id={item.type} /></div>
@@ -82,7 +82,7 @@ export function RecentSection({ items, onOpen, showDiary = true, part = "all", b
               const when = days === null ? "" : days <= 0 ? (lang === "en" ? "Today" : "Hoje") : days === 1 ? (lang === "en" ? "Yesterday" : "Ontem") : days < 14 ? (lang === "en" ? `${days} days ago` : `Há ${days} dias`) : days < 60 ? (lang === "en" ? `${Math.floor(days / 7)} weeks ago` : `Há ${Math.floor(days / 7)} semanas`) : new Date(item.addedAt).toLocaleDateString("pt-PT", { day: "2-digit", month: "short", year: "numeric" });
               return (
                 <div key={item.id} className="recent-card" style={{ minWidth: 0, flexShrink: 0, cursor: "pointer", ...(isMobileDevice && !showAllCompleto ? { width: "clamp(84px, 24vw, 100px)" } : {}) }} onClick={() => onOpen && onOpen(item)}>
-                  <div style={{ width: "100%", aspectRatio: "2/3", borderRadius: isMobileDevice ? 10 : 12, overflow: "hidden", position: "relative", background: gradientFor(item.id), border: "none", boxShadow: "0 12px 22px -10px rgba(0,0,0,0.75)" }}>
+                  <div style={{ width: "100%", aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", position: "relative", background: gradientFor(item.id), border: "none", boxShadow: "0 12px 22px -10px rgba(0,0,0,0.75)" }}>
                     {coverSrc
                       ? <CoverImg hi src={coverSrc} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={e => { e.currentTarget.style.display = "none"; }} />
                       : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 40 }}><TypeIcon id={item.type} /></div>
