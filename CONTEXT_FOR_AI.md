@@ -111,6 +111,13 @@
 
 ---
 
+- **AniList bloqueia o Cloudflare** («You have been manually blocked», 403, também o `trackall-proxy`). Qualquer leitura nova do AniList tem de correr no GitHub Actions ou no PC, nunca num Worker. O importador da app liga direto do browser.
+- **Cron do GitHub é pouco fiável** (poucas corridas por dia). A pontualidade vem do Cron do Cloudflare a lançar o workflow (`GITHUB_TOKEN` com validade).
+- **Os Workers são colados à mão no Cloudflare** (`worker/worker.js` → `trackall-proxy`; `worker/autotrack.bundle.js` → `trackall-autotrack`, gerado por `npm run build:autotrack`). Mudar o ficheiro no repositório não muda nada até ser colado e feito Deploy; dizer sempre ao Noé qual dos dois e que ficheiro.
+- **Linhas `__…` da tabela `library`** (`__hall_of_fame__`, `__autotrack__`) nunca são itens: todos os carregadores as ignoram.
+- **`AUTOTRACK_APPLY` existe em dois sítios** (variável do GitHub e do Cloudflare): ao mudar de conta, pausar ambos primeiro.
+- **O Noé nunca deve colar segredos no chat** (já aconteceu uma vez com o `AUTOTRACK_TOKEN`; foi pedido que o trocasse). Os segredos define-os ele no Cloudflare/GitHub.
+
 ## 🙅 Decisões do Noé a respeitar
 
 - **Home e Perfil no PC ficam como estão** (rejeitou a coluna lateral na Home, o cartão fixo e a fusão de separadores no Perfil). Mexer só em detalhes pedidos por ele.
@@ -123,6 +130,9 @@
 - Sessão: terminar sessão só afeta o dispositivo atual.
 
 ---
+
+- **Track automático:** nunca baixa estados nem mexe em notas/favoritos/HoF; jogo novo entra Planejado e só passa a Assistindo aos 20 min; «Completo» nunca é automático; horas e capítulos não aparecem na interface (só viajam escondidos); o que ele apaga não volta; mudanças em itens que já tem (ex.: tipo das obras antigas) só com autorização.
+- **Perfil:** Recentes/Em curso com cantos de 3 px, iguais ao Hall of Fame e aos Favoritos; sem pills nem controlos flutuantes.
 
 ## ✅ Trabalho recente concluído
 
@@ -154,6 +164,8 @@
 
 **28 de outubro de 2026:** Hall of Fame mantém 10 (8 e 6 estudados no canvas, não adotados) e flor de sakura mais pequena nas notas do telemóvel; ecrã da pilha de favoritos redesenhado (destaque grande + grelha); Hall of Fame e favoritos sem repetição; importador do Goodreads; primeira passagem de desempenho (code splitting). **Prioridades do Noé a seguir:** desempenho e otimização o máximo possível → checklist para partilhar → Conquistas no fim.
 
+**4–12 dez 2026 (track automático, PRs #24–#37):** manga/manhwa/light novels via Mihon → AniList → GitHub Actions, jogos/VNs via extensão do Playnite → Worker `trackall-autotrack`; secção «Track automático» nas Definições (fila, registo, Desfazer); manhwa/light novels detetados por país/formato; detalhe de jogos com IGDB por título e Steam como alternativa; perfil com frase editável por toque longo e «Em curso» alinhado com Recentes. Já a funcionar na conta real do Noé. Ver o capítulo «Track automático» do `DEV_GUIDE.md`.
+
 ## 🧭 Ideias discutidas mas NÃO implementadas ainda
 
 **Próximos passos combinados (2026-10-16):** rever Perfil no telemóvel → **parte social/Amigos** (rever, corrigir, melhorar) → **Conquistas** (16 × 3 níveis, faixa sob o Hall of Fame; desenho feito no canvas) → "+1 ep" opcional → checklist para partilhar (exportar dados, apagar conta, privacidade, limites de upload, termos TMDB/Vercel, monitorização). Detalhes no DEV_GUIDE ("Estado atual e roadmap").
@@ -170,5 +182,6 @@ Inspiração vinda do site **Passportdex** (referência visual dada pelo Noé �
 
 - **Supabase Storage**: bucket `profile-images` (público; o bucket `covers` já não é usado), policies de INSERT/UPDATE para `authenticated`, restritas à pasta `{auth.uid()}/...`. Usado para avatar e banner do perfil.
 - **Cloudflare Worker** (`trackall-proxy`, cópia em `worker/worker.js`, publicada à mão): proxy para AniList, TMDB, IGDB, Steam, ComicVine, Google Books, Open Library, Hardcover, OMDb, HLTB e VNDB (`/vndb`). Segredos no Cloudflare: IGDB (`IGDB_CLIENT_ID`/`IGDB_CLIENT_SECRET`) e `HARDCOVER_TOKEN`. Debug com `npx wrangler tail trackall-proxy` se aparecer 503 (muitas vezes é só cold start).
-- **Workflow:** desde novembro de 2026 a IA trabalha numa branch por tema e abre uma **Pull Request**; o Noé testa (deploy de pré-visualização/produção na Vercel) e faz o merge. PRs #1 a #10 já na `main`. É uma PWA com service worker — se uma correção parecer não ter efeito mesmo depois de deploy, suspeitar de cache do service worker antes de mais nada (Application → Service Workers → Unregister, e/ou Clear site data).
+- **Track automático:** Worker `trackall-autotrack` (cópia em `worker/autotrack/`, bundle em `worker/autotrack.bundle.js`; rotas `/health`, `/run`, `/dispatch`, `/playnite`), workflow `.github/workflows/autotrack.yml`, extensão `playnite/TrackAllSync/`. Segredos no Cloudflare: `SUPABASE_SERVICE_KEY`, `AUTOTRACK_TOKEN`, `GITHUB_TOKEN`; no GitHub: `SUPABASE_SERVICE_KEY`. O `trackall-proxy` ganhou `GET /steam-app`.
+- **Workflow:** desde novembro de 2026 a IA trabalha numa branch por tema e abre uma **Pull Request**; o Noé testa (deploy de pré-visualização/produção na Vercel) e faz o merge. PRs #1 a #37 já na `main`. É uma PWA com service worker — se uma correção parecer não ter efeito mesmo depois de deploy, suspeitar de cache do service worker antes de mais nada (Application → Service Workers → Unregister, e/ou Clear site data).
 - **Documentação:** a referência é `DEV_GUIDE.md` e `CONTEXT_FOR_AI.md` **na raiz**. As cópias antigas que havia em `src/components/` foram apagadas.

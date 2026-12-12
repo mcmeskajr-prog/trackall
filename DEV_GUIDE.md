@@ -710,6 +710,32 @@ git add .
 git commit -m "mensagem"
 git push
 
-## Track automático
-- `src/lib/anilistMap.js` (conversão pura do AniList), `src/lib/autoTrack.js` (`planAniListSync`/`applyChanges`, testados), `worker/autotrack/` (Worker com cron; ver `worker/AUTOTRACK.md`). `npm run build:autotrack` regenera `worker/autotrack.bundle.js` (colar no Cloudflare).
-- A linha `__autotrack__` da tabela `library` guarda estado e registo; os carregadores (`getLibrary`, `fetchLibrary`) ignoram todas as linhas com `__`.
+## 🤖 Track automático (4 a 12 de dezembro de 2026, PRs #24–#37)
+
+Lê o que o Noé já regista noutros sítios e **propõe/aplica** mudanças na biblioteca, sem botões. Só mexe na conta configurada (`AUTOTRACK_USER_ID`), nunca num id vindo de fora.
+
+**Caminhos**
+- **Manga / manhwa / light novels:** Mihon → AniList → **GitHub Actions** (`.github/workflows/autotrack.yml`, corre `scripts/autotrack-run.mjs`) → Supabase → app. O AniList **bloqueia os IPs do Cloudflare** («manually blocked», 403), por isso a leitura do AniList tem de correr fora do Cloudflare.
+- **Cron pontual:** o Cron do GitHub é «melhor esforço» (corre poucas vezes por dia). O Worker `trackall-autotrack` (Cloudflare, cron `0 * * * *`) **lança o workflow** pela API do GitHub (`worker/autotrack/dispatch.js`, segredo `GITHUB_TOKEN` fine-grained só com *Actions: read and write*; tem validade — anotar a data). `POST /dispatch` (Bearer `AUTOTRACK_TOKEN`) serve para testar. Passa `apply=1` se o Worker tiver `AUTOTRACK_APPLY=1`.
+- **Jogos / visual novels:** extensão do **Playnite** (`playnite/TrackAllSync/`, PowerShell) → `POST /playnite` no Worker `trackall-autotrack` → Supabase. Playnite traz os metadados (addons Steam/VNDB/SteamGridDB); o Worker não consulta o IGDB. Menu «TrackAll: enviar jogos selecionados» (lotes de 10); config e log só no PC (`config.json`, `log.txt`, ignorados no git).
+
+**Módulos (todos puros e testados)**
+- `src/lib/anilistMap.js`: `ANILIST_QUERY`, `mapAniListEntry/Lists(…, { kinds })`. Com `kinds:true`: origem `KR` → `manhwa`, formato `NOVEL` → `lightnovels`, resto `manga`. **O id continua `al-manga-N`** (não duplica); o importador da app não usa `kinds`.
+- `src/lib/autoTrack.js`: `planAniListSync` / `applyChanges`. `src/lib/playniteSync.js`: `planPlayniteSync` (id `vndb-vN` se VNDB, `steam-<appid>` se Steam, senão `pn-<id>`; jogo novo entra **Planejado** e passa a **Assistindo ao 1.200 s (20 min)** de tempo total; `completo` nunca é automático).
+- `worker/autotrack/core.js` (`runSync`, `runPlaynite`), `index.js`, `dispatch.js`. Build: `npm run build:autotrack` → `worker/autotrack.bundle.js`, **colado à mão** no Cloudflare (Edit code → Deploy). Guia: `worker/AUTOTRACK.md`.
+
+**Regras (não negociáveis):** nunca baixa estado; não toca em notas, favoritos, Hall of Fame nem na frase do destaque; só reage quando o estado **no AniList mudou** desde a última vez (`state.seen`), por isso não desfaz alterações manuais; **o que o utilizador apaga não volta**; título ambíguo → fila «Para decidir»; máx. 50 adições por corrida (`AUTOTRACK_MAX_ADDS`); pré-visualização por defeito, só escreve com `AUTOTRACK_APPLY=1`; capas do Playnite só para o Storage (`profile-images/<uid>/img-<sha1>.jpg`) e só o URL curto fica guardado; horas/capítulos viajam escondidos (`playSeconds`, `steamAppId`) e **não aparecem na interface**.
+
+**Estado** (linha `__autotrack__` da tabela `library`): `{ seen, pnSeen, links, ignored, enabled, queue[], log[≤200], lastRun }`. Todos os carregadores (`getLibrary`, `fetchLibrary`) ignoram linhas com `__`.
+
+**Chaves Supabase:** a chave nova `sb_secret_…` vai **só** no cabeçalho `apikey` (sem `Authorization`); a antiga `service_role` (JWT) em ambos. Ver `worker/autotrack/core.js`.
+
+**Ecrã** (`components/AutoTrackSection.jsx`, secção «Track automático» nas Definições; só aparece depois da 1.ª corrida): interruptor `enabled`, fila «Para decidir» («É esta» / «Ignorar esta»), «Últimas mudanças» com **Desfazer** (obra nova → apaga; subida de estado → repõe; se foi mexida depois, pede confirmação). Texto simples, sem pills.
+
+**Configuração (variáveis)** — GitHub (Variables): `AUTOTRACK_USER_ID`, `ANILIST_USER`, `SUPABASE_URL`, `AUTOTRACK_APPLY`; (Secret) `SUPABASE_SERVICE_KEY`. Cloudflare `trackall-autotrack`: `AUTOTRACK_USER_ID`, `ANILIST_USER`, `SUPABASE_URL`, `AUTOTRACK_APPLY`; segredos `SUPABASE_SERVICE_KEY`, `AUTOTRACK_TOKEN`, `GITHUB_TOKEN`. **Ao mudar de conta:** primeiro pôr `AUTOTRACK_APPLY=0` nos dois sítios (o Cron do GitHub e o do Cloudflare escreveriam logo), mudar o utilizador, correr o workflow à mão com `apply=0`, ver a pré-visualização e só depois `AUTOTRACK_APPLY=1`. Na primeira corrida numa conta nova, obras apagadas de propósito mas ainda no AniList voltam uma vez.
+
+**Limitações:** manhua (origem CN) fica manga; obras já na biblioteca não mudam de tipo (só as novas); comics ocidentais não passam pelo AniList (manuais); o AniList só tem o que foi ligado no Mihon (rastreio por obra).
+
+**Detalhe de jogos (PRs #33/#35):** jogos com id `pn-`/`steam-` procuram o IGDB só ao abrir o detalhe (`src/api/igdbResolve.js`: Steam App ID via `external_games`, depois **título exato**; sem adivinhar) para terem Media, Similares, developer e franquia, **sem mudar o id guardado**. Se o IGDB não os conhecer, usam a rota `GET /steam-app?appid=` do Worker `trackall-proxy` (screenshots, developer, géneros, plataformas; sem Similares nem trailers).
+
+**Perfil (PRs #24/#34/#36):** frase do item em destaque editável com toque longo (450 ms) numa folha inferior (`ProfileCard`); sem linhas entre os stats; banner do telemóvel 184 px; o painel «Em curso» do PC (lista de 2 linhas) escolhe os mais recentes por `addedAt`; os cartões de Recentes e de Em curso (`RecentSection`, `ItemGrid`) usam cantos de 3 px como Hall of Fame/Favoritos, e no PC a fila de Em curso usa a mesma grelha de 7 colunas dos Recentes.
