@@ -11,15 +11,15 @@ export function chapterNumber(txt) {
 const isEpisodeType = (t) => t === "anime" || t === "series";
 
 // «Ch. 27 / 63» (ou «Ep. 12 / 24»); sem total, só «Ch. 27». Vazio se não houver progresso.
-export function progressLabel(item) {
+export function progressLabel(item, { short = false, inferComplete = true } = {}) {
   if (!item) return "";
   const total = Number(item.totalChapters) || 0;
   // obra completa com total conhecido: Ch. 63 / 63, mesmo que o progresso nunca tenha sido registado
-  const n = Math.max(Number(item.chaptersRead) || 0, chapterNumber(item.lastChapter), item.userStatus === "completo" ? total : 0);
+  const n = Math.max(Number(item.chaptersRead) || 0, chapterNumber(item.lastChapter), inferComplete && item.userStatus === "completo" ? total : 0);
   if (n <= 0) return "";
   const word = isEpisodeType(item.type) ? "Ep." : "Ch.";
   const shown = Number.isInteger(n) ? n : n.toFixed(1);
-  return total >= n ? `${word} ${shown} / ${total}` : `${word} ${shown}`;
+  return !short && total >= n ? `${word} ${shown} / ${total}` : `${word} ${shown}`;
 }
 
 // Percentagem 0–100 do progresso, ou null se não houver total.
@@ -43,4 +43,10 @@ export function playTimeLabel(seconds) {
 // O que mostrar por baixo/ao lado de um item em curso: tempo jogado (jogos) ou «Ch. 27 / 63».
 export function itemProgress(item) {
   return playTimeLabel(item?.playSeconds) || progressLabel(item);
+}
+
+// Texto curto para a faixa no pé da capa na biblioteca: «Ch. 27» ou «12 h». Vazio nos completos (já acabaram).
+export function stripLabel(item) {
+  if (!item || item.userStatus === "completo") return "";
+  return playTimeLabel(item.playSeconds) || progressLabel(item, { short: true, inferComplete: false });
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { chapterNumber, progressLabel, progressPct, playTimeLabel } from "./progress";
+import { chapterNumber, progressLabel, progressPct, playTimeLabel, stripLabel } from "./progress";
 
 describe("progress", () => {
   it("chapterNumber", () => {
@@ -30,5 +30,12 @@ describe("progress", () => {
     expect(playTimeLabel(7.5 * 3600)).toBe("7 h 30");
     expect(playTimeLabel(2 * 3600)).toBe("2 h");
     expect(playTimeLabel(12 * 3600 + 600)).toBe("12 h");
+  });
+  it("stripLabel (faixa da biblioteca)", () => {
+    expect(stripLabel({ type: "manga", userStatus: "assistindo", chaptersRead: 27, totalChapters: 63 })).toBe("Ch. 27");
+    expect(stripLabel({ type: "manga", userStatus: "planejado", lastChapter: "Cap. 3" })).toBe("Ch. 3");
+    expect(stripLabel({ type: "jogos", userStatus: "planejado", playSeconds: 45 * 60 })).toBe("45 min");
+    expect(stripLabel({ type: "manga", userStatus: "completo", totalChapters: 63, chaptersRead: 63 })).toBe("");
+    expect(stripLabel({ type: "manga", userStatus: "planejado" })).toBe("");
   });
 });

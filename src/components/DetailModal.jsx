@@ -480,8 +480,8 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                   )}
                   {!isMobileDevice && synopsisText && (
                     <div style={{ marginTop: 12 }}>
-                      <p style={{ color: darkMode ? "#aab4c0" : "#475569", fontSize: 14, lineHeight: 1.65, display: synOpen ? "block" : "-webkit-box", WebkitLineClamp: 5, WebkitBoxOrient: "vertical", overflow: synOpen ? "visible" : "hidden" }}>{synopsisText}</p>
-                      {synopsisText.length > 330 && <button onClick={() => setSynOpen(v => !v)} style={{ background: "none", border: "none", color: accent, cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: "inherit", padding: "4px 0 0" }}>{synOpen ? (lang === "en" ? "Show less" : "Ver menos") : (lang === "en" ? "Read more" : "Ler mais")}</button>}
+                      <p style={{ color: darkMode ? "#aab4c0" : "#475569", fontSize: 14, lineHeight: 1.65, display: synOpen ? "block" : "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: synOpen ? "visible" : "hidden" }}>{synopsisText}</p>
+                      {synopsisText.length > 220 && <button onClick={() => setSynOpen(v => !v)} style={{ background: "none", border: "none", color: accent, cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: "inherit", padding: "4px 0 0" }}>{synOpen ? (lang === "en" ? "Show less" : "Ver menos") : (lang === "en" ? "Read more" : "Ler mais")}</button>}
                     </div>
                   )}
                 </div>
