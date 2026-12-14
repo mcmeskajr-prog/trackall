@@ -2,6 +2,7 @@ import { useState, useRef, memo } from "react";
 import { useLang } from "../contexts/LangContext";
 import { findLibraryEntry } from "../lib/mediaIds";
 import { gradientFor } from "../lib/utils";
+import { itemProgress } from "../lib/progress";
 import { MEDIA_TYPES, STATUS_OPTIONS, mediaLabel, statusLabel } from "../config/constants";
 import { TypeIcon } from "./TypeIcon";
 import { CoverImg } from "./CoverImg";
@@ -84,9 +85,9 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
         <p className="card-info-meta" style={{ fontSize: 11, color: "#484f58" }}>
           {MEDIA_TYPES.find((t) => t.id === item.type)? mediaLabel(MEDIA_TYPES.find(t=>t.id===item.type), lang) : ''}{item.year ? ` · ${item.year}` : ""}
         </p>
-        {libItem?.lastChapter && libItem?.userStatus === 'assistindo' && (
+        {itemProgress(libItem) && libItem?.userStatus === 'assistindo' && (
           <p style={{ fontSize: 10, color: accent, fontWeight: 700, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            📖 {libItem.lastChapter}
+            {itemProgress(libItem)}
           </p>
         )}
         {!inLib && (

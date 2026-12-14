@@ -59,12 +59,12 @@ export async function runSync(env, { apply = false, now = Date.now() } = {}, fet
   const { changes, queue, nextState } = planAniListSync(remote, library, state, { now, types, maxAdds: Number(env.AUTOTRACK_MAX_ADDS) || 50 });
   const after = applyChanges(library, changes);
   const title = (id) => (after[id]?.title || library[id]?.title || id);
-  const logNew = changes.map(c => ({ at: now, kind: c.kind, id: c.id, title: title(c.id), from: c.from ?? null, to: c.kind === "add" ? c.item.userStatus : c.to, ...(c.completedAt ? { completedAt: c.completedAt } : {}) }));
+  const logNew = changes.filter(c => c.kind !== "meta").map(c => ({ at: now, kind: c.kind, id: c.id, title: title(c.id), from: c.from ?? null, to: c.kind === "add" ? c.item.userStatus : c.to, ...(c.completedAt ? { completedAt: c.completedAt } : {}) }));
   const summary = { applied: false, remoteCount: remote.length, adds: changes.filter(c => c.kind === "add").length, statusChanges: changes.filter(c => c.kind === "status").length, queue: queue.length, preview: logNew.slice(0, 30), queuePreview: queue.slice(0, 10) };
   if (!apply) return summary;
 
   const stamp = new Date(now).toISOString();
-  const rowsOut = changes.map(c => ({ user_id: userId, media_id: c.id, data: after[c.id], updated_at: stamp }));
+  const rowsOut = [...new Set(changes.map(c => c.id))].map(id => ({ user_id: userId, media_id: id, data: after[id], updated_at: stamp })); // uma linha por obra (o upsert recusa repetidas)
   rowsOut.push({ user_id: userId, media_id: STATE_ID, updated_at: stamp, data: { ...nextState, lastRun: now, queue: [...(state.queue || []).filter(q => String(q.remoteId).startsWith("pn:")), ...queue], log: [...(state.log || []), ...logNew].slice(-LOG_MAX) } });
   const r = await sbFetch(env, fetchFn, "library?on_conflict=user_id,media_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rowsOut) });
   if (!r.ok) throw new Error(`Supabase escrita falhou (${r.status}): ${(await r.text()).slice(0, 200)}`);
@@ -113,7 +113,7 @@ export async function runPlaynite(env, events, { apply = false, now = Date.now()
   const summary = { applied: false, adds: changes.filter(c => c.kind === "add").length, statusChanges: changes.filter(c => c.kind === "status").length, queue: queue.length, preview: logNew.slice(0, 30) };
   if (!apply) return summary;
   const stamp = new Date(now).toISOString();
-  const rowsOut = changes.map(c => ({ user_id: userId, media_id: c.id, data: after[c.id], updated_at: stamp }));
+  const rowsOut = [...new Set(changes.map(c => c.id))].map(id => ({ user_id: userId, media_id: id, data: after[id], updated_at: stamp })); // uma linha por obra (o upsert recusa repetidas)
   rowsOut.push({ user_id: userId, media_id: STATE_ID, updated_at: stamp, data: { ...nextState, queue: newQueue, log: [...(state.log || []), ...logNew].slice(-LOG_MAX) } });
   const r = await sbFetch(env, fetchFn, "library?on_conflict=user_id,media_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rowsOut) });
   if (!r.ok) throw new Error(`Supabase escrita falhou (${r.status}): ${(await r.text()).slice(0, 200)}`);

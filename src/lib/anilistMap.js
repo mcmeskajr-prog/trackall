@@ -48,6 +48,7 @@ export function mapAniListEntry(entry, { kinds = false } = {}) {
     chapters: m.chapters || null,
     userStatus,
     userRating: toAppRating(entry.score),
+    ...(entry.progress > 0 ? { chaptersRead: entry.progress, totalChapters: m.chapters || m.episodes || null, lastChapter: `${m.type === "ANIME" ? "Ep." : "Ch."} ${entry.progress}` } : {}),
     ...(doneAt ? { addedAt: doneAt } : {}),
   };
 }
@@ -65,4 +66,4 @@ export function mapAniListLists(lists, opts) {
   return out;
 }
 
-export const ANILIST_QUERY = `query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{isCustomList entries{status score(format:POINT_10_DECIMAL) completedAt{year month day} media{id type format countryOfOrigin title{romaji english native} coverImage{large medium} startDate{year} genres episodes chapters description(asHtml:false) averageScore}}}}}`;
+export const ANILIST_QUERY = `query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{isCustomList entries{status progress score(format:POINT_10_DECIMAL) completedAt{year month day} media{id type format countryOfOrigin title{romaji english native} coverImage{large medium} startDate{year} genres episodes chapters description(asHtml:false) averageScore}}}}}`;

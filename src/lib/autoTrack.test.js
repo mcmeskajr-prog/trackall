@@ -82,3 +82,30 @@ describe("applyChanges", () => {
     expect(out.x).toMatchObject({ userStatus: "completo", completedAt: 5 });
   });
 });
+
+describe("progresso (capítulos)", () => {
+  const rem = (over = {}) => ({ id: "al-manga-1", type: "manhwa", title: "X", userStatus: "assistindo", chaptersRead: 27, totalChapters: 63, lastChapter: "Ch. 27", ...over });
+  it("preenche o capítulo e o total quando a obra já existe sem progresso", () => {
+    const lib = { "al-manga-1": { id: "al-manga-1", type: "manhwa", title: "X", userStatus: "assistindo" } };
+    const { changes } = planAniListSync([rem()], lib, { seen: { "al-manga-1": "assistindo" } }, { types: ["manhwa"] });
+    expect(changes).toEqual([{ kind: "meta", id: "al-manga-1", patch: { chaptersRead: 27, totalChapters: 63, lastChapter: "Ch. 27" } }]);
+  });
+  it("só sobe: um valor mais alto escrito à mão mantém-se", () => {
+    const lib = { "al-manga-1": { id: "al-manga-1", type: "manhwa", title: "X", userStatus: "assistindo", lastChapter: "Cap. 40" } };
+    const { changes } = planAniListSync([rem()], lib, { seen: { "al-manga-1": "assistindo" } }, { types: ["manhwa"] });
+    expect(changes.find(c => c.kind === "meta" && c.patch.lastChapter)).toBeUndefined();
+  });
+  it("sobe quando o AniList está à frente", () => {
+    const lib = { "al-manga-1": { id: "al-manga-1", type: "manhwa", title: "X", userStatus: "assistindo", chaptersRead: 10, totalChapters: 63, lastChapter: "Ch. 10" } };
+    const { changes } = planAniListSync([rem({ chaptersRead: 12, lastChapter: "Ch. 12" })], lib, { seen: { "al-manga-1": "assistindo" } }, { types: ["manhwa"] });
+    expect(changes).toEqual([{ kind: "meta", id: "al-manga-1", patch: { chaptersRead: 12, totalChapters: 63, lastChapter: "Ch. 12" } }]);
+  });
+  it("não faz nada se o progresso é igual", () => {
+    const lib = { "al-manga-1": { id: "al-manga-1", type: "manhwa", title: "X", userStatus: "assistindo", chaptersRead: 27, totalChapters: 63, lastChapter: "Ch. 27" } };
+    expect(planAniListSync([rem()], lib, { seen: { "al-manga-1": "assistindo" } }, { types: ["manhwa"] }).changes).toEqual([]);
+  });
+  it("obra nova já entra com o progresso", () => {
+    const { changes } = planAniListSync([rem()], {}, {}, { types: ["manhwa"] });
+    expect(changes[0].item).toMatchObject({ chaptersRead: 27, totalChapters: 63, lastChapter: "Ch. 27" });
+  });
+});

@@ -5,6 +5,7 @@ import { useTheme } from "../contexts/ThemeContext";
 
 import { supa } from "../config/supabase";
 import { findLibraryEntry } from "../lib/mediaIds";
+import { itemProgress } from "../lib/progress";
 import { gradientFor, compressImage } from "../lib/utils";
 import { MEDIA_TYPES, mediaLabel } from "../config/constants";
 import { MAX_FAVORITES_PER_TYPE } from "../config/limits";
@@ -708,7 +709,7 @@ export function ProfileView(props) {
                           </div>
                           <div style={{ minWidth: 0 }}>
                             <div className="pv2-row-title" style={{ fontSize: 14, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: darkMode ? "#e6edf3" : "#0f172a", transition: "color 0.15s ease" }}>{it.title}</div>
-                            <div style={{ fontSize: 12, color: darkMode ? "#aab4c0" : "#64748b", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(MEDIA_TYPES.find(t => t.id === it.type) ? mediaLabel(MEDIA_TYPES.find(t => t.id === it.type), lang) : "")}{it.lastChapter ? ` · ${String(it.lastChapter).replace(/chapter /i, "Cap. ").replace(/vol\.\d+\s*/i, "")}` : ""}</div>
+                            <div style={{ fontSize: 12, color: darkMode ? "#aab4c0" : "#64748b", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(MEDIA_TYPES.find(t => t.id === it.type) ? mediaLabel(MEDIA_TYPES.find(t => t.id === it.type), lang) : "")}{itemProgress(it) ? ` · ${itemProgress(it)}` : ""}</div>
                           </div>
                         </div>
                       ))}

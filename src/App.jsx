@@ -23,6 +23,7 @@ import { HomeView } from './views/HomeView';
 
 // ─── Lib imports ──────────────────────────────────────────────────────────────
 import { normalizeMediaId, mediaIdCandidates, findLibraryEntry, normalizeMediaItem } from './lib/mediaIds';
+import { chapterNumber } from './lib/progress';
 import { addRevision, removeRevision } from './lib/revisions';
 import { initErrorReporting } from './lib/errorReporting';
 import { PwaHints } from './components/PwaHints';
@@ -1631,7 +1632,7 @@ export default function TrackAll() {
     const canonicalId = normalizeMediaId(id, matched.item?.type);
     const next = { ...libraryRef.current };
     if (matched.key !== canonicalId) delete next[matched.key];
-    next[canonicalId] = { ...matched.item, id: canonicalId, lastChapter: chapter };
+    next[canonicalId] = { ...matched.item, id: canonicalId, lastChapter: chapter, ...(chapterNumber(chapter) > 0 ? { chaptersRead: chapterNumber(chapter) } : {}) };
     saveLibrary(next);
     showNotif(`${lang === "en" ? "Chapter" : "Capítulo"}: ${chapter} ✓`, accent);
   }, [library, accent]);

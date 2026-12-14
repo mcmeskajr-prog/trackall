@@ -1,3 +1,4 @@
+import { progressLabel, progressPct, playTimeLabel } from "../lib/progress";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "../contexts/ThemeContext";
@@ -451,6 +452,22 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                       </span>
                     ))}</p>
                   ) : currentItem.extra && <p style={{ color: "#8b949e", fontSize: 13 }}>✍ {currentItem.extra}</p>}
+                  {inLib && (progressLabel(libItem) || playTimeLabel(libItem?.playSeconds)) && (
+                    <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6, color: darkMode ? "#e6edf3" : "#0d1117" }}>
+                      {progressLabel(libItem) && (
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
+                          <span>{progressLabel(libItem)}</span>
+                          {progressPct(libItem) != null && <div style={{ width: 140, height: 3, borderRadius: 2, background: darkMode ? "rgba(255,255,255,0.14)" : "#e2e8f0", overflow: "hidden" }}><div style={{ width: `${progressPct(libItem)}%`, height: "100%", background: accent }} /></div>}
+                        </div>
+                      )}
+                      {playTimeLabel(libItem?.playSeconds) && (
+                        <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 700 }}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ flex: "none", color: "#8b949e" }}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                          <span>{playTimeLabel(libItem.playSeconds)} {lang === "en" ? "played" : "jogadas"}</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {!isMobileDevice && currentItem.genres?.length > 0 && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
                       {currentItem.genres.slice(0, 6).map((g) => (
