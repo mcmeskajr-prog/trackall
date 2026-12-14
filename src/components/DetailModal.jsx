@@ -310,6 +310,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
   const matchedLib = findLibraryEntry(library, currentItem.id, currentItem.type);
   const inLib = !!matchedLib;
   const libItem = matchedLib?.item;
+  const coverProg = libItem ? { ...libItem, type: libItem.type || currentItem.type, totalChapters: libItem.totalChapters || currentItem.chapters || currentItem.episodes || detailExtra?.chapters || detailExtra?.episodes || 0 } : null;
   const isChapterType = CHAPTER_TYPES.includes(currentItem.type);
   const coverSrc = libItem?.customCover || currentItem.customCover || currentItem.cover;
   const isFavorite = favorites.some(f => f.id === currentItem.id);
@@ -410,12 +411,30 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
             <div style={{ padding: isMobileDevice ? "0 20px 20px" : "0 32px 24px" }}>
               {/* Header: cover + title */}
               <div style={{ display: "flex", gap: isMobileDevice ? 16 : 28, marginTop: isMobileDevice ? (!!(detailExtra?.bannerImage || currentItem.backdrop) ? -60 : -24) : -90, position: "relative", zIndex: 2 }}>
-                <div style={{ position: "relative", flexShrink: 0 }}>
+                <div style={{ flexShrink: 0, alignSelf: "flex-start", width: isMobileDevice ? 110 : 170 }}>
+                  <div style={{ position: "relative" }}>
                   <div style={{ width: isMobileDevice ? 110 : 170, height: isMobileDevice ? 160 : 255, borderRadius: isMobileDevice ? 10 : 16, overflow: "hidden", border: "3px solid " + modalSolid, background: gradientFor(currentItem.id), boxShadow: "0 14px 40px rgba(0,0,0,0.55)" }}>
                     {coverSrc && <img src={coverSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { const fb = currentItem.coverFallback; if (fb && e.currentTarget.src !== fb) { e.currentTarget.src = fb; } else { e.currentTarget.style.display = "none"; } }} />}
                   </div>
                   {inLib && (
                     <button onClick={() => setCoverEdit(true)} style={{ position: "absolute", bottom: 4, right: 4, width: 26, height: 26, borderRadius: 999, background: `${accent}`, border: "none", cursor: "pointer", fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center" }} title={useT("customCover")}>🖊</button>
+                  )}
+                  </div>
+                  {inLib && (progressLabel(coverProg) || playTimeLabel(libItem?.playSeconds)) && (
+                    <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6, color: darkMode ? "#e6edf3" : "#0d1117" }}>
+                      {progressLabel(coverProg) && (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                          <span style={{ fontSize: isMobileDevice ? 12 : 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{progressLabel(coverProg)}</span>
+                          {progressPct(coverProg) != null && <div style={{ width: "100%", height: 3, borderRadius: 2, background: darkMode ? "rgba(255,255,255,0.14)" : "#e2e8f0", overflow: "hidden" }}><div style={{ width: `${progressPct(coverProg)}%`, height: "100%", background: accent }} /></div>}
+                        </div>
+                      )}
+                      {playTimeLabel(libItem?.playSeconds) && (
+                        <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: isMobileDevice ? 12 : 14, fontWeight: 700 }}>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ flex: "none", color: "#8b949e" }}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                          <span>{playTimeLabel(libItem.playSeconds)} {lang === "en" ? "played" : "jogadas"}</span>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
                 <div style={{ flex: 1, minWidth: 0, paddingTop: isMobileDevice ? 40 : 96 }}>
@@ -452,22 +471,6 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                       </span>
                     ))}</p>
                   ) : currentItem.extra && <p style={{ color: "#8b949e", fontSize: 13 }}>✍ {currentItem.extra}</p>}
-                  {inLib && (progressLabel(libItem) || playTimeLabel(libItem?.playSeconds)) && (
-                    <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 6, color: darkMode ? "#e6edf3" : "#0d1117" }}>
-                      {progressLabel(libItem) && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>
-                          <span>{progressLabel(libItem)}</span>
-                          {progressPct(libItem) != null && <div style={{ width: 140, height: 3, borderRadius: 2, background: darkMode ? "rgba(255,255,255,0.14)" : "#e2e8f0", overflow: "hidden" }}><div style={{ width: `${progressPct(libItem)}%`, height: "100%", background: accent }} /></div>}
-                        </div>
-                      )}
-                      {playTimeLabel(libItem?.playSeconds) && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 700 }}>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ flex: "none", color: "#8b949e" }}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-                          <span>{playTimeLabel(libItem.playSeconds)} {lang === "en" ? "played" : "jogadas"}</span>
-                        </div>
-                      )}
-                    </div>
-                  )}
                   {!isMobileDevice && currentItem.genres?.length > 0 && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
                       {currentItem.genres.slice(0, 6).map((g) => (

@@ -16,6 +16,9 @@ describe("progress", () => {
     expect(progressLabel({ type: "manga", lastChapter: "Cap. 42" })).toBe("Ch. 42");
     expect(progressLabel({ type: "manga", chaptersRead: 80, totalChapters: 63 })).toBe("Ch. 80");
     expect(progressLabel({ type: "manga" })).toBe("");
+    expect(progressLabel({ type: "manga", userStatus: "completo", totalChapters: 63 })).toBe("Ch. 63 / 63");
+    expect(progressLabel({ type: "manga", userStatus: "completo" })).toBe("");
+    expect(progressPct({ userStatus: "completo", totalChapters: 63 })).toBe(100);
   });
   it("progressPct", () => {
     expect(progressPct({ chaptersRead: 27, totalChapters: 63 })).toBe(43);
