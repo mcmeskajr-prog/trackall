@@ -52,7 +52,7 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
               ★ {item.score}
             </span>
           )}
-          {status && status.id !== "completo" && (
+          {status && status.id !== "completo" && status.id !== hideStatusId && (
             <span style={{ background: `${status.color}cc`, borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 700, color: "white" }}>
               {status.emoji}
             </span>
