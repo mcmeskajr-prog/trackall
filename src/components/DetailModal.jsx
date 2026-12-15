@@ -1,4 +1,4 @@
-import { progressLabel, progressPct, playTimeLabel } from "../lib/progress";
+import { progressLabel, playTimeLabel } from "../lib/progress";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "../contexts/ThemeContext";
@@ -416,10 +416,12 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                   <div style={{ width: isMobileDevice ? 110 : 170, height: isMobileDevice ? 160 : 255, borderRadius: isMobileDevice ? 10 : 16, overflow: "hidden", border: "3px solid " + modalSolid, background: gradientFor(currentItem.id), boxShadow: "0 14px 40px rgba(0,0,0,0.55)" }}>
                     {coverSrc && <img src={coverSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { const fb = currentItem.coverFallback; if (fb && e.currentTarget.src !== fb) { e.currentTarget.src = fb; } else { e.currentTarget.style.display = "none"; } }} />}
                   </div>
-                  {inLib && (
-                    <button onClick={() => setCoverEdit(true)} style={{ position: "absolute", bottom: 4, right: 4, width: 26, height: 26, borderRadius: 999, background: `${accent}`, border: "none", cursor: "pointer", fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center" }} title={useT("customCover")}>🖊</button>
-                  )}
                   </div>
+                  {inLib && (
+                    <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+                      <button onClick={() => setCoverEdit(true)} style={{ width: 26, height: 26, borderRadius: 999, background: `${accent}`, border: "none", cursor: "pointer", fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center" }} title={useT("customCover")}>🖊</button>
+                    </div>
+                  )}
                 </div>
                 <div style={{ flex: 1, minWidth: 0, paddingTop: isMobileDevice ? 40 : 96 }}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
@@ -430,18 +432,11 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                     {currentItem.score && <span style={{ background: "#1a2e1a", color: "#10b981", padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700 }}>⭐ {currentItem.score}</span>}
                     {currentItem.source && <span style={{ background: "#1a1f2e", color: "#6e9cf7", padding: "2px 8px", borderRadius: 6, fontSize: 10 }}>{currentItem.source}</span>}
                     {!isMobileDevice && statChips.map(c => <span key={c} style={{ background: "#21262d", color: "#8b949e", padding: "2px 8px", borderRadius: 6, fontSize: 11 }}>{c}</span>)}
-                    {inLib && (progressLabel(coverProg) || playTimeLabel(libItem?.playSeconds)) && (
-                      <span style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 10, fontSize: 13, fontWeight: 700, fontVariantNumeric: "tabular-nums", color: darkMode ? "#e6edf3" : "#0d1117", whiteSpace: "nowrap" }}>
-                        {progressLabel(coverProg) && <>
-                          <span>{progressLabel(coverProg)}</span>
-                          {progressPct(coverProg) != null && <span style={{ width: 56, height: 3, borderRadius: 2, background: darkMode ? "rgba(255,255,255,0.14)" : "#e2e8f0", overflow: "hidden", display: "inline-block" }}><span style={{ display: "block", width: `${progressPct(coverProg)}%`, height: "100%", background: accent }} /></span>}
-                        </>}
-                        {playTimeLabel(libItem?.playSeconds) && (
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" style={{ flex: "none", color: "#8b949e" }}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-                            {playTimeLabel(libItem.playSeconds)} {lang === "en" ? "played" : "jogadas"}
-                          </span>
-                        )}
+                    {inLib && progressLabel(coverProg) && <span style={{ background: "#21262d", color: darkMode ? "#e6edf3" : "#0d1117", padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{progressLabel(coverProg)}</span>}
+                    {inLib && playTimeLabel(libItem?.playSeconds) && (
+                      <span style={{ background: "#21262d", color: darkMode ? "#e6edf3" : "#0d1117", padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" style={{ flex: "none", color: "#8b949e" }}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                        {playTimeLabel(libItem.playSeconds)} {lang === "en" ? "played" : "jogadas"}
                       </span>
                     )}
                   </div>
