@@ -8,7 +8,7 @@ import { TypeIcon } from "./TypeIcon";
 import { CoverImg } from "./CoverImg";
 import { prefetchMediaDetails } from "../api/details";
 
-export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent, hideStatus, hideInfo = false, info, showStrip = false }) {
+export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent, hideStatus, hideInfo = false, info, infoSize, showStrip = false }) {
   const { lang, useT } = useLang();
   const libItem = findLibraryEntry(library, item.id, item.type)?.item;
   const inLib = !!libItem;
@@ -85,8 +85,8 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
       </div>
       {info === "titleYear" && (
         <div style={{ padding: "8px 2px 4px" }}>
-          <p style={{ fontSize: 13, fontWeight: 700, lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{item.title}</p>
-          {item.year ? <p style={{ fontSize: 12, color: "#8b949e", marginTop: 2 }}>{item.year}</p> : null}
+          <p style={{ fontSize: infoSize === "sm" ? 12 : 13, fontWeight: 700, lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{item.title}</p>
+          {item.year ? <p style={{ fontSize: infoSize === "sm" ? 11 : 12, color: "#8b949e", marginTop: 2 }}>{item.year}</p> : null}
         </div>
       )}
       {!hideInfo && info !== "titleYear" && <div className="card-info" style={{ padding: "6px 8px 8px" }}>
