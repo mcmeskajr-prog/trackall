@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, memo } from "react";
 import { MediaCard } from "./MediaCard";
 
 // ── VirtualGrid: only renders cards near the viewport ──────────────────────
-export const VirtualGrid = memo(function VirtualGrid({ items, library, onOpen, accent, columns = 3, size = "normal", hideInfo = false, info, infoSize, showStrip = false }) {
+export const VirtualGrid = memo(function VirtualGrid({ items, library, onOpen, accent, columns = 3, size = "normal", hideInfo = false, hideStatusId, info, infoSize, showStrip = false }) {
   const [visibleCount, setVisibleCount] = useState(columns * 6); // initial render
   const sentinelRef = useRef(null);
 
@@ -32,7 +32,7 @@ export const VirtualGrid = memo(function VirtualGrid({ items, library, onOpen, a
       <style>{`.lib-sharp .card{border-radius:3px !important}.lib-sharp .media-thumb,.lib-sharp .media-thumb .rating-hover{border-radius:2px !important}.media-grid.lib-medium{grid-template-columns:repeat(auto-fill,minmax(118px,1fr)) !important;gap:12px !important}`}</style>
       <div className={`media-grid lib-sharp${size === "medium" ? " lib-medium" : ""}`} style={size === "large" ? { gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))" } : undefined}>
         {visible.map((item) => (
-          <MediaCard key={item.id} item={item} library={library} onOpen={onOpen} accent={accent} hideInfo={hideInfo} info={info} infoSize={infoSize} showStrip={showStrip} />
+          <MediaCard key={item.id} item={item} library={library} onOpen={onOpen} accent={accent} hideInfo={hideInfo} hideStatusId={hideStatusId} info={info} infoSize={infoSize} showStrip={showStrip} />
         ))}
       </div>
       {visibleCount < items.length && (

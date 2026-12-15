@@ -117,7 +117,7 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                         <div key={item.id} className="recent-card" onClick={() => setSelectedItem(item)} style={{ cursor: "pointer", position: "relative" }}>
                           <div style={{ width: "100%", aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", position: "relative", background: gradientFor(item.id) }}>
                             {coverSrc && <CoverImg src={coverSrc} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
-                            {status && !(filterStatus === "completo" && status.id === "completo") && <span style={{ position: "absolute", top: 3, right: 3, fontSize: 9, background: `${status.color}cc`, color: "white", borderRadius: 2, padding: "1px 4px", fontWeight: 700 }}>{status.emoji}</span>}
+                            {status && status.id !== filterStatus && <span style={{ position: "absolute", top: 3, right: 3, fontSize: 9, background: `${status.color}cc`, color: "white", borderRadius: 2, padding: "1px 4px", fontWeight: 700 }}>{status.emoji}</span>}
                             {stripLabel(libItem) && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "12px 4px 3px", background: "linear-gradient(transparent, rgba(0,0,0,0.78))", fontSize: 9.5, fontWeight: 700, color: "#fff", fontVariantNumeric: "tabular-nums", pointerEvents: "none" }}>{stripLabel(libItem)}</div>}
                             <div className="recent-hover-overlay no-tc" style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.35) 55%, transparent 100%)", opacity: 0, transition: "opacity 0.2s", display: "flex", alignItems: "flex-end", padding: "20px 5px 5px" }}>
                               <p style={{ fontSize: 9, color: "white", fontWeight: 700, lineHeight: 1.2, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" }}>{item.title}</p>
@@ -137,6 +137,7 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                     columns={typeof window !== 'undefined' && window.innerWidth < 480 ? 3 : 5}
                     size={mode === "large" ? "large" : mode === "medium" ? "medium" : "normal"}
                     hideInfo={false}
+                    hideStatusId={filterStatus !== "all" ? filterStatus : undefined}
                     info="titleYear"
                     infoSize={isMobileDevice || mode === "medium" ? "sm" : undefined}
                     showStrip
