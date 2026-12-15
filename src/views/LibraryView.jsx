@@ -137,8 +137,8 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                     columns={typeof window !== 'undefined' && window.innerWidth < 480 ? 3 : 5}
                     size={mode === "large" ? "large" : mode === "medium" ? "medium" : "normal"}
                     hideInfo={false}
-                    info={isMobileDevice ? undefined : "titleYear"}
-                    infoSize={mode === "medium" ? "sm" : undefined}
+                    info="titleYear"
+                    infoSize={isMobileDevice || mode === "medium" ? "sm" : undefined}
                     showStrip
                   />
                 )}
