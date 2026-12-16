@@ -26,7 +26,7 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
   };
 
   return (
-    <div className="card" onClick={() => onOpen(item)} style={info === "titleYear" ? { cursor: "pointer", background: "transparent", border: "none", backdropFilter: "none", WebkitBackdropFilter: "none", boxShadow: "none" } : { cursor: "pointer" }}
+    <div className={info === "titleYear" ? "card card-ty" : "card"} onClick={() => onOpen(item)} style={info === "titleYear" ? { cursor: "pointer", background: "transparent", border: "none", backdropFilter: "none", WebkitBackdropFilter: "none", boxShadow: "none" } : { cursor: "pointer" }}
       onMouseEnter={() => { clearTimeout(warmRef.current); warmRef.current = setTimeout(() => prefetchMediaDetails(item), 180); }}
       onMouseLeave={() => clearTimeout(warmRef.current)}
       onTouchStart={() => prefetchMediaDetails(item)}>
@@ -76,9 +76,18 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
               </div>
             )}
             {status && !hideStatus && status.id !== hideStatusId && (
-              <span style={{ fontSize: 10, background: `${status.color}cc`, color: "white", padding: "2px 8px", borderRadius: 8, fontWeight: 700 }}>
-                {status.emoji} {statusLabel(status, lang)}
-              </span>
+              info === "titleYear" ? (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: status.color, fontWeight: 700 }}>
+                  {status.emoji ? <span style={{ fontSize: 10 }}>{status.emoji}</span> : status.id === "planejado"
+                    ? <svg width="9" height="11" viewBox="0 0 8 10" fill="currentColor" aria-hidden="true"><path d="M0 0h8v10L4 7.2 0 10z" /></svg>
+                    : <svg width="9" height="10" viewBox="0 0 8 9" fill="currentColor" aria-hidden="true"><path d="M0 0h3v9H0zM5 0h3v9H5z" /></svg>}
+                  {statusLabel(status, lang)}
+                </span>
+              ) : (
+                <span style={{ fontSize: 10, background: `${status.color}cc`, color: "white", padding: "2px 8px", borderRadius: 8, fontWeight: 700 }}>
+                  {status.emoji} {statusLabel(status, lang)}
+                </span>
+              )
             )}
           </div>
         </div>
