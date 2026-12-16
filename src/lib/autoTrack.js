@@ -10,8 +10,9 @@
 //  • o que apagaste da biblioteca não volta a ser adicionado;
 //  • correspondência duvidosa (mais de um candidato com o mesmo título) vai para a fila, não é adicionada;
 //  • state.links {idRemoto: chaveNaBiblioteca} e state.ignored {idRemoto: true} vêm das tuas decisões na fila;
-//  • sem capítulos nem horas na interface (os campos só viajam nos dados).
+//  • o progresso (capítulos/episódios) só sobe: nunca apaga um valor mais alto que tenhas escrito à mão.
 import { findLibraryEntry } from "./mediaIds";
+import { chapterNumber } from "./progress";
 
 export const STATUS_RANK = { planejado: 0, pausado: 1, dropado: 1, assistindo: 2, completo: 3 };
 
@@ -65,6 +66,15 @@ export function planAniListSync(remote, library, state = {}, opts = {}) {
       const at = r.addedAt || now;
       changes.push({ kind: "add", id: r.id, item: { ...r, userRating: importRatings ? r.userRating : 0, addedAt: at, ...(r.userStatus === "completo" ? { completedAt: at } : {}) } });
       continue;
+    }
+
+    // Progresso (Ch. 27 / 63): só sobe. Compara com o que existe, incluindo o que escreveste à mão em «lastChapter».
+    const rp = Number(r.chaptersRead) || 0;
+    if (rp > 0) {
+      const have = Math.max(Number(hit.item?.chaptersRead) || 0, chapterNumber(hit.item?.lastChapter));
+      const total = r.totalChapters || hit.item?.totalChapters || null;
+      if (rp > have) changes.push({ kind: "meta", id: hit.key, patch: { chaptersRead: rp, ...(total ? { totalChapters: total } : {}), lastChapter: r.lastChapter } });
+      else if (total && !hit.item?.totalChapters) changes.push({ kind: "meta", id: hit.key, patch: { totalChapters: total } });
     }
 
     if (prev === r.userStatus) continue; // o AniList não mudou desde a última vez

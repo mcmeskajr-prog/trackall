@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
 import { gradientFor } from "../lib/utils";
+import { itemProgress } from "../lib/progress";
 import { MONTH_PT, MONTH_EN } from "../config/constants";
 import { TypeIcon } from "./TypeIcon";
 import { CoverImg } from "./CoverImg";
@@ -44,9 +45,9 @@ export function RecentSection({ items, onOpen, showDiary = true, part = "all", b
                 <div className="ec-act" style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.15) 60%, transparent 100%)", display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 6, pointerEvents: "none" }}>
                   <span style={{ fontSize: 10, fontWeight: 800, color: "#fff", letterSpacing: "0.02em" }}>▶ {lang === "en" ? "Continue" : "Continuar"}</span>
                 </div>
-                {item.lastChapter && item.userStatus === "assistindo" && (
+                {itemProgress(item) && item.userStatus === "assistindo" && (
                   <div style={{ position: "absolute", bottom: 3, right: 3, background: "rgba(0,0,0,0.8)", borderRadius: 4, padding: "1px 4px", fontSize: 9, color: accent, fontWeight: 700, maxWidth: 60, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {item.lastChapter.replace(/chapter /i, 'Ch.').replace(/vol\.\d+\s*/i, '')}
+                    {itemProgress(item)}
                   </div>
                 )}
               </div>

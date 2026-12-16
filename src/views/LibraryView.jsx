@@ -1,3 +1,4 @@
+import { stripLabel } from "../lib/progress";
 import { useMemo, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
@@ -19,7 +20,7 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
   const { lang, useT } = useLang();
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Telemóvel: «list» passa a «prateleiras» · PC: «prateleiras» cai em «list»
-  const mode = isMobileDevice ? (libViewMode === "list" ? "shelves" : libViewMode === "large" ? "grid" : libViewMode) : libViewMode === "large" ? "grid" : libViewMode;
+  const mode = isMobileDevice ? (libViewMode === "list" ? "shelves" : libViewMode === "large" || libViewMode === "medium" ? "grid" : libViewMode) : libViewMode === "large" ? "grid" : libViewMode;
   const activeFilters = (filterStatus !== "all" ? 1 : 0) + (filterMinRating > 0 ? 1 : 0) + (filterGenre ? 1 : 0) + (libSearch.trim() ? 1 : 0) + (filterRating !== null ? 1 : 0);
   const genres = useMemo(() => {
     const c = {};
@@ -46,10 +47,11 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                     <div style={{ display: "flex", gap: 2, padding: 2, borderRadius: 12, border: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "#e2e8f0"}`, background: darkMode ? "rgba(255,255,255,0.05)" : "#f8fafc" }}>
                       {[
                         { id: "grid", d: <g><rect x="4" y="4" width="7" height="7" rx="1" /><rect x="13" y="4" width="7" height="7" rx="1" /><rect x="4" y="13" width="7" height="7" rx="1" /><rect x="13" y="13" width="7" height="7" rx="1" /></g> },
+                        { id: "medium", pc: true, d: <g><rect x="3" y="4" width="5" height="7" rx=".9" /><rect x="9.5" y="4" width="5" height="7" rx=".9" /><rect x="16" y="4" width="5" height="7" rx=".9" /><rect x="3" y="13" width="5" height="7" rx=".9" /><rect x="9.5" y="13" width="5" height="7" rx=".9" /><rect x="16" y="13" width="5" height="7" rx=".9" /></g> },
                         { id: "compact", d: <g><rect x="3" y="3" width="4.5" height="4.5" rx=".8" /><rect x="9.8" y="3" width="4.5" height="4.5" rx=".8" /><rect x="16.5" y="3" width="4.5" height="4.5" rx=".8" /><rect x="3" y="9.8" width="4.5" height="4.5" rx=".8" /><rect x="9.8" y="9.8" width="4.5" height="4.5" rx=".8" /><rect x="16.5" y="9.8" width="4.5" height="4.5" rx=".8" /><rect x="3" y="16.5" width="4.5" height="4.5" rx=".8" /><rect x="9.8" y="16.5" width="4.5" height="4.5" rx=".8" /><rect x="16.5" y="16.5" width="4.5" height="4.5" rx=".8" /></g> },
                         { id: "shelves", d: <path d="M4 9h16M4 20h16M7 9V4h3v5M12 9V5h3v4M4 20v-3M20 20v-3" /> },
                         { id: "list", pc: true, d: <path d="M4 6h16M4 12h16M4 18h16" /> },
-                      ].filter((m) => isMobileDevice ? !m.pc : true).sort((x, y) => isMobileDevice ? 0 : ["grid", "compact", "list", "shelves"].indexOf(x.id) - ["grid", "compact", "list", "shelves"].indexOf(y.id)).map((m) => (
+                      ].filter((m) => isMobileDevice ? !m.pc : true).sort((x, y) => isMobileDevice ? 0 : ["grid", "medium", "compact", "list", "shelves"].indexOf(x.id) - ["grid", "medium", "compact", "list", "shelves"].indexOf(y.id)).map((m) => (
                         <button key={m.id} type="button" onClick={() => setLibViewModePersist(m.id)} aria-label={m.id} style={{ width: 34, height: 34, borderRadius: 9, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 0, background: mode === m.id ? (darkMode ? "rgba(255,255,255,0.14)" : "#e2e8f0") : "transparent", color: mode === m.id ? (darkMode ? "#fff" : "#0f172a") : "#8b949e" }}>
                           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{m.d}</svg>
                         </button>
@@ -115,8 +117,14 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                         <div key={item.id} className="recent-card" onClick={() => setSelectedItem(item)} style={{ cursor: "pointer", position: "relative" }}>
                           <div style={{ width: "100%", aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", position: "relative", background: gradientFor(item.id) }}>
                             {coverSrc && <CoverImg src={coverSrc} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
-                            {status && !(filterStatus === "completo" && status.id === "completo") && <span style={{ position: "absolute", top: 3, right: 3, fontSize: 9, background: `${status.color}cc`, color: "white", borderRadius: 2, padding: "1px 4px", fontWeight: 700 }}>{status.emoji}</span>}
-                            {libItem?.userRating > 0 && <span style={{ position: "absolute", bottom: 3, left: 3, fontSize: 9, background: "rgba(0,0,0,0.85)", color: "#f59e0b", borderRadius: 2, padding: "1px 4px", fontWeight: 700 }}>★{libItem.userRating}</span>}
+                            {status && status.id !== "completo" && status.id !== filterStatus && (
+                              <span style={{ position: "absolute", top: 3, right: 3, minWidth: 16, height: 16, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, background: `${status.color}e6`, color: "white", borderRadius: 2, padding: "0 4px", fontWeight: 700, boxShadow: "0 1px 3px rgba(0,0,0,0.45)" }}>
+                                {status.emoji || (status.id === "planejado"
+                                  ? <svg width="8" height="10" viewBox="0 0 8 10" fill="currentColor" aria-hidden="true"><path d="M0 0h8v10L4 7.2 0 10z" /></svg>
+                                  : <svg width="8" height="9" viewBox="0 0 8 9" fill="currentColor" aria-hidden="true"><path d="M0 0h3v9H0zM5 0h3v9H5z" /></svg>)}
+                              </span>
+                            )}
+                            {stripLabel(libItem) && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "12px 4px 3px", background: "linear-gradient(transparent, rgba(0,0,0,0.78))", fontSize: 9.5, fontWeight: 700, color: "#fff", fontVariantNumeric: "tabular-nums", pointerEvents: "none" }}>{stripLabel(libItem)}</div>}
                             <div className="recent-hover-overlay no-tc" style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.35) 55%, transparent 100%)", opacity: 0, transition: "opacity 0.2s", display: "flex", alignItems: "flex-end", padding: "20px 5px 5px" }}>
                               <p style={{ fontSize: 9, color: "white", fontWeight: 700, lineHeight: 1.2, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" }}>{item.title}</p>
                             </div>
@@ -133,8 +141,12 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                     onOpen={setSelectedItem}
                     accent={accent}
                     columns={typeof window !== 'undefined' && window.innerWidth < 480 ? 3 : 5}
-                    size={mode === "large" ? "large" : "normal"}
-                    hideInfo={!isMobileDevice && activeTab !== "all"}
+                    size={mode === "large" ? "large" : mode === "medium" ? "medium" : "normal"}
+                    hideInfo={false}
+                    hideStatusId={filterStatus !== "all" ? filterStatus : undefined}
+                    info="titleYear"
+                    infoSize={isMobileDevice || mode === "medium" ? "sm" : undefined}
+                    showStrip
                   />
                 )}
                 {isMobileDevice && sortedLib.length > 0 && mode !== "shelves" && (

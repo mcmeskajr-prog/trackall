@@ -157,6 +157,9 @@ export function GlobalStyles({ activeTextContrast, darkMode, activeDarkMode, acc
       border-color: ${accent}88;
     }
     .ec-card:hover .ec-act { opacity: 1; transform: none; }
+    .card.card-ty, .card.card-ty:hover { overflow: visible; }
+    .card.card-ty:hover { transform: none; box-shadow: none !important; border-color: transparent; z-index: auto; }
+    .card.card-ty:hover .media-thumb { transform: translateY(-4px) scale(1.03); position: relative; z-index: 2; box-shadow: 0 0 0 2px ${accent}, 0 18px 30px -12px ${accent}80; }
   }
   .media-grid .card { animation: cardIn 0.22s ease both; }
   .media-grid[data-key] .card { animation: cardIn 0.22s ease both; }

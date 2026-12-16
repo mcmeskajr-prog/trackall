@@ -71,6 +71,7 @@ function mapAniListEntry(entry, { kinds = false } = {}) {
     chapters: m.chapters || null,
     userStatus,
     userRating: toAppRating(entry.score),
+    ...entry.progress > 0 ? { chaptersRead: entry.progress, totalChapters: m.chapters || m.episodes || null, lastChapter: `${m.type === "ANIME" ? "Ep." : "Ch."} ${entry.progress}` } : {},
     ...doneAt ? { addedAt: doneAt } : {}
   };
 }
@@ -89,7 +90,14 @@ function mapAniListLists(lists, opts) {
   }
   return out;
 }
-var ANILIST_QUERY = `query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{isCustomList entries{status score(format:POINT_10_DECIMAL) completedAt{year month day} media{id type format countryOfOrigin title{romaji english native} coverImage{large medium} startDate{year} genres episodes chapters description(asHtml:false) averageScore}}}}}`;
+var ANILIST_QUERY = `query($u:String,$t:MediaType,$c:Int){MediaListCollection(userName:$u,type:$t,chunk:$c,perChunk:500){hasNextChunk lists{isCustomList entries{status progress score(format:POINT_10_DECIMAL) completedAt{year month day} media{id type format countryOfOrigin title{romaji english native} coverImage{large medium} startDate{year} genres episodes chapters description(asHtml:false) averageScore}}}}}`;
+
+// src/lib/progress.js
+function chapterNumber(txt) {
+  const t = String(txt ?? "");
+  const m = t.match(/(?:ch(?:apter)?|cap(?:[ií]tulo)?|ep(?:isode|is[óo]dio)?)\.?\s*(\d+(?:[.,]\d+)?)/i) || t.match(/(\d+(?:[.,]\d+)?)/);
+  return m ? parseFloat(m[1].replace(",", ".")) : 0;
+}
 
 // src/lib/autoTrack.js
 var STATUS_RANK = { planejado: 0, pausado: 1, dropado: 1, assistindo: 2, completo: 3 };
@@ -151,6 +159,15 @@ function planAniListSync(remote, library, state = {}, opts = {}) {
       const at = r.addedAt || now;
       changes.push({ kind: "add", id: r.id, item: { ...r, userRating: importRatings ? r.userRating : 0, addedAt: at, ...r.userStatus === "completo" ? { completedAt: at } : {} } });
       continue;
+    }
+    const rp = Number(r.chaptersRead) || 0;
+    if (rp > 0) {
+      const have = Math.max(Number(hit.item?.chaptersRead) || 0, chapterNumber(hit.item?.lastChapter));
+      const total = r.totalChapters || hit.item?.totalChapters || null;
+      if (rp > have)
+        changes.push({ kind: "meta", id: hit.key, patch: { chaptersRead: rp, ...total ? { totalChapters: total } : {}, lastChapter: r.lastChapter } });
+      else if (total && !hit.item?.totalChapters)
+        changes.push({ kind: "meta", id: hit.key, patch: { totalChapters: total } });
     }
     if (prev === r.userStatus)
       continue;
@@ -330,12 +347,12 @@ async function runSync(env, { apply = false, now = Date.now() } = {}, fetchFn = 
   const { changes, queue, nextState } = planAniListSync(remote, library, state, { now, types, maxAdds: Number(env.AUTOTRACK_MAX_ADDS) || 50 });
   const after = applyChanges(library, changes);
   const title = (id) => after[id]?.title || library[id]?.title || id;
-  const logNew = changes.map((c) => ({ at: now, kind: c.kind, id: c.id, title: title(c.id), from: c.from ?? null, to: c.kind === "add" ? c.item.userStatus : c.to, ...c.completedAt ? { completedAt: c.completedAt } : {} }));
+  const logNew = changes.filter((c) => c.kind !== "meta").map((c) => ({ at: now, kind: c.kind, id: c.id, title: title(c.id), from: c.from ?? null, to: c.kind === "add" ? c.item.userStatus : c.to, ...c.completedAt ? { completedAt: c.completedAt } : {} }));
   const summary = { applied: false, remoteCount: remote.length, adds: changes.filter((c) => c.kind === "add").length, statusChanges: changes.filter((c) => c.kind === "status").length, queue: queue.length, preview: logNew.slice(0, 30), queuePreview: queue.slice(0, 10) };
   if (!apply)
     return summary;
   const stamp = new Date(now).toISOString();
-  const rowsOut = changes.map((c) => ({ user_id: userId, media_id: c.id, data: after[c.id], updated_at: stamp }));
+  const rowsOut = [...new Set(changes.map((c) => c.id))].map((id) => ({ user_id: userId, media_id: id, data: after[id], updated_at: stamp }));
   rowsOut.push({ user_id: userId, media_id: STATE_ID, updated_at: stamp, data: { ...nextState, lastRun: now, queue: [...(state.queue || []).filter((q) => String(q.remoteId).startsWith("pn:")), ...queue], log: [...state.log || [], ...logNew].slice(-LOG_MAX) } });
   const r = await sbFetch(env, fetchFn, "library?on_conflict=user_id,media_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rowsOut) });
   if (!r.ok)
@@ -395,7 +412,7 @@ async function runPlaynite(env, events, { apply = false, now = Date.now() } = {}
   if (!apply)
     return summary;
   const stamp = new Date(now).toISOString();
-  const rowsOut = changes.map((c) => ({ user_id: userId, media_id: c.id, data: after[c.id], updated_at: stamp }));
+  const rowsOut = [...new Set(changes.map((c) => c.id))].map((id) => ({ user_id: userId, media_id: id, data: after[id], updated_at: stamp }));
   rowsOut.push({ user_id: userId, media_id: STATE_ID, updated_at: stamp, data: { ...nextState, queue: newQueue, log: [...state.log || [], ...logNew].slice(-LOG_MAX) } });
   const r = await sbFetch(env, fetchFn, "library?on_conflict=user_id,media_id", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rowsOut) });
   if (!r.ok)

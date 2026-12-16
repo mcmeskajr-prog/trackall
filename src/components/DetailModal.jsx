@@ -1,3 +1,4 @@
+import { progressLabel, playTimeLabel } from "../lib/progress";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTheme } from "../contexts/ThemeContext";
@@ -309,6 +310,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
   const matchedLib = findLibraryEntry(library, currentItem.id, currentItem.type);
   const inLib = !!matchedLib;
   const libItem = matchedLib?.item;
+  const coverProg = libItem ? { ...libItem, type: libItem.type || currentItem.type, totalChapters: libItem.totalChapters || currentItem.chapters || currentItem.episodes || detailExtra?.chapters || detailExtra?.episodes || 0 } : null;
   const isChapterType = CHAPTER_TYPES.includes(currentItem.type);
   const coverSrc = libItem?.customCover || currentItem.customCover || currentItem.cover;
   const isFavorite = favorites.some(f => f.id === currentItem.id);
@@ -409,12 +411,16 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
             <div style={{ padding: isMobileDevice ? "0 20px 20px" : "0 32px 24px" }}>
               {/* Header: cover + title */}
               <div style={{ display: "flex", gap: isMobileDevice ? 16 : 28, marginTop: isMobileDevice ? (!!(detailExtra?.bannerImage || currentItem.backdrop) ? -60 : -24) : -90, position: "relative", zIndex: 2 }}>
-                <div style={{ position: "relative", flexShrink: 0 }}>
+                <div style={{ flexShrink: 0, alignSelf: "flex-start", width: isMobileDevice ? 110 : 170 }}>
+                  <div style={{ position: "relative" }}>
                   <div style={{ width: isMobileDevice ? 110 : 170, height: isMobileDevice ? 160 : 255, borderRadius: isMobileDevice ? 10 : 16, overflow: "hidden", border: "3px solid " + modalSolid, background: gradientFor(currentItem.id), boxShadow: "0 14px 40px rgba(0,0,0,0.55)" }}>
                     {coverSrc && <img src={coverSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { const fb = currentItem.coverFallback; if (fb && e.currentTarget.src !== fb) { e.currentTarget.src = fb; } else { e.currentTarget.style.display = "none"; } }} />}
                   </div>
+                  </div>
                   {inLib && (
-                    <button onClick={() => setCoverEdit(true)} style={{ position: "absolute", bottom: 4, right: 4, width: 26, height: 26, borderRadius: 999, background: `${accent}`, border: "none", cursor: "pointer", fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center" }} title={useT("customCover")}>🖊</button>
+                    <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}>
+                      <button onClick={() => setCoverEdit(true)} style={{ width: 26, height: 26, borderRadius: 999, background: `${accent}`, border: "none", cursor: "pointer", fontSize: 12, display: "flex", alignItems: "center", justifyContent: "center" }} title={useT("customCover")}>🖊</button>
+                    </div>
                   )}
                 </div>
                 <div style={{ flex: 1, minWidth: 0, paddingTop: isMobileDevice ? 40 : 96 }}>
@@ -426,6 +432,13 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                     {currentItem.score && <span style={{ background: "#1a2e1a", color: "#10b981", padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700 }}>⭐ {currentItem.score}</span>}
                     {currentItem.source && <span style={{ background: "#1a1f2e", color: "#6e9cf7", padding: "2px 8px", borderRadius: 6, fontSize: 10 }}>{currentItem.source}</span>}
                     {!isMobileDevice && statChips.map(c => <span key={c} style={{ background: "#21262d", color: "#8b949e", padding: "2px 8px", borderRadius: 6, fontSize: 11 }}>{c}</span>)}
+                    {inLib && progressLabel(coverProg) && <span style={{ background: "#21262d", color: darkMode ? "#e6edf3" : "#0d1117", padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{progressLabel(coverProg)}</span>}
+                    {inLib && playTimeLabel(libItem?.playSeconds) && (
+                      <span style={{ background: "#21262d", color: darkMode ? "#e6edf3" : "#0d1117", padding: "2px 8px", borderRadius: 6, fontSize: 11, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" style={{ flex: "none", color: "#8b949e" }}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+                        {playTimeLabel(libItem.playSeconds)} {lang === "en" ? "played" : "jogadas"}
+                      </span>
+                    )}
                   </div>
                   <h2
                     onClick={(e) => {
@@ -460,8 +473,8 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                   )}
                   {!isMobileDevice && synopsisText && (
                     <div style={{ marginTop: 12 }}>
-                      <p style={{ color: darkMode ? "#aab4c0" : "#475569", fontSize: 14, lineHeight: 1.65, display: synOpen ? "block" : "-webkit-box", WebkitLineClamp: 5, WebkitBoxOrient: "vertical", overflow: synOpen ? "visible" : "hidden" }}>{synopsisText}</p>
-                      {synopsisText.length > 330 && <button onClick={() => setSynOpen(v => !v)} style={{ background: "none", border: "none", color: accent, cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: "inherit", padding: "4px 0 0" }}>{synOpen ? (lang === "en" ? "Show less" : "Ver menos") : (lang === "en" ? "Read more" : "Ler mais")}</button>}
+                      <p style={{ color: darkMode ? "#aab4c0" : "#475569", fontSize: 14, lineHeight: 1.65, display: synOpen ? "block" : "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: synOpen ? "visible" : "hidden" }}>{synopsisText}</p>
+                      {synopsisText.length > 220 && <button onClick={() => setSynOpen(v => !v)} style={{ background: "none", border: "none", color: accent, cursor: "pointer", fontSize: 12, fontWeight: 700, fontFamily: "inherit", padding: "4px 0 0" }}>{synOpen ? (lang === "en" ? "Show less" : "Ver menos") : (lang === "en" ? "Read more" : "Ler mais")}</button>}
                     </div>
                   )}
                 </div>

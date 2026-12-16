@@ -2,12 +2,13 @@ import { useState, useRef, memo } from "react";
 import { useLang } from "../contexts/LangContext";
 import { findLibraryEntry } from "../lib/mediaIds";
 import { gradientFor } from "../lib/utils";
+import { itemProgress, stripLabel } from "../lib/progress";
 import { MEDIA_TYPES, STATUS_OPTIONS, mediaLabel, statusLabel } from "../config/constants";
 import { TypeIcon } from "./TypeIcon";
 import { CoverImg } from "./CoverImg";
 import { prefetchMediaDetails } from "../api/details";
 
-export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent, hideStatus, hideInfo = false }) {
+export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent, hideStatus, hideStatusId, hideInfo = false, info, infoSize, showStrip = false }) {
   const { lang, useT } = useLang();
   const libItem = findLibraryEntry(library, item.id, item.type)?.item;
   const inLib = !!libItem;
@@ -25,7 +26,7 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
   };
 
   return (
-    <div className="card" onClick={() => onOpen(item)} style={{ cursor: "pointer" }}
+    <div className={info === "titleYear" ? "card card-ty" : "card"} onClick={() => onOpen(item)} style={info === "titleYear" ? { cursor: "pointer", background: "transparent", border: "none", backdropFilter: "none", WebkitBackdropFilter: "none", boxShadow: "none" } : { cursor: "pointer" }}
       onMouseEnter={() => { clearTimeout(warmRef.current); warmRef.current = setTimeout(() => prefetchMediaDetails(item), 180); }}
       onMouseLeave={() => clearTimeout(warmRef.current)}
       onTouchStart={() => prefetchMediaDetails(item)}>
@@ -51,12 +52,15 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
               ★ {item.score}
             </span>
           )}
-          {status && status.id !== "completo" && (
+          {status && status.id !== "completo" && status.id !== hideStatusId && (
             <span style={{ background: `${status.color}cc`, borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 700, color: "white" }}>
               {status.emoji}
             </span>
           )}
         </div>
+        {showStrip && libItem && stripLabel(libItem) && (
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "16px 7px 5px", background: "linear-gradient(transparent, rgba(0,0,0,0.78))", fontSize: 11, fontWeight: 700, color: "#fff", fontVariantNumeric: "tabular-nums", pointerEvents: "none" }}>{stripLabel(libItem)}</div>
+        )}
         {/* Hover rating overlay — desktop rico */}
         <div className="rating-hover no-tc">
           <div style={{ textAlign: "center", padding: "0 8px", width: "100%" }}>
@@ -71,22 +75,37 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
                 <span style={{ fontSize: 13, color: "rgba(255,255,255,0.4)" }}>★ sem nota</span>
               </div>
             )}
-            {status && !hideStatus && (
-              <span style={{ fontSize: 10, background: `${status.color}cc`, color: "white", padding: "2px 8px", borderRadius: 8, fontWeight: 700 }}>
-                {status.emoji} {statusLabel(status, lang)}
-              </span>
+            {status && !hideStatus && status.id !== hideStatusId && (
+              info === "titleYear" ? (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: status.color, fontWeight: 700 }}>
+                  {status.emoji ? <span style={{ fontSize: 10 }}>{status.emoji}</span> : status.id === "planejado"
+                    ? <svg width="9" height="11" viewBox="0 0 8 10" fill="currentColor" aria-hidden="true"><path d="M0 0h8v10L4 7.2 0 10z" /></svg>
+                    : <svg width="9" height="10" viewBox="0 0 8 9" fill="currentColor" aria-hidden="true"><path d="M0 0h3v9H0zM5 0h3v9H5z" /></svg>}
+                  {statusLabel(status, lang)}
+                </span>
+              ) : (
+                <span style={{ fontSize: 10, background: `${status.color}cc`, color: "white", padding: "2px 8px", borderRadius: 8, fontWeight: 700 }}>
+                  {status.emoji} {statusLabel(status, lang)}
+                </span>
+              )
             )}
           </div>
         </div>
       </div>
-      {!hideInfo && <div className="card-info" style={{ padding: "6px 8px 8px" }}>
+      {info === "titleYear" && (
+        <div style={{ padding: "8px 2px 4px" }}>
+          <p style={{ fontSize: infoSize === "sm" ? 12 : 13, fontWeight: 700, lineHeight: 1.3, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{item.title}</p>
+          {item.year ? <p style={{ fontSize: infoSize === "sm" ? 11 : 12, color: "#8b949e", marginTop: 2 }}>{item.year}</p> : null}
+        </div>
+      )}
+      {!hideInfo && info !== "titleYear" && <div className="card-info" style={{ padding: "6px 8px 8px" }}>
         <p className="card-info-title card-title-text" style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.3, marginBottom: 2, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>{item.title}</p>
         <p className="card-info-meta" style={{ fontSize: 11, color: "#484f58" }}>
           {MEDIA_TYPES.find((t) => t.id === item.type)? mediaLabel(MEDIA_TYPES.find(t=>t.id===item.type), lang) : ''}{item.year ? ` · ${item.year}` : ""}
         </p>
-        {libItem?.lastChapter && libItem?.userStatus === 'assistindo' && (
+        {!showStrip && itemProgress(libItem) && libItem?.userStatus === 'assistindo' && (
           <p style={{ fontSize: 10, color: accent, fontWeight: 700, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            📖 {libItem.lastChapter}
+            {itemProgress(libItem)}
           </p>
         )}
         {!inLib && (

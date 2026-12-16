@@ -5,6 +5,7 @@ import { useTheme } from "../contexts/ThemeContext";
 
 import { supa } from "../config/supabase";
 import { findLibraryEntry } from "../lib/mediaIds";
+import { itemProgress } from "../lib/progress";
 import { gradientFor, compressImage } from "../lib/utils";
 import { MEDIA_TYPES, mediaLabel } from "../config/constants";
 import { MAX_FAVORITES_PER_TYPE } from "../config/limits";
@@ -381,7 +382,7 @@ export function ProfileView(props) {
             <p style={{ color: "#484f58", fontSize: 13 }}>{lang === "en" ? "Choose up to 10 titles from the item modal." : "Escolhe até 10 obras a partir do modal de cada item."}</p>
           </div>
         ) : (
-          <div style={{ ...(v2 ? { display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 190px))", justifyContent: hallOfFame.length >= 5 ? "space-between" : "start", gap: 14 } : { margin: "0 16px" }), ...(v2 ? {} : isMobileDevice ? { display: "flex", gap: 10, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 6 } : { "--hof-h": "clamp(180px, calc((100vh - 450px) / 2), 300px)", display: "grid", ...(hallOfFame.length <= 5
+          <div style={{ ...(v2 ? { display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", justifyContent: "start", gap: 14 } : { margin: "0 16px" }), ...(v2 ? {} : isMobileDevice ? { display: "flex", gap: 10, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 6 } : { "--hof-h": "clamp(180px, calc((100vh - 450px) / 2), 300px)", display: "grid", ...(hallOfFame.length <= 5
               // Poucos títulos: o tamanho das capas não encolhe; ficam centradas e um pouco maiores (até 4)
               ? { gridTemplateColumns: `repeat(${hallOfFame.length}, minmax(0, calc(var(--hof-h) * 5 / 7 * ${hallOfFame.length <= 4 ? 1.12 : 1})))`, justifyContent: "center", gap: 18 }
               : { gridTemplateColumns: "repeat(5, minmax(0, calc(var(--hof-h) * 5 / 7)))", justifyContent: "space-between", gap: 14 }) }) }}>
@@ -708,7 +709,7 @@ export function ProfileView(props) {
                           </div>
                           <div style={{ minWidth: 0 }}>
                             <div className="pv2-row-title" style={{ fontSize: 14, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: darkMode ? "#e6edf3" : "#0f172a", transition: "color 0.15s ease" }}>{it.title}</div>
-                            <div style={{ fontSize: 12, color: darkMode ? "#aab4c0" : "#64748b", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(MEDIA_TYPES.find(t => t.id === it.type) ? mediaLabel(MEDIA_TYPES.find(t => t.id === it.type), lang) : "")}{it.lastChapter ? ` · ${String(it.lastChapter).replace(/chapter /i, "Cap. ").replace(/vol\.\d+\s*/i, "")}` : ""}</div>
+                            <div style={{ fontSize: 12, color: darkMode ? "#aab4c0" : "#64748b", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(MEDIA_TYPES.find(t => t.id === it.type) ? mediaLabel(MEDIA_TYPES.find(t => t.id === it.type), lang) : "")}{itemProgress(it) ? ` · ${itemProgress(it)}` : ""}</div>
                           </div>
                         </div>
                       ))}

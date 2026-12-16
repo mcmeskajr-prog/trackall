@@ -60,7 +60,6 @@ export function LibShelves({ items, library, onOpen, onSeeAll, onSeeType, onChan
         onClick={() => { if (press.current.fired) { press.current.fired = false; return; } onOpen(item); }}>
         <div className="shelf-cover-in" style={{ width: W, height: H, borderRadius: 3, overflow: "hidden", position: "relative", background: gradientFor(item.id), boxShadow: "0 6px 14px rgba(0,0,0,0.4)" }}>
           {src && <CoverImg src={src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
-          {lib?.userRating > 0 && <span style={{ position: "absolute", left: 4, bottom: 4, fontSize: 10, background: "rgba(0,0,0,0.78)", color: "#f59e0b", borderRadius: 3, padding: "1px 5px", fontWeight: 800 }}>★ {lib.userRating}</span>}
           <div className="shelf-hover" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "26px 7px 6px", background: "linear-gradient(transparent, rgba(0,0,0,0.88))", color: "#fff", pointerEvents: "none" }}>
             <div style={{ fontSize: 11.5, fontWeight: 800, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{item.title}</div>
             {item.year && <div style={{ fontSize: 10.5, opacity: 0.75, marginTop: 1 }}>{item.year}</div>}
