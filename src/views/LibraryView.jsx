@@ -117,7 +117,13 @@ export function LibraryView({ view, setView, items, filteredLib, sortedLib, libr
                         <div key={item.id} className="recent-card" onClick={() => setSelectedItem(item)} style={{ cursor: "pointer", position: "relative" }}>
                           <div style={{ width: "100%", aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", position: "relative", background: gradientFor(item.id) }}>
                             {coverSrc && <CoverImg src={coverSrc} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
-                            {status && status.id !== filterStatus && <span style={{ position: "absolute", top: 3, right: 3, fontSize: 9, background: `${status.color}cc`, color: "white", borderRadius: 2, padding: "1px 4px", fontWeight: 700 }}>{status.emoji}</span>}
+                            {status && status.id !== "completo" && status.id !== filterStatus && (
+                              <span style={{ position: "absolute", top: 3, right: 3, minWidth: 16, height: 16, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, background: `${status.color}e6`, color: "white", borderRadius: 2, padding: "0 4px", fontWeight: 700, boxShadow: "0 1px 3px rgba(0,0,0,0.45)" }}>
+                                {status.emoji || (status.id === "planejado"
+                                  ? <svg width="8" height="10" viewBox="0 0 8 10" fill="currentColor" aria-hidden="true"><path d="M0 0h8v10L4 7.2 0 10z" /></svg>
+                                  : <svg width="8" height="9" viewBox="0 0 8 9" fill="currentColor" aria-hidden="true"><path d="M0 0h3v9H0zM5 0h3v9H5z" /></svg>)}
+                              </span>
+                            )}
                             {stripLabel(libItem) && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "12px 4px 3px", background: "linear-gradient(transparent, rgba(0,0,0,0.78))", fontSize: 9.5, fontWeight: 700, color: "#fff", fontVariantNumeric: "tabular-nums", pointerEvents: "none" }}>{stripLabel(libItem)}</div>}
                             <div className="recent-hover-overlay no-tc" style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.35) 55%, transparent 100%)", opacity: 0, transition: "opacity 0.2s", display: "flex", alignItems: "flex-end", padding: "20px 5px 5px" }}>
                               <p style={{ fontSize: 9, color: "white", fontWeight: 700, lineHeight: 1.2, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" }}>{item.title}</p>
