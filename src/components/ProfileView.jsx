@@ -176,13 +176,29 @@ export function ProfileView(props) {
     }
   };
 
+  // «Perfil guardado · Desfazer»: guarda o perfil e a cor de destaque de antes, para voltar atrás durante uns segundos
+  const [undoSave, setUndoSave] = useState(null);
+  useEffect(() => {
+    if (!undoSave) return;
+    const t = setTimeout(() => setUndoSave(null), 10000);
+    return () => clearTimeout(t);
+  }, [undoSave]);
+  const handleUndoSave = async () => {
+    const snap = undoSave; setUndoSave(null);
+    if (!snap) return;
+    await onUpdateProfile(snap.prev);
+    if (snap.accentChanged && onAccentChange) onAccentChange(snap.prevAccent);
+  };
   const handleSave = async () => {
+    const prev = profile, prevAccent = accent;
     await onUpdateProfile({ ...profile, name, bio, avatar: avatarPreview, banner: joinBanner(bannerUrl, bannerStyle), hideEmail, hideBannerMobile });
     setEditing(false); setShowEditModal(false);
+    let accentChanged = false;
     // Uma só cor para tudo: a cor do banner passa a ser a cor de destaque da app (e fica guardada no perfil)
     if (bannerUrl && bannerStyle.a !== 0 && onAccentChange) {
-      try { const hex = bannerAccentHex(bannerStyle, await extractPalette(bannerUrl)); if (hex && hex.toLowerCase() !== String(accent).toLowerCase()) onAccentChange(hex); } catch {}
+      try { const hex = bannerAccentHex(bannerStyle, await extractPalette(bannerUrl)); if (hex && hex.toLowerCase() !== String(accent).toLowerCase()) { onAccentChange(hex); accentChanged = true; } } catch {}
     }
+    setUndoSave({ prev, prevAccent, accentChanged });
   };
 
   const openEditModal = () => { setName(profile.name||""); setBio(profile.bio||""); setHideEmail(profile.hideEmail || false); setAvatarPreview(profile.avatar||""); resetBanner(); setShowEditModal(true); };
@@ -925,6 +941,13 @@ export function ProfileView(props) {
         onBannerRemove={() => { setBannerPreview(""); setBannerUrl(""); }} hideBannerMobile={hideBannerMobile} onHideBannerMobile={setHideBannerMobile}
         name={name} onName={setName} bio={bio} onBio={setBio} hideEmail={hideEmail} onHideEmail={setHideEmail}
         onSave={handleSave} onClose={closeEditModal} />
+    )}
+    {undoSave && createPortal(
+      <div role="status" style={{ position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: isMobileDevice ? "calc(84px + env(safe-area-inset-bottom))" : 24, zIndex: 3000, display: "flex", alignItems: "center", gap: 16, padding: "10px 12px 10px 16px", borderRadius: 12, background: darkMode ? "#161b22" : "#ffffff", border: `1px solid ${darkMode ? "#30363d" : "#e2e8f0"}`, boxShadow: "0 10px 30px rgba(0,0,0,0.45)", color: darkMode ? "#e6edf3" : "#0f172a", fontSize: 13.5, fontWeight: 600 }}>
+        <span>{lang === "en" ? "Profile saved" : "Perfil guardado"}</span>
+        <button type="button" onClick={handleUndoSave} style={{ background: "transparent", border: "none", color: accent, fontFamily: "inherit", fontSize: 13.5, fontWeight: 800, cursor: "pointer", padding: "4px 6px" }}>{lang === "en" ? "Undo" : "Desfazer"}</button>
+      </div>,
+      document.body
     )}
     {cropSrc && (
       <Suspense fallback={null}><CropModal
