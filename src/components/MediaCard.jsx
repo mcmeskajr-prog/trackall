@@ -53,8 +53,10 @@ export const MediaCard = memo(function MediaCard({ item, library, onOpen, accent
             </span>
           )}
           {status && status.id !== "completo" && status.id !== hideStatusId && (
-            <span style={{ background: `${status.color}cc`, borderRadius: 6, padding: "2px 6px", fontSize: 10, fontWeight: 700, color: "white" }}>
-              {status.emoji}
+            <span style={{ background: `${status.color}e6`, borderRadius: 6, minWidth: 18, height: 18, padding: "0 6px", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, color: "white", boxShadow: "0 1px 3px rgba(0,0,0,0.45)" }}>
+              {status.emoji || (status.id === "planejado"
+                ? <svg width="8" height="10" viewBox="0 0 8 10" fill="currentColor" aria-hidden="true"><path d="M0 0h8v10L4 7.2 0 10z" /></svg>
+                : <svg width="8" height="9" viewBox="0 0 8 9" fill="currentColor" aria-hidden="true"><path d="M0 0h3v9H0zM5 0h3v9H5z" /></svg>)}
             </span>
           )}
         </div>
