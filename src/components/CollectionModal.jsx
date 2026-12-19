@@ -59,7 +59,7 @@ export function CollectionModal({ initialData, library, onSave, onClose, workerU
         {/* Header */}
         <div style={{ padding: "20px 24px 16px", borderBottom: `1px solid ${darkMode ? "#21262d" : "#e2e8f0"}`, flexShrink: 0 }}>
           <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 14 }}>
-            {initialData ? (lang === "en" ? "✏️ Edit Collection" : "✏️ Editar Coleção") : (lang === "en" ? "📋 New Collection" : "📋 Nova Coleção")}
+            {initialData ? (lang === "en" ? "Edit collection" : "Editar coleção") : (lang === "en" ? "New collection" : "Nova coleção")}
           </h3>
           <input
             placeholder={lang === "en" ? "Collection name..." : "Nome da coleção..."}
@@ -74,26 +74,23 @@ export function CollectionModal({ initialData, library, onSave, onClose, workerU
             rows={2}
             style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: `1px solid ${darkMode ? "#30363d" : "#e2e8f0"}`, background: darkMode ? "#0d1117" : "#f8fafc", color: darkMode ? "#e6edf3" : "#0d1117", fontSize: 13, fontFamily: "inherit", resize: "none", marginBottom: 10, boxSizing: "border-box" }}
           />
-          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
             {["public", "friends", "private"].map(v => (
               <button key={v} onClick={() => setVisibility(v)} style={{
-                padding: "5px 12px", borderRadius: 8, fontSize: 12, fontWeight: 700,
-                background: visibility === v ? accent : "transparent",
-                border: `1px solid ${visibility === v ? accent : "#30363d"}`,
-                color: visibility === v ? "#fff" : "#8b949e",
-                cursor: "pointer", fontFamily: "inherit",
+                all: "unset", cursor: "pointer", padding: "4px 0", fontSize: 13, fontWeight: 700,
+                color: visibility === v ? (darkMode ? "#e6edf3" : "#0f172a") : "#8b949e",
+                borderBottom: `2px solid ${visibility === v ? accent : "transparent"}`,
               }}>
-                {v === "public" ? (lang === "en" ? "🌐 Public" : "🌐 Pública") : v === "friends" ? (lang === "en" ? "👥 Friends" : "👥 Amigos") : (lang === "en" ? "🔒 Private" : "🔒 Privada")}
+                {v === "public" ? (lang === "en" ? "Public" : "Pública") : v === "friends" ? (lang === "en" ? "Friends" : "Amigos") : (lang === "en" ? "Private" : "Privada")}
               </button>
             ))}
+            <span style={{ flex: 1 }} />
             <button onClick={() => setShowNumbers(v => !v)} style={{
-              padding: "5px 12px", borderRadius: 8, fontSize: 12, fontWeight: 700,
-              background: showNumbers ? `${accent}22` : "transparent",
-              border: `1px solid ${showNumbers ? accent : "#30363d"}`,
+              all: "unset", cursor: "pointer", padding: "4px 0", fontSize: 13, fontWeight: 700,
               color: showNumbers ? accent : "#8b949e",
-              cursor: "pointer", fontFamily: "inherit",
+              borderBottom: `2px solid ${showNumbers ? accent : "transparent"}`,
             }}>
-              # Números
+              {lang === "en" ? "Numbered" : "Numerada"}
             </button>
           </div>
         </div>
@@ -149,7 +146,7 @@ export function CollectionModal({ initialData, library, onSave, onClose, workerU
         {/* Footer */}
         <div style={{ padding: "12px 24px", paddingBottom: isMobileDevice ? 24 : 14, borderTop: `1px solid ${darkMode ? "#21262d" : "#e2e8f0"}`, display: "flex", gap: 10, flexShrink: 0 }}>
           <button className="btn-accent" style={{ flex: 1, padding: "12px" }} onClick={handleSave} disabled={saving || !title.trim()}>
-            {saving ? (lang === "en" ? "Saving..." : "A guardar...") : (lang === "en" ? "💾 Save Collection" : "💾 Guardar Coleção")}
+            {saving ? (lang === "en" ? "Saving..." : "A guardar...") : (lang === "en" ? "Save" : "Guardar")}
           </button>
           <button onClick={onClose} style={{ flex: 1, padding: "12px", background: darkMode ? "#21262d" : "#e2e8f0", border: "none", borderRadius: 10, color: darkMode ? "#e6edf3" : "#0d1117", cursor: "pointer", fontFamily: "inherit", fontWeight: 600, fontSize: 14 }}>
             {lang === "en" ? "Cancel" : "Cancelar"}

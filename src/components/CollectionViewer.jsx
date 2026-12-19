@@ -73,7 +73,7 @@ export function CollectionViewer({ col, onClose, onLike, liked, currentUserId, o
               background: "transparent", border: `1px solid ${accent}`, color: accent,
               borderRadius: 8, padding: "6px 14px", fontSize: 12, fontWeight: 700,
               cursor: "pointer", fontFamily: "inherit",
-            }}>{lang === "en" ? "✏️ Edit" : "✏️ Editar"}</button>
+            }}>{lang === "en" ? "Edit" : "Editar"}</button>
           )}
         </div>
         {/* Meta row */}
@@ -86,7 +86,7 @@ export function CollectionViewer({ col, onClose, onLike, liked, currentUserId, o
             cursor: "pointer", fontFamily: "inherit",
           }}>♥ {col.likes_count || 0}</button>
           <span style={{ fontSize: 12, color: "#8b949e" }}>{items.length} {items.length === 1 ? "item" : "itens"}</span>
-          <span style={{ fontSize: 11, color: "#8b949e" }}>{col.visibility === "private" ? (lang === "en" ? "🔒 Private" : "🔒 Privada") : col.visibility === "friends" ? (lang === "en" ? "👥 Friends" : "👥 Amigos") : (lang === "en" ? "🌐 Public" : "🌐 Pública")}</span>
+          <span style={{ fontSize: 11, color: "#8b949e" }}>{col.visibility === "private" ? (lang === "en" ? "Private" : "Privada") : col.visibility === "friends" ? (lang === "en" ? "Friends" : "Amigos") : (lang === "en" ? "Public" : "Pública")}</span>
           <div style={{ display: "flex", gap: 2, marginLeft: "auto", background: darkMode ? "#161b22" : "#f1f5f9", borderRadius: 8, padding: 2 }}>
             {[{ id: "small", label: "P" }, { id: "medium", label: "M" }, { id: "large", label: "G" }].map(s => (
               <button key={s.id} onClick={() => setColSizePersist(s.id)} title={s.id === "small" ? (lang === "en" ? "Small" : "Pequeno") : s.id === "large" ? (lang === "en" ? "Large" : "Grande") : (lang === "en" ? "Medium" : "Médio")} style={{ width: 26, height: 24, borderRadius: 6, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 11, fontWeight: 700, background: colSize === s.id ? (darkMode ? "#30363d" : "#fff") : "transparent", color: colSize === s.id ? accent : "#8b949e" }}>{s.label}</button>

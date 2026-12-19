@@ -77,8 +77,8 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
       <div key={item.id} title={item.title} draggable={!isMobileDevice}
         onDragStart={() => setDragItem(item)} onDragEnd={() => { setDragItem(null); setOverTier(null); }}
         onClick={() => setSelected(isSel ? null : { item, from: opts.from || null })}
-        style={{ width: w, flexShrink: 0, cursor: "pointer", WebkitTapHighlightColor: "transparent" }}>
-        <div style={{ position: "relative", width: w, height: h, borderRadius: 3, overflow: "hidden", background: gradientFor(item.id), boxShadow: isSel ? `0 0 0 2.5px ${accent}, 0 0 16px ${accent}99` : "0 3px 10px rgba(0,0,0,0.3)", transition: "box-shadow 0.12s" }}>
+        style={{ width: opts.fluid ? "100%" : w, minWidth: 0, flexShrink: 0, cursor: "pointer", WebkitTapHighlightColor: "transparent" }}>
+        <div style={{ position: "relative", ...(opts.fluid ? { width: "100%", aspectRatio: "2/3" } : { width: w, height: h }), borderRadius: 3, overflow: "hidden", background: gradientFor(item.id), boxShadow: isSel ? `0 0 0 2.5px ${accent}, 0 0 16px ${accent}99` : "0 3px 10px rgba(0,0,0,0.3)", transition: "box-shadow 0.12s" }}>
           {cover ? <img src={cover} alt="" loading="lazy" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", pointerEvents: "none" }} onError={e => { e.currentTarget.style.display = "none"; }} />
             : <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 4, fontSize: 10, fontWeight: 700, color: "#fff", lineHeight: 1.2 }}>{item.title}</span>}
         </div>
@@ -98,10 +98,12 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
 
   const pool = (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, minHeight: 0, flex: 1 }}>
-      <div style={{ display: "flex", gap: 2, padding: 3, borderRadius: 12, background: darkMode ? "rgba(0,0,0,0.35)" : "#e8ecf1", border: `1px solid ${line}`, flexShrink: 0 }}>
+      <div style={{ display: "flex", gap: 20, borderBottom: `1px solid ${line}`, flexShrink: 0 }}>
         {tabs.map(([id, l]) => (
-          <button key={id} onClick={() => { setPoolTab(id); setExtResults([]); }} style={{ flex: 1, padding: "8px 4px", borderRadius: 9, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", background: poolTab === id ? (darkMode ? "rgba(255,255,255,0.1)" : "#fff") : "transparent", color: poolTab === id ? text : muted }}>{l}</button>
+          <button key={id} onClick={() => setPoolTab(id)} style={{ all: "unset", cursor: "pointer", padding: "6px 0", fontSize: 13, fontWeight: 700, color: poolTab === id ? text : muted, borderBottom: `2px solid ${poolTab === id ? accent : "transparent"}`, marginBottom: -1 }}>{l}</button>
         ))}
+        <span style={{ flex: 1 }} />
+        <button onClick={() => setPickerOpen(true)} style={{ all: "unset", cursor: "pointer", padding: "6px 0", fontSize: 13, fontWeight: 700, color: accent }}>{lang === "en" ? "+ Add items" : "+ Adicionar itens"}</button>
       </div>
 
       {selected && (
@@ -117,22 +119,20 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
 
       {poolTab === "biblioteca" && (
         <>
-          <div style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", flexShrink: 0 }}>
+          <div style={{ display: "flex", gap: 14, overflowX: "auto", scrollbarWidth: "none", flexShrink: 0 }}>
             {typeChips.map(c => (
-              <button key={c.id} onClick={() => setTypeFilter(c.id)} style={{ flexShrink: 0, padding: "6px 12px", borderRadius: 8, fontFamily: "inherit", fontSize: 12, fontWeight: 600, cursor: "pointer", border: `1px solid ${typeFilter === c.id ? accent : line}`, background: typeFilter === c.id ? `${accent}26` : "transparent", color: typeFilter === c.id ? (darkMode ? "#fca5a5" : accent) : muted }}>{c.label}</button>
+              <button key={c.id} onClick={() => setTypeFilter(c.id)} style={{ all: "unset", flexShrink: 0, cursor: "pointer", fontSize: 12.5, fontWeight: 700, padding: "2px 0", color: typeFilter === c.id ? text : muted, borderBottom: `2px solid ${typeFilter === c.id ? accent : "transparent"}` }}>{c.label}</button>
             ))}
           </div>
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder={lang === "en" ? "Filter your library…" : "Filtrar a biblioteca…"} style={field} />
         </>
       )}
 
-      <button onClick={() => setPickerOpen(true)} style={{ flexShrink: 0, padding: "10px", borderRadius: 12, border: `1.5px dashed ${line}`, background: "transparent", color: accent, cursor: "pointer", fontFamily: "inherit", fontWeight: 700, fontSize: 13 }}>{lang === "en" ? "+ Add items" : "+ Adicionar itens"}</button>
-
       {(
-        <div style={{ overflowY: "auto", minHeight: 0, flex: 1, display: "flex", flexWrap: "wrap", gap: 9, alignContent: "flex-start", paddingBottom: 4 }}>
-          {extList.map(item => poster(item, pw, ph))}
+        <div style={{ overflowY: "auto", minHeight: 0, flex: 1, display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${isMobileDevice ? 60 : 72}px, 1fr))`, gap: isMobileDevice ? 8 : 10, alignContent: "start", paddingBottom: 4 }}>
+          {extList.map(item => poster(item, pw, ph, { fluid: true }))}
           {extList.length === 0 && (
-            <p style={{ fontSize: 12, color: muted, width: "100%", textAlign: "center", padding: "16px 0" }}>
+            <p style={{ fontSize: 12, color: muted, gridColumn: "1 / -1", textAlign: "center", padding: "16px 0" }}>
               {poolTab === "biblioteca" ? (libItems.length ? (lang === "en" ? "All items are already placed." : "Todos os itens já estão colocados.") : (lang === "en" ? "Your library is empty." : "A biblioteca está vazia.")) : (lang === "en" ? "Nothing added yet. Use “Add items”." : "Ainda não adicionaste nada. Usa «Adicionar itens».")}
             </p>
           )}
