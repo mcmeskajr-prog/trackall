@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { TIER_LEVELS, MEDIA_TYPES, mediaLabel } from "../config/constants";
-import { fetchAniListSafe } from "../api/anilist";
+import { ItemPicker } from "./ItemPicker";
 import { gradientFor } from "../lib/utils";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
@@ -9,8 +9,6 @@ import { TIER_NAMES } from "./TierListViewer";
 
 // Editor de tier lists: linhas à esquerda, painel de itens à direita (gaveta no telemóvel).
 // Colocar: escolhe um item e toca na letra do tier (ou arrasta, no PC).
-const EXT_TYPES = [{ id: "anime", label: "Anime" }, { id: "manga", label: "Manga" }, { id: "filmes", label: "Filmes" }, { id: "series", label: "Séries" }];
-
 export function TierListEditor({ initialData, library, onSave, onClose, workerUrl, tmdbKey }) {
   const { accent, darkMode, isMobileDevice } = useTheme();
   const { lang } = useLang();
@@ -20,15 +18,11 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
     TIER_LEVELS.forEach(t => { base[t.id] = []; });
     return { ...base, ...(initialData?.tiers || {}) };
   });
-  const [poolTab, setPoolTab] = useState("biblioteca"); // biblioteca | pesquisar | personagens | manual
+  const [poolTab, setPoolTab] = useState("biblioteca"); // biblioteca | adicionados
   const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
-  const [extSearch, setExtSearch] = useState("");
-  const [extType, setExtType] = useState("anime");
-  const [extResults, setExtResults] = useState([]);
-  const [extSearching, setExtSearching] = useState(false);
-  const [manualTitle, setManualTitle] = useState("");
-  const [manualCover, setManualCover] = useState("");
+  const [extra, setExtra] = useState([]); // itens escolhidos no seletor, ainda por classificar
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [selected, setSelected] = useState(null); // { item, from }  from = tierId | null
   const [dragItem, setDragItem] = useState(null);
   const [overTier, setOverTier] = useState(null);
@@ -64,38 +58,10 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
     setSelected(null);
   };
 
-  const searchExternal = async () => {
-    const q = extSearch.trim();
-    if (!q) return;
-    setExtSearching(true); setExtResults([]);
-    try {
-      let results = [];
-      if (poolTab === "personagens") {
-        const gql = `{ Page(perPage:20) { characters(search:"${q.replace(/"/g, "'")}") { id name{full} image{large} } } }`;
-        const data = await fetchAniListSafe(["https://graphql.anilist.co", `${wUrl}/anilist`], JSON.stringify({ query: gql }));
-        results = (data?.data?.Page?.characters || []).map(c => ({ id: `al-char-${c.id}`, title: c.name?.full || "", cover: c.image?.large || "", type: "personagem" }));
-      } else if (extType === "anime" || extType === "manga") {
-        const aniType = extType === "anime" ? "ANIME" : "MANGA";
-        const gql = `{ Page(perPage:20) { media(search:"${q.replace(/"/g, "'")}",type:${aniType}) { id title{romaji} coverImage{large} averageScore } } }`;
-        const data = await fetchAniListSafe(["https://graphql.anilist.co", `${wUrl}/anilist`], JSON.stringify({ query: gql }));
-        results = (data?.data?.Page?.media || []).map(m => ({ id: `al-${extType}-${m.id}`, title: m.title?.romaji || "", cover: m.coverImage?.large || "", type: extType, score: m.averageScore || 0 }));
-      } else {
-        const ep = extType === "filmes" ? "movie" : "tv";
-        const res = await fetch(`${wUrl}/tmdb?endpoint=/search/${ep}&query=${encodeURIComponent(q)}&language=en-US`);
-        const data = await res.json();
-        results = (data?.results || []).slice(0, 20).map(m => ({ id: `tmdb-${extType}-${m.id}`, title: m.title || m.name || "", cover: m.poster_path ? `https://image.tmdb.org/t/p/w200${m.poster_path}` : "", type: extType, score: m.vote_average || 0 }));
-      }
-      setExtResults(results.filter(r => !rankedIds.has(r.id)));
-    } catch (e) { console.error(e); }
-    setExtSearching(false);
-  };
-
-  const addManual = () => {
-    const t = manualTitle.trim();
-    if (!t) return;
-    const item = { id: `manual-${Date.now()}`, title: t, cover: manualCover.trim(), type: "manual" };
-    setManualTitle(""); setManualCover("");
-    setSelected({ item, from: null });
+  const addPicked = (items) => {
+    setExtra(prev => { const have = new Set(prev.map(i => i.id)); return [...prev, ...items.filter(i => !have.has(i.id))]; });
+    setPickerOpen(false);
+    if (items.length) setPoolTab("adicionados");
   };
 
   const handleSave = async () => {
@@ -126,8 +92,8 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
   );
 
   const rowsH = isMobileDevice ? 68 : 98, rowsW = isMobileDevice ? 46 : 66;
-  const tabs = [["biblioteca", lang === "en" ? "Library" : "Biblioteca"], ["pesquisar", lang === "en" ? "Search" : "Pesquisar"], ["personagens", isMobileDevice ? "Pers." : (lang === "en" ? "Characters" : "Personagens")], ["manual", "Manual"]];
-  const extList = poolTab === "biblioteca" ? unranked.slice(0, 150) : extResults;
+  const tabs = [["biblioteca", lang === "en" ? "Library" : "Biblioteca"], ["adicionados", (lang === "en" ? "Added" : "Adicionados") + (extra.filter(i => !rankedIds.has(i.id)).length ? ` · ${extra.filter(i => !rankedIds.has(i.id)).length}` : "")]];
+  const extList = poolTab === "biblioteca" ? unranked.slice(0, 150) : extra.filter(i => !rankedIds.has(i.id));
   const pw = isMobileDevice ? 64 : 62, ph = isMobileDevice ? 94 : 92;
 
   const pool = (
@@ -160,35 +126,14 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
         </>
       )}
 
-      {(poolTab === "pesquisar" || poolTab === "personagens") && (
-        <>
-          {poolTab === "pesquisar" && (
-            <div style={{ display: "flex", gap: 6, overflowX: "auto", scrollbarWidth: "none", flexShrink: 0 }}>
-              {EXT_TYPES.map(c => (
-                <button key={c.id} onClick={() => { setExtType(c.id); setExtResults([]); }} style={{ flexShrink: 0, padding: "6px 12px", borderRadius: 8, fontFamily: "inherit", fontSize: 12, fontWeight: 600, cursor: "pointer", border: `1px solid ${extType === c.id ? accent : line}`, background: extType === c.id ? `${accent}26` : "transparent", color: extType === c.id ? (darkMode ? "#fca5a5" : accent) : muted }}>{c.label}</button>
-              ))}
-            </div>
-          )}
-          <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-            <input value={extSearch} onChange={e => setExtSearch(e.target.value)} onKeyDown={e => e.key === "Enter" && searchExternal()} placeholder={poolTab === "personagens" ? (lang === "en" ? "Character name…" : "Nome da personagem…") : (lang === "en" ? "Search title…" : "Pesquisar título…")} style={{ ...field, flex: 1, width: "auto" }} />
-            <button onClick={searchExternal} disabled={extSearching} style={{ padding: "0 16px", borderRadius: 12, background: accent, border: "none", color: "#fff", cursor: "pointer", fontFamily: "inherit", fontWeight: 700, fontSize: 13, flexShrink: 0 }}>{extSearching ? "…" : "Ir"}</button>
-          </div>
-        </>
-      )}
+      <button onClick={() => setPickerOpen(true)} style={{ flexShrink: 0, padding: "10px", borderRadius: 12, border: `1.5px dashed ${line}`, background: "transparent", color: accent, cursor: "pointer", fontFamily: "inherit", fontWeight: 700, fontSize: 13 }}>{lang === "en" ? "+ Add items" : "+ Adicionar itens"}</button>
 
-      {poolTab === "manual" ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <p style={{ fontSize: 12, color: muted, lineHeight: 1.5 }}>{lang === "en" ? "For anything not in the searches: a name and, if you like, an image address." : "Para qualquer coisa que não esteja nas pesquisas: um nome e, se quiseres, o endereço de uma imagem."}</p>
-          <input value={manualTitle} onChange={e => setManualTitle(e.target.value)} placeholder="Nome" style={field} />
-          <input value={manualCover} onChange={e => setManualCover(e.target.value)} placeholder={lang === "en" ? "Image address (optional)" : "Endereço da imagem (opcional)"} style={field} />
-          <button onClick={addManual} disabled={!manualTitle.trim()} style={{ padding: "11px", borderRadius: 12, background: accent, border: "none", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", fontFamily: "inherit", opacity: manualTitle.trim() ? 1 : 0.5 }}>Criar e escolher tier</button>
-        </div>
-      ) : (
+      {(
         <div style={{ overflowY: "auto", minHeight: 0, flex: 1, display: "flex", flexWrap: "wrap", gap: 9, alignContent: "flex-start", paddingBottom: 4 }}>
           {extList.map(item => poster(item, pw, ph))}
-          {extList.length === 0 && !extSearching && (
+          {extList.length === 0 && (
             <p style={{ fontSize: 12, color: muted, width: "100%", textAlign: "center", padding: "16px 0" }}>
-              {poolTab === "biblioteca" ? (libItems.length ? (lang === "en" ? "All items are already placed." : "Todos os itens já estão colocados.") : (lang === "en" ? "Your library is empty." : "A biblioteca está vazia.")) : (extSearch ? (lang === "en" ? "No results." : "Sem resultados.") : (lang === "en" ? "Search above." : "Pesquisa acima."))}
+              {poolTab === "biblioteca" ? (libItems.length ? (lang === "en" ? "All items are already placed." : "Todos os itens já estão colocados.") : (lang === "en" ? "Your library is empty." : "A biblioteca está vazia.")) : (lang === "en" ? "Nothing added yet. Use “Add items”." : "Ainda não adicionaste nada. Usa «Adicionar itens».")}
             </p>
           )}
         </div>
@@ -242,7 +187,7 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
     </div>
   );
 
-  return createPortal(
+  return (<>{createPortal(
     <div className="modal-bg" onClick={onClose} style={{ zIndex: 160 }}>
       <div className="modal fade-in" onClick={e => e.stopPropagation()} style={{ maxWidth: isMobileDevice ? "100%" : 1180, width: "100%", height: isMobileDevice ? "92vh" : "90vh", maxHeight: "none", padding: 0, display: "flex", flexDirection: "column", overflow: "hidden", background: darkMode ? `radial-gradient(circle at 85% 0%, ${accent}24, transparent 45%), #0e1014` : "#ffffff", border: `1px solid ${line}`, borderRadius: isMobileDevice ? undefined : 24, boxShadow: "0 30px 80px rgba(0,0,0,0.6)" }}>
         {header}
@@ -263,5 +208,7 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
       </div>
     </div>,
     document.body
-  );
+  )}
+  {pickerOpen && <ItemPicker title={lang === "en" ? "Add to the tier list" : "Adicionar à tier list"} inList={[...Object.values(tiers).flat()]} library={library} workerUrl={wUrl} tmdbKey={tmdbKey} onDone={addPicked} onClose={() => setPickerOpen(false)} zIndex={190} />}
+  </>);
 }
