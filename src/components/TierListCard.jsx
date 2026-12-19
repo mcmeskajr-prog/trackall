@@ -1,3 +1,4 @@
+import { useState, useEffect, useRef } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
 import { gradientFor } from "../lib/utils";
@@ -9,10 +10,22 @@ export function TierListCard({ tl, onOpen, onLike, liked, currentUserId, onDelet
   const { lang } = useLang();
   const darkMode = panelBg ? (panelDark ?? pageDark) : pageDark;
   const all = TIER_LEVELS.flatMap(t => (tl.tiers[t.id] || []).map(i => ({ ...i, _tier: t })));
-  const COLS = 6; // mobile: grelha fixa, linhas sempre completas
-  const MAX = isMobileDevice ? 11 : 12;
-  const top = all.slice(0, MAX); // já vêm ordenados do melhor tier para o pior
-  const extra = all.length - top.length;
+  const counts = TIER_LEVELS.map(t => ({ t, n: (tl.tiers[t.id] || []).length })).filter(x => x.n > 0);
+  // Largura real do cartão → quantas capas cabem no leque
+  const boxRef = useRef(null);
+  const [boxW, setBoxW] = useState(340);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(([e]) => setBoxW(Math.round(e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const fh = isMobileDevice ? 108 : 124, fw = Math.round(fh * 2 / 3);
+  const MIN_STEP = 20, MAX_STEP = Math.round(fw * 0.62);
+  const shown = Math.max(1, Math.min(all.length, Math.floor((boxW - fw) / MIN_STEP) + 1));
+  const step = shown > 1 ? Math.min(MAX_STEP, (boxW - fw) / (shown - 1)) : 0;
+  const fan = all.slice(0, shown);
   const author = tl.profiles ? (tl.profiles.username || tl.profiles.name) : null;
   const glass = darkMode ? "linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.015)), rgba(12,14,18,0.6)" : "rgba(255,255,255,0.85)";
   const border = darkMode ? "rgba(255,255,255,0.1)" : "#e2e8f0";
@@ -22,24 +35,39 @@ export function TierListCard({ tl, onOpen, onLike, liked, currentUserId, onDelet
       onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.borderColor = `${accent}88`; }}
       onMouseLeave={e => { e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = border; }}>
       <style>{`
-        .tlc-p { transition: transform .16s ease, box-shadow .16s ease, filter .16s ease; }
-        @media (hover:hover) { .tlc-wrap:hover .tlc-p:not(:hover) { filter: brightness(.65); } .tlc-p:hover { transform: translateY(-4px) scale(1.08); z-index: 2; box-shadow: 0 10px 22px rgba(0,0,0,.55); } }
+        .tlf { transition: transform .16s ease, filter .16s ease; }
+        @media (hover:hover) { .tlf-wrap:hover .tlf:not(:hover) { filter: brightness(.6); } .tlf:hover { transform: translateY(-6px); z-index: 99 !important; } }
       `}</style>
-      <div className="tlc-wrap" style={isMobileDevice
-        ? { display: "grid", gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`, gap: 5, padding: 10, background: darkMode ? "rgba(0,0,0,0.25)" : "#eef1f5" }
-        : { display: "flex", flexWrap: "wrap", gap: 6, padding: 12, maxHeight: 2 * 100 + 6 + 24, overflow: "hidden", background: darkMode ? "rgba(0,0,0,0.25)" : "#eef1f5", alignContent: "flex-start" }}>
-        {top.length === 0 ? (
-          <div style={{ flex: 1, height: 100, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>🏆</div>
-        ) : top.map(item => {
-          const cover = item.customCover || item.cover || item.thumbnailUrl;
-          return (
-            <div key={item.id} className="tlc-p" title={item.title} style={{ position: "relative", ...(isMobileDevice ? { aspectRatio: "2/3" } : { width: 66, height: 100 }), borderRadius: 3, overflow: "hidden", flexShrink: 0, background: gradientFor(item.id), boxShadow: `0 0 0 1.5px ${item._tier.color}66` }}>
-              {cover && <img src={cover} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />}
-              <span style={{ position: "absolute", left: 4, top: 4, padding: "0 6px", borderRadius: 6, background: item._tier.color, fontSize: isMobileDevice ? 9 : 10, fontWeight: 800, color: "#fff", lineHeight: "16px" }}>{item._tier.id}</span>
+      <div style={{ padding: isMobileDevice ? "16px 12px 12px" : "20px 16px 14px", background: darkMode ? "rgba(0,0,0,0.25)" : "#eef1f5" }}>
+        <div ref={boxRef}>
+          {all.length === 0 ? (
+            <div style={{ height: fh, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>🏆</div>
+          ) : (
+            <div className="tlf-wrap" style={{ position: "relative", height: fh, width: fw + step * (fan.length - 1) }}>
+              {fan.map((item, k) => {
+                const cover = item.customCover || item.cover || item.thumbnailUrl;
+                return (
+                  <div key={item.id} className="tlf" title={item.title} style={{ position: "absolute", left: k * step, top: 0, width: fw, height: fh, zIndex: fan.length - k, borderRadius: 3, overflow: "hidden", background: gradientFor(item.id), boxShadow: `inset 0 -3px 0 ${item._tier.color}, 5px 0 10px rgba(0,0,0,0.5)` }}>
+                    {cover && <img src={cover} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />}
+                    <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, background: item._tier.color }} />
+                  </div>
+                );
+              })}
             </div>
-          );
-        })}
-        {extra > 0 && <div style={{ ...(isMobileDevice ? { aspectRatio: "2/3" } : { width: 66, height: 100 }), borderRadius: 3, display: "flex", alignItems: "center", justifyContent: "center", border: `1.5px dashed ${darkMode ? "rgba(255,255,255,0.2)" : "#cbd5e1"}`, color: darkMode ? "#aab4c0" : "#64748b", fontSize: 15, fontWeight: 800, flexShrink: 0 }}>+{extra}</div>}
+          )}
+        </div>
+        {counts.length > 0 && (
+          <div style={{ marginTop: 14 }}>
+            <div style={{ display: "flex", gap: 3 }}>
+              {counts.map(({ t, n }) => <div key={t.id} style={{ flex: n, height: 5, borderRadius: 2, background: t.color }} />)}
+            </div>
+            <div style={{ marginTop: 7, fontSize: 11.5, display: "flex", flexWrap: "wrap" }}>
+              {counts.map(({ t, n }) => (
+                <span key={t.id} style={{ marginRight: 12, whiteSpace: "nowrap" }}><b style={{ color: t.color, fontWeight: 800 }}>{t.id}</b> <span style={{ color: darkMode ? "#8b949e" : "#64748b" }}>{n}</span></span>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
       <div style={{ padding: "12px 14px 14px", display: "flex", flexDirection: "column", gap: 7 }}>
         <p style={{ fontSize: 15, fontWeight: 800, lineHeight: 1.2, color: darkMode ? "#e6edf3" : "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tl.title}</p>
