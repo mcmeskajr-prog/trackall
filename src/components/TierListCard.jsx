@@ -1,7 +1,6 @@
-import { useState, useEffect, useRef } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
-import { gradientFor } from "../lib/utils";
+import { CoverFan } from "./CoverFan";
 import { TIER_LEVELS } from "../config/constants";
 
 // Cartão da galeria: mosaico com os melhores itens + título, autor, itens e gostos
@@ -11,21 +10,7 @@ export function TierListCard({ tl, onOpen, onLike, liked, currentUserId, onDelet
   const darkMode = panelBg ? (panelDark ?? pageDark) : pageDark;
   const all = TIER_LEVELS.flatMap(t => (tl.tiers[t.id] || []).map(i => ({ ...i, _tier: t })));
   const counts = TIER_LEVELS.map(t => ({ t, n: (tl.tiers[t.id] || []).length })).filter(x => x.n > 0);
-  // Largura real do cartão → quantas capas cabem no leque
-  const boxRef = useRef(null);
-  const [boxW, setBoxW] = useState(340);
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(([e]) => setBoxW(Math.round(e.contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  const fh = isMobileDevice ? 108 : 124, fw = Math.round(fh * 2 / 3);
-  const MIN_STEP = 20, MAX_STEP = Math.round(fw * 0.62);
-  const shown = Math.max(1, Math.min(all.length, Math.floor((boxW - fw) / MIN_STEP) + 1));
-  const step = shown > 1 ? Math.min(MAX_STEP, (boxW - fw) / (shown - 1)) : 0;
-  const fan = all.slice(0, shown);
+  const fanItems = all.map(i => ({ ...i, _color: i._tier.color }));
   const author = tl.profiles ? (tl.profiles.username || tl.profiles.name) : null;
   const glass = darkMode ? "linear-gradient(160deg, rgba(255,255,255,0.07), rgba(255,255,255,0.015)), rgba(12,14,18,0.6)" : "rgba(255,255,255,0.85)";
   const border = darkMode ? "rgba(255,255,255,0.1)" : "#e2e8f0";
@@ -34,28 +19,8 @@ export function TierListCard({ tl, onOpen, onLike, liked, currentUserId, onDelet
     <div onClick={() => onOpen(tl)} style={{ background: panelBg || glass, backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: `1px solid ${border}`, borderRadius: 12, overflow: "hidden", cursor: "pointer", display: "flex", flexDirection: "column", transition: "transform 0.15s, border-color 0.15s" }}
       onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.borderColor = `${accent}88`; }}
       onMouseLeave={e => { e.currentTarget.style.transform = "none"; e.currentTarget.style.borderColor = border; }}>
-      <style>{`
-        .tlf { transition: transform .16s ease, filter .16s ease; }
-        @media (hover:hover) { .tlf-wrap:hover .tlf:not(:hover) { filter: brightness(.6); } .tlf:hover { transform: translateY(-6px); z-index: 99 !important; } }
-      `}</style>
       <div style={{ padding: isMobileDevice ? "16px 12px 12px" : "20px 16px 14px", background: darkMode ? "rgba(0,0,0,0.25)" : "#eef1f5" }}>
-        <div ref={boxRef}>
-          {all.length === 0 ? (
-            <div style={{ height: fh, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>🏆</div>
-          ) : (
-            <div className="tlf-wrap" style={{ position: "relative", height: fh, width: fw + step * (fan.length - 1) }}>
-              {fan.map((item, k) => {
-                const cover = item.customCover || item.cover || item.thumbnailUrl;
-                return (
-                  <div key={item.id} className="tlf" title={item.title} style={{ position: "absolute", left: k * step, top: 0, width: fw, height: fh, zIndex: fan.length - k, borderRadius: 3, overflow: "hidden", background: gradientFor(item.id), boxShadow: `inset 0 -3px 0 ${item._tier.color}, 5px 0 10px rgba(0,0,0,0.5)` }}>
-                    {cover && <img src={cover} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />}
-                    <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, background: item._tier.color }} />
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <CoverFan items={fanItems} height={isMobileDevice ? 108 : 124} empty="🏆" />
         {counts.length > 0 && (
           <div style={{ marginTop: 14 }}>
             <div style={{ display: "flex", gap: 3 }}>

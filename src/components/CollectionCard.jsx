@@ -1,15 +1,13 @@
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
+import { CoverFan } from "./CoverFan";
 
 export function CollectionCard({ col, onOpen, onLike, liked, currentUserId, onDelete }) {
   const { lang } = useLang();
   const { accent, darkMode, isMobileDevice } = useTheme();
   const items = col.items || [];
-  const covers = items.slice(0, 8).map(i => i.cover).filter(Boolean);
-
-  const STRIP_H = 160;
-  // Cada capa tem proporção portrait 2:3
-  const COVER_W = Math.round(STRIP_H * (2 / 3)); // ~107px
+  // Só entram no leque os itens com capa; os outros ficam de fora em vez de deixarem buracos
+  const fanItems = items.filter(i => i.customCover || i.cover || i.thumbnailUrl);
 
   return (
     <div onClick={() => onOpen(col)} style={{
@@ -23,59 +21,11 @@ export function CollectionCard({ col, onOpen, onLike, liked, currentUserId, onDe
       onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-2px)"; e.currentTarget.style.boxShadow = `0 8px 24px ${accent}22`; }}
       onMouseLeave={e => { e.currentTarget.style.transform = ""; e.currentTarget.style.boxShadow = ""; }}
     >
-      {/* Cover strip — estilo Letterboxd: capas portrait, sem espaço vazio */}
-      {isMobileDevice && covers.length > 0 ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 4, padding: 4, flexShrink: 0 }}>
-          {covers.slice(0, 5).map((src, i) => (
-            <div key={i} style={{ aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", background: darkMode ? "#21262d" : "#c8cfd8" }}>
-              <img src={src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.target.style.display = "none"; }} />
-            </div>
-          ))}
-        </div>
-      ) : (
-      <div style={{
-        display: "flex",
-        gap: 3,
-        padding: 3,
-        height: STRIP_H,
-        boxSizing: "border-box",
-        flexShrink: 0,
-        // O container encolhe até ao tamanho das capas — sem fundo cinzento vazio
-        width: covers.length === 0 ? "100%" : "fit-content",
-        minWidth: "100%",
-        background: "transparent",
-        overflowX: "auto",
-        overflowY: "hidden",
-        scrollbarWidth: "none",
-      }}>
-        {covers.length === 0 ? (
-          <div style={{
-            flex: 1, background: `${accent}18`,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            borderRadius: 8, fontSize: 32, border: `1px dashed ${accent}33`,
-          }}>📋</div>
-        ) : (
-          covers.map((src, i) => (
-            <div key={i} style={{
-              width: COVER_W,
-              minWidth: COVER_W,
-              height: "100%",
-              borderRadius: 3,
-              overflow: "hidden",
-              background: darkMode ? "#21262d" : "#c8cfd8",
-              flexShrink: 0,
-            }}>
-              <img
-                src={src}
-                alt=""
-                style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top center", display: "block" }}
-                onError={e => { e.target.parentElement.style.display = "none"; }}
-              />
-            </div>
-          ))
-        )}
+      {/* Leque de capas: as que cabem, sem cortar nem rolar */}
+      <div style={{ padding: isMobileDevice ? "16px 12px 6px" : "20px 16px 8px", background: darkMode ? "rgba(0,0,0,0.2)" : "#eef1f5" }}>
+        <CoverFan items={fanItems} height={isMobileDevice ? 108 : 124} empty="📋" />
+        <div style={{ height: 8 }} />
       </div>
-      )}
 
       {/* Info + Actions */}
       <div style={{ padding: "10px 14px 12px", display: "flex", flexDirection: "column", gap: 8 }}>
