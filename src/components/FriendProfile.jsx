@@ -12,6 +12,8 @@ import { BannerPageTint } from "./BannerHero";
 import { ProfileStats } from "./ProfileStats";
 import { ProfileTabCompletos } from "./ProfileTabCompletos";
 import { ProfileTabDiario } from "./ProfileTabDiario";
+import { FriendListsTab } from "./FriendListsTab";
+import { supa } from "../config/supabase";
 import { TiltCard } from "./TiltCard";
 import { InProgressHoverCss } from "./InProgressHoverCss";
 import { ProfileCard } from "./ProfileCard";
@@ -77,7 +79,7 @@ function Section({ title, count, children, muted, accent, right }) {
   );
 }
 
-export function FriendProfile({ info, data, library, onBack, onRemove, onOpenItem }) {
+export function FriendProfile({ info, data, library, onBack, onRemove, onOpenItem, onOpenList }) {
   const theme = useTheme();
   const { darkMode, isMobileDevice, panelBg } = theme;
   const { lang } = useLang();
@@ -86,6 +88,13 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
   const fAccent = isHex(prof.accent) ? prof.accent : theme.accent;
   const accent = fAccent;
   const [tab, setTab] = useState("perfil");
+  const [friendLists, setFriendLists] = useState({ collections: [], tierlists: [] });
+  useEffect(() => {
+    let dead = false;
+    if (!info?.id) return;
+    supa.getVisibleLists(info.id).then(r => { if (!dead) setFriendLists(r); }).catch(() => {});
+    return () => { dead = true; };
+  }, [info?.id]);
   const [favFilter, setFavFilter] = useState("all");
   // Layout escolhido pelo amigo no PC (guardado na conta dele); sem informação = novo. No telemóvel não há layout alternativo.
   const isV2 = !isMobileDevice && data.layout !== "classic";
@@ -155,6 +164,8 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
     { id: "perfil", label: en ? "Profile" : "Perfil" },
     { id: "completos", label: en ? "Completed" : "Completos" },
     { id: "diario", label: en ? "Diary" : "Diário" },
+    ...(friendLists.collections.length ? [{ id: "listas", label: en ? "Lists" : "Listas" }] : []),
+    ...(friendLists.tierlists.length ? [{ id: "tiers", label: "Tier Lists" }] : []),
   ];
 
   const pdm = theme.panelDark ?? darkMode;
@@ -453,6 +464,11 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
         )}
         {tab === "completos" && (
           <div style={isV2 ? { maxWidth: 1600, margin: "0 auto", padding: "0 32px", boxSizing: "border-box" } : undefined}><ProfileTabCompletos items={libItems} library={data.library} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} /></div>
+        )}
+        {(tab === "listas" || tab === "tiers") && (
+          <div style={isV2 ? { maxWidth: 1600, margin: "0 auto", padding: "0 32px", boxSizing: "border-box" } : { padding: `0 ${pad}px` }}>
+            <FriendListsTab rows={tab === "tiers" ? friendLists.tierlists : friendLists.collections} kind={tab === "tiers" ? "tier" : "list"} onOpen={onOpenList} />
+          </div>
         )}
         {tab === "diario" && (
           <div style={isV2 ? { maxWidth: 1600, margin: "0 auto", padding: "0 32px", boxSizing: "border-box" } : undefined}><ProfileTabDiario items={libItems} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} /></div>

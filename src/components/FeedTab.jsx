@@ -1,3 +1,5 @@
+import { listEvent } from "../lib/listFeed";
+import { ListEventCard } from "./HomeFriendsLists";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
@@ -17,7 +19,7 @@ let feedCache = { key: "", ts: 0, items: [] };
 const DAY = 86400000;
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
-export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpenItem, onGoSearch }) {
+export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpenItem, onOpenList, onGoSearch }) {
   const { accent, darkMode, isMobileDevice, panelBg } = useTheme();
   const { lang } = useLang();
   const en = lang === "en";
@@ -27,6 +29,7 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
   const [items, setItems] = useState(feedCache.key === key ? feedCache.items : []);
   const [loading, setLoading] = useState(!(feedCache.key === key && feedCache.items.length));
   const [error, setError] = useState(false);
+  const [listEvents, setListEvents] = useState([]);
   const [statusF, setStatusF] = useState("all");
   const [typeF, setTypeF] = useState("all");
 
@@ -44,6 +47,16 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
   }, [key]);
 
   useEffect(() => { load(); }, [load]);
+
+  // Listas e tier lists que os amigos criaram ou a que juntaram itens (só as que deixam ver)
+  useEffect(() => {
+    let dead = false;
+    if (!friendIds.length) { setListEvents([]); return; }
+    supa.getFriendsLists(friendIds, 30)
+      .then(rows => { if (!dead) setListEvents(rows.map(listEvent).filter(Boolean).sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 12)); })
+      .catch(() => {});
+    return () => { dead = true; };
+  }, [key]);
 
   const infoById = useMemo(() => {
     const m = {};
@@ -225,6 +238,14 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
         empty(items.length ? (en ? "Nothing matches these filters" : "Nada com estes filtros") : (en ? "No recent activity yet" : "Ainda sem atividade recente"), items.length ? null : (en ? "When your friends complete or start something, it shows up here." : "Quando os teus amigos completarem ou começarem algo, aparece aqui."))
       ) : (
         <div style={{ padding: "0 16px", display: "flex", flexDirection: "column", gap: 22 }}>
+          {statusF === "all" && typeF === "all" && listEvents.length > 0 && (
+            <section>
+              <div style={{ fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 800, color: muted, marginBottom: 10 }}>{en ? "Lists and tier lists" : "Listas e tier lists"}</div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(340px, 100%), 1fr))", gap: 12 }}>
+                {listEvents.map(e => <ListEventCard key={`${e.kind}-${e.row.id}`} e={e} info={infoById[e.row.user_id] || {}} width="auto" onOpenList={onOpenList} onOpenFriend={onOpenFriend} />)}
+              </div>
+            </section>
+          )}
           {sections.map(sec => (
             <section key={sec.label}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
