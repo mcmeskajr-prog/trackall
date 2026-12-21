@@ -101,8 +101,11 @@ export default function TrackAll() {
   const [recovery, setRecovery] = useState(() => supa.isRecovery());
   useEffect(() => {
     const on = () => setRecovery(true);
+    // Outro separador começou ou terminou a recuperação: este acompanha-o
+    const onStorage = (e) => { if (e.key === "trackall_recovery") setRecovery(!!e.newValue && supa.isRecovery()); };
     window.addEventListener("trackall-recovery", on);
-    return () => window.removeEventListener("trackall-recovery", on);
+    window.addEventListener("storage", onStorage);
+    return () => { window.removeEventListener("trackall-recovery", on); window.removeEventListener("storage", onStorage); };
   }, []);
   const [savedThemes, setSavedThemes] = useState(() => { try { return JSON.parse(localStorage.getItem("trackall_themes") || "[]"); } catch { return []; } });
   const [panelBg, setPanelBg] = useState(_bt.panelBg || "");
