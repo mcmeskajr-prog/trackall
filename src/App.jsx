@@ -530,10 +530,14 @@ export default function TrackAll() {
   });  // sem dependências — corre a cada render mas a ref para depois da 1ª vez
 
   // Carrega tierlists/collections uma vez
-  const profileInitRef = useRef(false);
+  // Guarda DE QUEM são as listas já carregadas: se entrares com outra conta sem recarregar a página,
+  // as listas, os likes e tudo o que estava aberto da conta anterior são limpos e voltam a carregar.
+  const profileInitRef = useRef(null);
   useEffect(() => {
-    if (user?.id && !profileInitRef.current) {
-      profileInitRef.current = true;
+    if (user?.id && profileInitRef.current !== user.id) {
+      profileInitRef.current = user.id;
+      setUserTierlists([]); setUserCollections([]); setUserLikes([]); setUserCollectionLikes([]);
+      setViewingTierlist(null); setViewingCollection(null); setEditingTierlist(null); setEditingCollection(null);
       loadUserTierlists();
       loadUserCollections();
     }
@@ -716,6 +720,9 @@ export default function TrackAll() {
     try { ["trackall_home_picks", "trackall_search_history"].forEach(k => localStorage.removeItem(k)); } catch {}
     try { ["trackall_personal_recos", "trackall_trending_recos"].forEach(k => sessionStorage.removeItem(k)); } catch {}
     setSearchHistory([]); setPersonalRecos([]); personalRecosLoadedRef.current = false; recosFetchedRef.current = false;
+    profileInitRef.current = null;
+    setUserTierlists([]); setUserCollections([]); setUserLikes([]); setUserCollectionLikes([]);
+    setViewingTierlist(null); setViewingCollection(null); setShowTierlistEditor(false); setShowCollectionEditor(false);
     libDirtyRef.current = false;
     setDataFresh(false);
     bootCacheRef.current = { prof: null, hr: null };
