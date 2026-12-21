@@ -21,7 +21,7 @@ const rating = ratingOf10;
 
 // «Melhor para hoje» (cartão clicável, com fundo) + 4 atalhos em linha.
 export function HomeQuickPicks({ items, homeDashboard, personalRecos, setSelectedItem }) {
-  const { accent, darkMode, panelBg, isMobileDevice, legible } = useTheme();
+  const { accent, darkMode, panelBg, panelOpacity, isMobileDevice, legible } = useTheme();
   const { lang } = useLang();
   const picks = useHomePicks(items);
   const dash = homeDashboard.quickPicks || [];
@@ -106,12 +106,12 @@ export function HomeQuickPicks({ items, homeDashboard, personalRecos, setSelecte
   })();
 
   const shortcutRow = shortcuts.length > 0 && (
-    <div style={{ display: "grid", gridTemplateColumns: isMobileDevice ? "1fr" : `repeat(${shortcuts.length}, minmax(0, 1fr))`, gap: isMobileDevice ? 0 : 12, marginTop: 12, ...(isMobileDevice ? { border: `1px solid ${line}`, borderRadius: HOME_R, background: homePanel(darkMode, panelBg) } : {}) }}>
+    <div style={{ display: "grid", gridTemplateColumns: isMobileDevice ? "1fr" : `repeat(${shortcuts.length}, minmax(0, 1fr))`, gap: isMobileDevice ? 0 : 12, marginTop: 12, ...(isMobileDevice ? { border: `1px solid ${line}`, borderRadius: HOME_R, background: homePanel(darkMode, panelBg, panelOpacity) } : {}) }}>
       {shortcuts.map((s, i) => {
         const r = rating(s.item);
         return (
           <button key={s.key} className="home-sc" onClick={() => setSelectedItem(s.item)} style={{ position: "relative", textAlign: "left", cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 12, padding: isMobileDevice ? "10px 14px" : 12, color: "inherit", minWidth: 0,
-            ...(isMobileDevice ? { background: "none", border: "none", borderTop: i ? `1px solid ${line}` : "none" } : { background: homePanel(darkMode, panelBg), border: `1px solid ${line}`, borderRadius: HOME_R }) }}>
+            ...(isMobileDevice ? { background: "none", border: "none", borderTop: i ? `1px solid ${line}` : "none" } : { background: homePanel(darkMode, panelBg, panelOpacity), border: `1px solid ${line}`, borderRadius: HOME_R }) }}>
             <Cover item={s.item} w={isMobileDevice ? 34 : 44} h={isMobileDevice ? 51 : 66} darkMode={darkMode} />
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: accent }}>{s.label}</div>

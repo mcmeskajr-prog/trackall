@@ -2148,7 +2148,7 @@ export default function TrackAll() {
   const baseTextColor = activeDarkMode ? "#e6edf3" : "#0d1117";
 
   return (
-    <ThemeBridge accent={accent} bg={activeBgColor} darkMode={activeDarkMode} legible={legibleActive} panelDark={panelDark} isMobileDevice={isMobileDevice} panelBg={activePanelBg ? computedPanelBgCSS : null} setFriendTheme={setFriendTheme}>
+    <ThemeBridge accent={accent} bg={activeBgColor} darkMode={activeDarkMode} legible={legibleActive} panelDark={panelDark} isMobileDevice={isMobileDevice} panelBg={activePanelBg ? computedPanelBgCSS : null} panelOpacity={activePanelOpacity ?? 100} setFriendTheme={setFriendTheme}>
       <LangBridge lang={lang}>
       <div style={{
         minHeight: "100vh",

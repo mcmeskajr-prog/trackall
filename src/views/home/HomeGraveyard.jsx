@@ -7,7 +7,7 @@ import { HomeSection } from "./HomeSection";
 
 // «Provavelmente nunca vais consumir»: planeados há 6+ meses.
 export function HomeGraveyard({ items, user, setLibrary, graveyardOpen, setGraveyardOpen, setSelectedItem, embedded }) {
-  const { accent, darkMode, panelBg, isMobileDevice } = useTheme();
+  const { accent, darkMode, panelBg, panelOpacity, isMobileDevice } = useTheme();
   const { lang } = useLang();
   const now = Date.now();
   const recentCompleted = items.filter((i) => i?.userStatus === "completo").sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)).slice(0, 20);
@@ -37,7 +37,7 @@ export function HomeGraveyard({ items, user, setLibrary, graveyardOpen, setGrave
     <HomeSection fill style={embedded ? { padding: 0 } : { padding: `0 ${pad}px 28px` }} title={lang === "en" ? "Probably never consuming this" : "Provavelmente nunca vais consumir"}
       action={graveyard.length > 3 ? (graveyardOpen ? (lang === "en" ? "Show less" : "Mostrar menos") : `${lang === "en" ? "See all" : "Ver todos"} (${graveyard.length})`) : null} onAction={() => setGraveyardOpen((v) => !v)}>
       <style>{homeRowCss(accent)}</style>
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", border: `1px solid ${line}`, borderRadius: HOME_R, background: homePanel(darkMode, panelBg), overflow: "hidden" }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", border: `1px solid ${line}`, borderRadius: HOME_R, background: homePanel(darkMode, panelBg, panelOpacity), overflow: "hidden" }}>
         <div style={{ padding: "13px 16px", borderBottom: `1px solid ${line}`, fontSize: 12, color: homeMuted(darkMode), flexShrink: 0 }}>
           <b style={{ color: homeText(darkMode), fontWeight: 800 }}>{graveyard.length}</b> {lang === "en" ? "titles planned for 6+ months" : "títulos no Planejo há 6+ meses"}
         </div>

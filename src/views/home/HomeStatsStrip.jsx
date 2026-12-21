@@ -23,7 +23,7 @@ function useCells(items, stats, homeStatColors) {
 
 // Números da biblioteca. `inline` (PC): sem caixa, ao lado da saudação. Sem `inline` (telemóvel): faixa em grelha.
 export function HomeStatsStrip({ items, stats, homeStatColors = {}, inline = false }) {
-  const { darkMode, panelBg, isMobileDevice } = useTheme();
+  const { darkMode, panelBg, panelOpacity, isMobileDevice } = useTheme();
   const cells = useCells(items, stats, homeStatColors);
   if (!cells.length) return null;
   const line = homeLine(darkMode);
@@ -44,7 +44,7 @@ export function HomeStatsStrip({ items, stats, homeStatColors = {}, inline = fal
     <div style={{ padding: isMobileDevice ? "0 16px 16px" : "0 24px 16px" }}>
       <div style={{ display: "grid", gridTemplateColumns: isMobileDevice && cells.length <= 5 ? `repeat(${cells.length}, minmax(0, 1fr))` : `repeat(auto-fit, minmax(${isMobileDevice ? 96 : 130}px, 1fr))`, gap: 1, background: line, border: `1px solid ${line}`, borderRadius: HOME_R, overflow: "hidden" }}>
         {cells.map((c) => (
-          <div key={c.l} style={{ background: `linear-gradient(180deg, ${c.c}1f 0%, transparent 70%), ${homePanel(darkMode, panelBg)}`, borderTop: `2px solid ${c.c}`, padding: isMobileDevice ? "9px 6px" : "14px 18px 12px", minWidth: 0 }}>
+          <div key={c.l} style={{ background: `linear-gradient(180deg, ${c.c}1f 0%, transparent 70%), ${homePanel(darkMode, panelBg, panelOpacity)}`, borderTop: `2px solid ${c.c}`, padding: isMobileDevice ? "9px 6px" : "14px 18px 12px", minWidth: 0 }}>
             <div style={{ fontSize: isMobileDevice ? 18 : 24, fontWeight: 800, color: c.c, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>{c.star ? "★ " : ""}{c.v}</div>
             <div style={{ fontSize: isMobileDevice ? 9 : 10, fontWeight: 700, letterSpacing: isMobileDevice ? "0.06em" : "0.1em", textTransform: "uppercase", color: homeMuted(darkMode), marginTop: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{tight && c.s ? c.s : c.l}</div>
           </div>

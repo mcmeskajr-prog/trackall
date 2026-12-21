@@ -8,7 +8,7 @@ import { HOME_R, homeLine, homeMuted, homePanel, homeRowCss, homeText } from "./
 
 // «Quando consumir?»: separadores Hoje / Fim de semana / Férias com sugestões do Planejo. ↻ mostra outras; o rodapé abre o Planejo.
 export function HomeWhenToConsume({ items, setSelectedItem, setView, setFilterStatus, embedded }) {
-  const { accent, darkMode, panelBg, isMobileDevice } = useTheme();
+  const { accent, darkMode, panelBg, panelOpacity, isMobileDevice } = useTheme();
   const { lang } = useLang();
   const nowD = new Date();
   const isWeekend = nowD.getDay() === 0 || nowD.getDay() === 6;
@@ -38,7 +38,7 @@ export function HomeWhenToConsume({ items, setSelectedItem, setView, setFilterSt
   return (
     <HomeSection fill title={lang === "en" ? "When to consume?" : "Quando consumir?"} action={canShuffle ? `↻ ${lang === "en" ? "Others" : "Outras"}` : null} onAction={() => setShift((v) => v + 1)} style={embedded ? { padding: 0 } : { padding: `0 ${pad}px 28px` }}>
       <style>{homeRowCss(accent)}</style>
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", border: `1px solid ${line}`, borderRadius: HOME_R, background: homePanel(darkMode, panelBg), overflow: "hidden" }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", border: `1px solid ${line}`, borderRadius: HOME_R, background: homePanel(darkMode, panelBg, panelOpacity), overflow: "hidden" }}>
         <div style={{ display: "flex", borderBottom: `1px solid ${line}`, padding: "0 6px", ...(isMobileDevice ? { overflowX: "auto", scrollbarWidth: "none" } : null) }}>
           {slots.map((s) => {
             const on = s.key === activeKey;

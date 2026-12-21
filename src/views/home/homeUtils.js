@@ -9,7 +9,14 @@ export const homeLine = (darkMode) => (darkMode ? "rgba(255,255,255,0.09)" : "rg
 export const homeLineStrong = (darkMode) => (darkMode ? "rgba(255,255,255,0.16)" : "rgba(15,23,42,0.22)");
 export const homeMuted = (darkMode) => (darkMode ? "#8b949e" : "#64748b");
 export const homeText = (darkMode) => (darkMode ? "#f0f6fc" : "#0f172a");
-export const homePanel = (darkMode, panelBg) => panelBg || (darkMode ? "rgba(14,16,20,0.72)" : "rgba(255,255,255,0.72)");
+// Fundo dos painéis da Home. Com cor própria (panelBg) a opacidade já vem aplicada; sem ela, o fundo de origem
+// (vidro a 72 %) acompanha a opacidade dos cartões: 100 = como sempre, menos = mais transparente.
+export const homePanel = (darkMode, panelBg, panelOpacity = 100) => {
+  if (panelBg) return panelBg;
+  const a = Math.max(0, Math.min(1, (Number(panelOpacity) || 0) / 100)) * 0.72;
+  const al = Math.round(a * 1000) / 1000;
+  return darkMode ? `rgba(14,16,20,${al})` : `rgba(255,255,255,${al})`;
+};
 
 // ── Escolha com variedade ──
 export function seededRandom(seed) {
