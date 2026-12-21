@@ -53,6 +53,9 @@ export function ResetPasswordScreen({ accent = "#6366f1", lang = "pt" }) {
             <button onClick={submit} disabled={loading} style={{ width: "100%", padding: 13, borderRadius: 10, border: "none", cursor: loading ? "not-allowed" : "pointer", background: accent, color: "#fff", fontFamily: "inherit", fontSize: 15, fontWeight: 800 }}>
               {loading ? (en ? "Saving…" : "A guardar…") : (en ? "Save password" : "Guardar palavra-passe")}
             </button>
+            <div style={{ textAlign: "center", marginTop: 14 }}>
+              <button onClick={async () => { await supa.cancelRecovery(); window.location.replace(window.location.origin); }} style={{ all: "unset", cursor: "pointer", fontSize: 12.5, fontWeight: 600, color: "#8b949e" }}>{en ? "Cancel and go back to sign in" : "Cancelar e voltar a entrar"}</button>
+            </div>
           </>
         )}
       </div>

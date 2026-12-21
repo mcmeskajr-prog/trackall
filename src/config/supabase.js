@@ -7,14 +7,24 @@ const SUPABASE_KEY = 'sb_publishable_YhoOLoNbQda5iWgCUjLPvQ_HoO4uZ4B';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ─── Auth State Persistence ──────────────────────────────────────────────────
-// Link de «esqueci-me da palavra-passe»: o Supabase volta à app com type=recovery no endereço.
-// Guardamos já (antes de ele limpar o endereço) para a app mostrar o ecrã de nova palavra-passe.
+// Link de «esqueci-me da palavra-passe»: o Supabase volta à app com type=recovery no endereço e abre uma sessão.
+// Guardamos já (antes de ele limpar o endereço) que há uma recuperação a meio, e também no localStorage:
+// assim outro separador aberto a seguir não entra na conta sem a nova palavra-passe estar escolhida.
+const RECOVERY_KEY = 'trackall_recovery';
+const RECOVERY_MAX_MS = 60 * 60 * 1000; // uma ligação esquecida a meio deixa de bloquear ao fim de 1 h
+const readRecoveryFlag = () => {
+  try { const t = Number(localStorage.getItem(RECOVERY_KEY)); return !!t && Date.now() - t < RECOVERY_MAX_MS; } catch { return false; }
+};
 let recoveryPending = false;
-try { recoveryPending = /[#&?]type=recovery/.test(window.location.hash + window.location.search); } catch {}
+try {
+  recoveryPending = /[#&?]type=recovery/.test(window.location.hash + window.location.search);
+  if (recoveryPending) localStorage.setItem(RECOVERY_KEY, String(Date.now()));
+} catch {}
 
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
     recoveryPending = true;
+    try { localStorage.setItem(RECOVERY_KEY, String(Date.now())); } catch {}
     try { window.dispatchEvent(new CustomEvent('trackall-recovery')); } catch {}
   }
   if (session) {
@@ -71,8 +81,13 @@ const supa = {
     // qualquer outro erro é ignorado de propósito: a resposta é igual exista a conta ou não
   },
 
-  isRecovery() { return recoveryPending; },
-  clearRecovery() { recoveryPending = false; },
+  isRecovery() { return recoveryPending || readRecoveryFlag(); },
+  clearRecovery() { recoveryPending = false; try { localStorage.removeItem(RECOVERY_KEY); } catch {} },
+  // Desistir a meio: termina a sessão temporária deste dispositivo e volta ao ecrã de entrar.
+  async cancelRecovery() {
+    supa.clearRecovery();
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch {}
+  },
 
   // Só funciona com a sessão temporária que o link do email abre.
   async updatePassword(password) {
