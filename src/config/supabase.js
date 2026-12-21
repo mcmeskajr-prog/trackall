@@ -262,13 +262,42 @@ const supa = {
     return data;
   },
 
-  async createTierlist(userId, tierlistData) {
-    const { data } = await supabase.from('tierlists').insert({ user_id: userId, ...tierlistData, created_at: new Date().toISOString() }).select().single();
+  // Aceita (userId, { title, tiers, visibility… }) ou a forma antiga (userId, title, tiers, extra).
+  async createTierlist(userId, a, tiers, extra) {
+    const body = typeof a === 'string' ? { title: a, tiers, ...(extra || {}) } : a;
+    const { data } = await supabase.from('tierlists').insert({ user_id: userId, ...body, created_at: new Date().toISOString() }).select().single();
     return data;
   },
 
-  async updateTierlist(tierlistId, tierlistData) {
-    await supabase.from('tierlists').update({ ...tierlistData, updated_at: new Date().toISOString() }).eq('id', tierlistId);
+  async updateTierlist(tierlistId, a, tiers, extra) {
+    const body = typeof a === 'string' ? { title: a, tiers, ...(extra || {}) } : a;
+    await supabase.from('tierlists').update({ ...body, updated_at: new Date().toISOString() }).eq('id', tierlistId);
+  },
+
+  // Listas e tier lists que um amigo (ou qualquer pessoa) deixa ver ao utilizador atual.
+  // As regras do Supabase (RLS) também filtram; aqui pedimos só o que interessa e escondemos as privadas.
+  async getVisibleLists(userId) {
+    const [c, t] = await Promise.all([
+      supabase.from('collections').select('*').eq('user_id', userId).in('visibility', ['public', 'friends']).order('created_at', { ascending: false }),
+      supabase.from('tierlists').select('*').eq('user_id', userId).in('visibility', ['public', 'friends']).order('created_at', { ascending: false }),
+    ]);
+    return { collections: c.data || [], tierlists: t.data || [] };
+  },
+
+  // Para a Home e o feed: o que os amigos criaram ou mudaram, do mais recente para o mais antigo.
+  async getFriendsLists(friendIds, limit = 40) {
+    const ids = [...new Set(friendIds || [])];
+    if (!ids.length) return [];
+    const [c, t] = await Promise.all([
+      supabase.from('collections').select('*').in('user_id', ids).in('visibility', ['public', 'friends']).order('created_at', { ascending: false }).limit(limit),
+      supabase.from('tierlists').select('*').in('user_id', ids).in('visibility', ['public', 'friends']).order('created_at', { ascending: false }).limit(limit),
+    ]);
+    const rows = [
+      ...(c.data || []).map(r => ({ ...r, kind: 'list' })),
+      ...(t.data || []).map(r => ({ ...r, kind: 'tier' })),
+    ];
+    const when = (r) => new Date(r.updated_at || r.created_at || 0).getTime();
+    return rows.sort((a, b) => when(b) - when(a)).slice(0, limit);
   },
 
   async deleteTierlist(tierlistId) {

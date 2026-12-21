@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { TIER_LEVELS, MEDIA_TYPES, mediaLabel } from "../config/constants";
 import { ItemPicker } from "./ItemPicker";
+import { VisibilityControl, PublishConfirm, visLabel } from "./VisibilityControl";
 import { gradientFor } from "../lib/utils";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
@@ -27,6 +28,10 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
   const [dragItem, setDragItem] = useState(null);
   const [overTier, setOverTier] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [visibility, setVisibility] = useState(initialData?.visibility || "private");
+  const [notifyFeed, setNotifyFeed] = useState(initialData?.notify_feed !== false);
+  const [showVis, setShowVis] = useState(false);
+  const [confirmPublic, setConfirmPublic] = useState(false);
 
   const wUrl = (workerUrl || "https://trackall-proxy.mcmeskajr.workers.dev").replace(/\/$/, "");
   const text = darkMode ? "#e6edf3" : "#0f172a";
@@ -64,10 +69,14 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
     if (items.length) setPoolTab("adicionados");
   };
 
-  const handleSave = async () => {
-    if (!title.trim() || saving) return;
+  const doSave = async () => {
     setSaving(true);
-    try { await onSave(title.trim(), tiers); } finally { setSaving(false); }
+    try { await onSave(title.trim(), tiers, { visibility, notify_feed: notifyFeed }); } finally { setSaving(false); }
+  };
+  const handleSave = () => {
+    if (!title.trim() || saving) return;
+    if (visibility === "public" && initialData?.visibility !== "public") { setConfirmPublic(true); return; }
+    doSave();
   };
 
   const poster = (item, w, h, opts = {}) => {
@@ -180,6 +189,7 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
         <input value={title} onChange={e => setTitle(e.target.value)} placeholder={lang === "en" ? "Name your tier list…" : "Dá um nome à tier list…"} maxLength={80}
           style={{ width: "100%", boxSizing: "border-box", background: "transparent", border: "none", outline: "none", color: text, fontFamily: "inherit", fontSize: isMobileDevice ? 17 : 26, fontWeight: 800, padding: 0 }} />
       </div>
+      <button onClick={() => setShowVis(v => !v)} style={{ all: "unset", cursor: "pointer", fontSize: 13, fontWeight: 700, color: showVis ? text : muted, borderBottom: `2px solid ${showVis ? accent : "transparent"}`, padding: "4px 0", whiteSpace: "nowrap" }}>{visLabel(visibility, lang)}</button>
       {!isMobileDevice && <span style={{ padding: "7px 14px", borderRadius: 8, fontSize: 12.5, fontWeight: 700, color: muted, border: `1px solid ${line}`, whiteSpace: "nowrap" }}>{placed} colocados</span>}
       {!isMobileDevice && <button onClick={onClose} style={{ padding: "11px 18px", borderRadius: 12, background: "transparent", border: `1px solid ${line}`, color: text, cursor: "pointer", fontFamily: "inherit", fontWeight: 700, fontSize: 13 }}>{lang === "en" ? "Cancel" : "Cancelar"}</button>}
       <button onClick={handleSave} disabled={!title.trim() || saving} style={{ padding: "11px 18px", borderRadius: 12, background: accent, border: "none", color: "#fff", cursor: "pointer", fontFamily: "inherit", fontWeight: 700, fontSize: 13, opacity: !title.trim() ? 0.5 : 1, whiteSpace: "nowrap" }}>{saving ? (lang === "en" ? "Saving…" : "A guardar…") : (lang === "en" ? "Save" : "Guardar")}</button>
@@ -191,6 +201,11 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
     <div className="modal-bg" onClick={onClose} style={{ zIndex: 160 }}>
       <div className="modal fade-in" onClick={e => e.stopPropagation()} style={{ maxWidth: isMobileDevice ? "100%" : 1180, width: "100%", height: isMobileDevice ? "92vh" : "90vh", maxHeight: "none", padding: 0, display: "flex", flexDirection: "column", overflow: "hidden", background: darkMode ? `radial-gradient(circle at 85% 0%, ${accent}24, transparent 45%), #0e1014` : "#ffffff", border: `1px solid ${line}`, borderRadius: isMobileDevice ? undefined : 24, boxShadow: "0 30px 80px rgba(0,0,0,0.6)" }}>
         {header}
+        {showVis && (
+          <div style={{ padding: isMobileDevice ? "12px 16px" : "14px 28px", borderBottom: `1px solid ${line}`, flexShrink: 0 }}>
+            <VisibilityControl value={visibility} onChange={setVisibility} notify={notifyFeed} onNotify={setNotifyFeed} kind="tier" />
+          </div>
+        )}
         {isMobileDevice ? (
           <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column" }}>
             <div style={{ flex: "1 1 0", minHeight: 0, overflowY: "auto", padding: 12 }}>{rows}</div>
@@ -209,6 +224,7 @@ export function TierListEditor({ initialData, library, onSave, onClose, workerUr
     </div>,
     document.body
   )}
+  {confirmPublic && <PublishConfirm kind="tier" onCancel={() => setConfirmPublic(false)} onConfirm={() => { setConfirmPublic(false); doSave(); }} />}
   {pickerOpen && <ItemPicker title={lang === "en" ? "Add to the tier list" : "Adicionar à tier list"} inList={[...Object.values(tiers).flat()]} library={library} workerUrl={wUrl} tmdbKey={tmdbKey} onDone={addPicked} onClose={() => setPickerOpen(false)} zIndex={190} />}
   </>);
 }

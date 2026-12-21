@@ -15,6 +15,7 @@ import { appBgPaint } from './lib/bannerColors';
 import { useUiPref } from './lib/uiPrefs';
 import { usePersistedState } from './lib/usePersistedState';
 import { WallpaperLayer } from './components/WallpaperLayer';
+import { feedPatch } from './lib/listFeed';
 import { supabase, supa } from './config/supabase';
 import { SearchView } from './views/SearchView';
 import { ExploreView } from './views/ExploreView';
@@ -606,13 +607,25 @@ export default function TrackAll() {
     }
   };
 
-  const handleSaveTierlist = async (title, tiers) => {
+  // Abre uma lista/tier list de um amigo. As Listas vivem numa página própria (view "collection"), por isso
+  // guardamos de onde vieste para o «fechar» te devolver lá em vez de ir sempre para o perfil.
+  const collectionReturnRef = useRef(null);
+  const openFriendList = (row) => {
+    if (row.kind === "tier") { setViewingTierlist(row); return; }
+    collectionReturnRef.current = view;
+    setViewingCollection(row);
+    setView("collection");
+  };
+
+  const handleSaveTierlist = async (title, tiers, meta = {}) => {
     if (!user) return;
+    const fields = { title, tiers, visibility: meta.visibility || "private", notify_feed: meta.notify_feed !== false };
+    const body = { ...fields, ...feedPatch(editingTierlist?.id ? editingTierlist : null, fields) };
     if (editingTierlist?.id) {
-      await supa.updateTierlist(editingTierlist.id, title, tiers);
-      setUserTierlists(prev => prev.map(tl => tl.id === editingTierlist.id ? { ...tl, title, tiers } : tl));
+      await supa.updateTierlist(editingTierlist.id, body);
+      setUserTierlists(prev => prev.map(tl => tl.id === editingTierlist.id ? { ...tl, ...body } : tl));
     } else {
-      const newTl = await supa.createTierlist(user.id, title, tiers);
+      const newTl = await supa.createTierlist(user.id, body);
       if (newTl) setUserTierlists(prev => [newTl, ...prev]);
     }
     setShowTierlistEditor(false);
@@ -663,12 +676,13 @@ export default function TrackAll() {
 
   const handleSaveCollection = async (colData) => {
     if (!user) return;
+    const body = { ...colData, ...feedPatch(editingCollection || null, colData) };
     if (editingCollection) {
-      await supa.updateCollection(editingCollection.id, colData);
-      setUserCollections(prev => prev.map(c => c.id === editingCollection.id ? { ...c, ...colData } : c));
-      if (viewingCollection?.id === editingCollection.id) setViewingCollection(prev => ({ ...prev, ...colData }));
+      await supa.updateCollection(editingCollection.id, body);
+      setUserCollections(prev => prev.map(c => c.id === editingCollection.id ? { ...c, ...body } : c));
+      if (viewingCollection?.id === editingCollection.id) setViewingCollection(prev => ({ ...prev, ...body }));
     } else {
-      const created = await supa.createCollection(user.id, colData);
+      const created = await supa.createCollection(user.id, body);
       setUserCollections(prev => [created, ...prev]);
     }
     setShowCollectionEditor(false);
@@ -2228,7 +2242,7 @@ export default function TrackAll() {
           }}
         >
 
-        <HomeView onOpenFriendItem={setSelectedItem} onOpenFriend={(id, info) => { setOpenFriendRequest({ id, info }); setView("friends"); }} view={view} setView={setView} profile={profile} user={user} items={items} library={library} setLibrary={setLibrary} stats={stats} homeStatColors={homeStatColors} homeDashboard={homeDashboard} homeFilter={homeFilter} setHomeFilter={setHomeFilter} graveyardOpen={graveyardOpen} setGraveyardOpen={setGraveyardOpen} recos={recos} personalRecos={personalRecos} recoLoading={recoLoading} loadRecos={loadRecos} setFilterStatus={setFilterStatus} setSelectedItem={setSelectedItem} />
+        <HomeView onOpenFriendItem={setSelectedItem} onOpenFriendList={openFriendList} onOpenFriend={(id, info) => { setOpenFriendRequest({ id, info }); setView("friends"); }} view={view} setView={setView} profile={profile} user={user} items={items} library={library} setLibrary={setLibrary} stats={stats} homeStatColors={homeStatColors} homeDashboard={homeDashboard} homeFilter={homeFilter} setHomeFilter={setHomeFilter} graveyardOpen={graveyardOpen} setGraveyardOpen={setGraveyardOpen} recos={recos} personalRecos={personalRecos} recoLoading={recoLoading} loadRecos={loadRecos} setFilterStatus={setFilterStatus} setSelectedItem={setSelectedItem} />
         {seen.current.search && <SearchView canLoadMore={searchMoreByType} loadingMore={loadingMore} onLoadMore={loadMoreSearch} view={view} activeTab={activeTab} setActiveTab={setActiveTab} searchQuery={searchQuery} setSearchQuery={setSearchQuery} doSearch={doSearch} isSearching={isSearching} searchError={searchError} searchResultsByType={searchResultsByType} searchHistory={searchHistory} setSearchHistory={setSearchHistory} library={library} setSelectedItem={setSelectedItem} />}
         {seen.current.explore && <ExploreView view={view} library={library} setSelectedItem={setSelectedItem} addToLibrary={addToLibrary} workerUrl={workerUrl} onBack={() => goTab("home")} />}
         {seen.current.library && <LibraryView view={view} setView={setView} items={items} filteredLib={filteredLib} sortedLib={sortedLib} library={library} activeTab={activeTab} setActiveTab={setActiveTab} filterStatus={filterStatus} setFilterStatus={setFilterStatus} filterRating={filterRating} setFilterRating={setFilterRating} libSearch={libSearch} setLibSearch={setLibSearch} libSort={libSort} setLibSort={setLibSort} libViewMode={libViewMode} setLibViewModePersist={setLibViewModePersist} searchQuery={searchQuery} doSearch={doSearch} setSelectedItem={setSelectedItem} filterMinRating={filterMinRating} setFilterMinRating={setFilterMinRating} filterGenre={filterGenre} setFilterGenre={setFilterGenre} onChangeStatus={updateStatus} onAdd={(t) => { setQuickSearchType(t && t !== "all" ? t : null); setLogOpen(true); }} />}
@@ -2244,7 +2258,7 @@ export default function TrackAll() {
               </button>
             </div>
           ) : (
-            <Suspense fallback={null}><FriendsView user={user} library={library} onOpenItem={setSelectedItem} openFriendRequest={openFriendRequest} onOpenFriendHandled={() => setOpenFriendRequest(null)} /></Suspense>
+            <Suspense fallback={null}><FriendsView user={user} library={library} onOpenItem={setSelectedItem} onOpenList={openFriendList} openFriendRequest={openFriendRequest} onOpenFriendHandled={() => setOpenFriendRequest(null)} /></Suspense>
           )}
         </>}</div>
         <div style={{ display: view === "profile" ? "block" : "none" }}>{seen.current.profile && <>
@@ -2336,7 +2350,7 @@ export default function TrackAll() {
             <div style={{ background: "transparent", minHeight: "100vh" }}>
               <Suspense fallback={null}><CollectionViewer
                 col={viewingCollection}
-                onClose={() => { setViewingCollection(null); setView("profile"); }}
+                onClose={() => { const back = collectionReturnRef.current; collectionReturnRef.current = null; setViewingCollection(null); setView(back || "profile"); }}
                 onLike={handleCollectionLike}
                 liked={userCollectionLikes.includes(viewingCollection.id)}
                 currentUserId={user?.id}

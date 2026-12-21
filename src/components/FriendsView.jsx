@@ -24,7 +24,7 @@ const Icon = ({ name, size = 16 }) => {
 };
 
 // user, accent, darkMode, isMobileDevice, library vêm do App; o resto vem do tema.
-export function FriendsView({ user, library = {}, onOpenItem, openFriendRequest = null, onOpenFriendHandled }) {
+export function FriendsView({ user, library = {}, onOpenItem, onOpenList, openFriendRequest = null, onOpenFriendHandled }) {
   const { accent, darkMode, isMobileDevice, panelBg } = useTheme();
   const { lang } = useLang();
   const en = lang === "en";
@@ -176,7 +176,7 @@ export function FriendsView({ user, library = {}, onOpenItem, openFriendRequest 
     );
     return (
       <>
-        <FriendProfile info={selected.info} data={friendData} library={library} onBack={closeFriend} onRemove={removeFriend} onOpenItem={openItem} />
+        <FriendProfile info={selected.info} data={friendData} library={library} onBack={closeFriend} onRemove={removeFriend} onOpenItem={openItem} onOpenList={onOpenList} />
         {toastEl}
       </>
     );
@@ -239,7 +239,7 @@ export function FriendsView({ user, library = {}, onOpenItem, openFriendRequest 
 
       {tab === "feed" && (
         loading ? <div style={{ padding: `0 ${side}px` }}><Skeleton height={88} radius={16} light={!darkMode} style={{ marginBottom: 10 }} /><Skeleton height={88} radius={16} light={!darkMode} /></div>
-        : <FeedTab accepted={accepted} getFriendInfo={getFriendInfo} library={library} onOpenFriend={openFriend} onOpenItem={openItem} onGoSearch={() => setTab("search")} />
+        : <FeedTab accepted={accepted} getFriendInfo={getFriendInfo} library={library} onOpenFriend={openFriend} onOpenItem={openItem} onOpenList={onOpenList} onGoSearch={() => setTab("search")} />
       )}
 
       {tab === "friends" && (

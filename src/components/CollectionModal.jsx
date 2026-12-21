@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
 import { ItemPicker } from "./ItemPicker";
+import { VisibilityControl, PublishConfirm } from "./VisibilityControl";
 
 export function CollectionModal({ initialData, library, onSave, onClose, workerUrl }) {
   const { accent, darkMode, isMobileDevice } = useTheme();
@@ -11,7 +12,9 @@ export function CollectionModal({ initialData, library, onSave, onClose, workerU
 
   const [title, setTitle] = useState(initialData?.title || "");
   const [description, setDescription] = useState(initialData?.description || "");
-  const [visibility, setVisibility] = useState(initialData?.visibility || "public");
+  const [visibility, setVisibility] = useState(initialData?.visibility || "private");
+  const [notifyFeed, setNotifyFeed] = useState(initialData?.notify_feed !== false);
+  const [confirmPublic, setConfirmPublic] = useState(false);
   const [showNumbers, setShowNumbers] = useState(initialData?.show_numbers || false);
   const [colItems, setColItems] = useState(initialData?.items || []);
   const [saving, setSaving] = useState(false);
@@ -42,13 +45,18 @@ export function CollectionModal({ initialData, library, onSave, onClose, workerU
   const updateNote = (id, note) => setColItems(prev => prev.map(i => i.id === id ? { ...i, note } : i));
   const updateRating = (id, rating) => setColItems(prev => prev.map(i => i.id === id ? { ...i, rating: i.rating === rating ? 0 : rating } : i));
 
-  const handleSave = async () => {
-    if (!title.trim()) return;
+  const doSave = async () => {
     setSaving(true);
     try {
-      await onSave({ title: title.trim(), description: description.trim(), visibility, show_numbers: showNumbers, items: colItems });
+      await onSave({ title: title.trim(), description: description.trim(), visibility, notify_feed: notifyFeed, show_numbers: showNumbers, items: colItems });
       onClose();
     } catch (e) { setSaving(false); }
+  };
+  const handleSave = () => {
+    if (!title.trim()) return;
+    // Tornar pública pede confirmação (só quando passa a ser pública agora)
+    if (visibility === "public" && initialData?.visibility !== "public") { setConfirmPublic(true); return; }
+    doSave();
   };
 
   const itemTypeIcon = { media: "🎬", character: "👤", person: "🎭", comicchar: "💬", manual: "✨" };
@@ -74,17 +82,10 @@ export function CollectionModal({ initialData, library, onSave, onClose, workerU
             rows={2}
             style={{ width: "100%", padding: "10px 12px", borderRadius: 8, border: `1px solid ${darkMode ? "#30363d" : "#e2e8f0"}`, background: darkMode ? "#0d1117" : "#f8fafc", color: darkMode ? "#e6edf3" : "#0d1117", fontSize: 13, fontFamily: "inherit", resize: "none", marginBottom: 10, boxSizing: "border-box" }}
           />
-          <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
-            {["public", "friends", "private"].map(v => (
-              <button key={v} onClick={() => setVisibility(v)} style={{
-                all: "unset", cursor: "pointer", padding: "4px 0", fontSize: 13, fontWeight: 700,
-                color: visibility === v ? (darkMode ? "#e6edf3" : "#0f172a") : "#8b949e",
-                borderBottom: `2px solid ${visibility === v ? accent : "transparent"}`,
-              }}>
-                {v === "public" ? (lang === "en" ? "Public" : "Pública") : v === "friends" ? (lang === "en" ? "Friends" : "Amigos") : (lang === "en" ? "Private" : "Privada")}
-              </button>
-            ))}
-            <span style={{ flex: 1 }} />
+          <div style={{ display: "flex", gap: 18, alignItems: "flex-start", flexWrap: "wrap" }}>
+            <div style={{ flex: 1, minWidth: 220 }}>
+              <VisibilityControl value={visibility} onChange={setVisibility} notify={notifyFeed} onNotify={setNotifyFeed} kind="list" />
+            </div>
             <button onClick={() => setShowNumbers(v => !v)} style={{
               all: "unset", cursor: "pointer", padding: "4px 0", fontSize: 13, fontWeight: 700,
               color: showNumbers ? accent : "#8b949e",
@@ -156,6 +157,7 @@ export function CollectionModal({ initialData, library, onSave, onClose, workerU
     </div>,
     document.body
   )}
+  {confirmPublic && <PublishConfirm kind="list" onCancel={() => setConfirmPublic(false)} onConfirm={() => { setConfirmPublic(false); doSave(); }} />}
   {pickerOpen && <ItemPicker title={lang === "en" ? "Add to collection" : "Adicionar à coleção"} inList={colItems} library={library} workerUrl={wUrl} onDone={addItems} onClose={() => setPickerOpen(false)} zIndex={180} />}
   </>);
 }
