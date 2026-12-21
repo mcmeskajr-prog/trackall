@@ -45,7 +45,7 @@ export function TierListViewer({ tl, onClose, onLike, liked, currentUserId, onEd
               {liked ? "♥" : "♡"} {tl.likes_count || 0}
             </button>
             {currentUserId === tl.user_id && onEdit && (
-              <button onClick={() => { onClose(); onEdit(tl); }} style={{ display: "flex", alignItems: "center", gap: 6, background: "transparent", border: `1px solid ${darkMode ? "rgba(255,255,255,0.14)" : "#e2e8f0"}`, borderRadius: 12, padding: "8px 14px", color: muted, cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>{lang === "en" ? "✎ Edit" : "✎ Editar"}</button>
+              <button onClick={() => { onClose(); onEdit(tl); }} style={{ display: "flex", alignItems: "center", gap: 6, background: "transparent", border: `1px solid ${darkMode ? "rgba(255,255,255,0.14)" : "#e2e8f0"}`, borderRadius: 12, padding: "8px 14px", color: muted, cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: "inherit" }}>{lang === "en" ? "Edit" : "Editar"}</button>
             )}
           </div>
         </div>
