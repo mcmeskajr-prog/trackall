@@ -14,6 +14,17 @@ export function AuthScreen({ onAuth, accent, onBack, lang = "en", useT = (k) => 
   const accentRgb = `${parseInt(accent.slice(1,3),16)},${parseInt(accent.slice(3,5),16)},${parseInt(accent.slice(5,7),16)}`;
 
   const handleSubmit = async () => {
+    if (mode === "forgot") {
+      if (!email.trim()) { setError(lang === "en" ? "Type your email." : "Escreve o teu email."); return; }
+      setLoading(true); setError(""); setSuccess("");
+      try {
+        await supa.resetPassword(email.trim());
+        setSuccess(lang === "en" ? "If an account exists with this email, we sent a link to choose a new password. Check your spam folder too." : "Se existir uma conta com este email, enviámos uma ligação para escolheres uma nova palavra-passe. Verifica também o spam.");
+      } catch (e) {
+        setError(e.message || (lang === "en" ? "Unknown error." : "Erro desconhecido."));
+      } finally { setLoading(false); }
+      return;
+    }
     if (!email.trim() || !password.trim()) { setError("Preenche todos os campos."); return; }
     if (password.length < 6) { setError("A password deve ter pelo menos 6 caracteres."); return; }
     const uname = username.trim().toLowerCase();
@@ -79,10 +90,12 @@ export function AuthScreen({ onAuth, accent, onBack, lang = "en", useT = (k) => 
                 <label style={{ fontSize: 12, color: "#8b949e", fontWeight: 600, display: "block", marginBottom: 6 }}>{useT("email").toUpperCase()}</label>
                 <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder={useT("emailPlaceholder")} onKeyDown={e => e.key === "Enter" && handleSubmit()} style={{ width: "100%", padding: "11px 14px", fontSize: 14, borderRadius: 10, background: "#0d1117", border: "1px solid #30363d", color: "#e6edf3", fontFamily: "inherit", boxSizing: "border-box" }} />
               </div>
+              {mode !== "forgot" && (
               <div>
                 <label style={{ fontSize: 12, color: "#8b949e", fontWeight: 600, display: "block", marginBottom: 6 }}>{useT("password").toUpperCase()}</label>
                 <input type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder={useT("passwordPlaceholder")} onKeyDown={e => e.key === "Enter" && handleSubmit()} style={{ width: "100%", padding: "11px 14px", fontSize: 14, borderRadius: 10, background: "#0d1117", border: "1px solid #30363d", color: "#e6edf3", fontFamily: "inherit", boxSizing: "border-box" }} />
               </div>
+              )}
               {mode === "register" && (
                 <div>
                   <label style={{ fontSize: 12, color: "#8b949e", fontWeight: 600, display: "block", marginBottom: 6 }}>NOME DE UTILIZADOR</label>
@@ -98,11 +111,24 @@ export function AuthScreen({ onAuth, accent, onBack, lang = "en", useT = (k) => 
                 </div>
               )}
             </div>
+            {mode === "login" && (
+              <div style={{ textAlign: "right", marginBottom: 14, marginTop: -6 }}>
+                <button onClick={() => { setMode("forgot"); setError(""); setSuccess(""); }} style={{ all: "unset", cursor: "pointer", fontSize: 12.5, fontWeight: 600, color: "#8b949e" }}>{lang === "en" ? "Forgot your password?" : "Esqueci-me da palavra-passe"}</button>
+              </div>
+            )}
+            {mode === "forgot" && (
+              <p style={{ fontSize: 12.5, color: "#8b949e", lineHeight: 1.5, marginTop: -4, marginBottom: 14 }}>{lang === "en" ? "Type your email and we'll send you a link to choose a new password." : "Escreve o teu email e enviamos-te uma ligação para escolheres uma nova palavra-passe."}</p>
+            )}
             {error && <p style={{ color: "#ef4444", fontSize: 12, marginBottom: 12, padding: "8px 12px", background: "#ef444415", borderRadius: 8 }}>{error}</p>}
             {success && <p style={{ color: "#10b981", fontSize: 12, marginBottom: 12, padding: "8px 12px", background: "#10b98115", borderRadius: 8 }}>{success}</p>}
             <button onClick={handleSubmit} disabled={loading} style={{ width: "100%", padding: "13px", borderRadius: 10, border: "none", cursor: loading ? "not-allowed" : "pointer", background: `linear-gradient(135deg, ${accent}, ${accent}cc)`, color: "white", fontFamily: "inherit", fontSize: 15, fontWeight: 700, opacity: loading ? 0.7 : 1, transition: "all 0.2s", boxShadow: `0 4px 20px rgba(${accentRgb},0.3)` }}>
-              {loading ? useT("processing") : mode === "login" ? useT("signIn") : useT("createAccount")}
+              {loading ? useT("processing") : mode === "login" ? useT("signIn") : mode === "forgot" ? (lang === "en" ? "Send link" : "Enviar ligação") : useT("createAccount")}
             </button>
+            {mode === "forgot" && (
+              <div style={{ textAlign: "center", marginTop: 14 }}>
+                <button onClick={() => { setMode("login"); setError(""); setSuccess(""); }} style={{ all: "unset", cursor: "pointer", fontSize: 12.5, fontWeight: 600, color: "#8b949e" }}>{lang === "en" ? "← Back to sign in" : "← Voltar a entrar"}</button>
+              </div>
+            )}
           </div>
         )}
         <p style={{ textAlign: "center", color: "#30363d", fontSize: 11, marginTop: 20 }}>

@@ -7,7 +7,16 @@ const SUPABASE_KEY = 'sb_publishable_YhoOLoNbQda5iWgCUjLPvQ_HoO4uZ4B';
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ─── Auth State Persistence ──────────────────────────────────────────────────
+// Link de «esqueci-me da palavra-passe»: o Supabase volta à app com type=recovery no endereço.
+// Guardamos já (antes de ele limpar o endereço) para a app mostrar o ecrã de nova palavra-passe.
+let recoveryPending = false;
+try { recoveryPending = /[#&?]type=recovery/.test(window.location.hash + window.location.search); } catch {}
+
 supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    recoveryPending = true;
+    try { window.dispatchEvent(new CustomEvent('trackall-recovery')); } catch {}
+  }
   if (session) {
     localStorage.setItem('supabase.auth.token', JSON.stringify(session));
   } else {
@@ -53,6 +62,22 @@ const supa = {
       if (un) await supabase.from('profiles').update({ username: un }).eq('id', data.user.id).or('username.is.null,username.eq.');
     } catch { /* sem efeito: o trigger do Supabase já deve ter guardado */ }
     return data;
+  },
+
+  // Envia o email com a ligação para escolher uma nova palavra-passe. Não revela se o email existe.
+  async resetPassword(email) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+    if (error && /rate limit|too many|seconds/i.test(error.message)) throw new Error(error.message);
+    // qualquer outro erro é ignorado de propósito: a resposta é igual exista a conta ou não
+  },
+
+  isRecovery() { return recoveryPending; },
+  clearRecovery() { recoveryPending = false; },
+
+  // Só funciona com a sessão temporária que o link do email abre.
+  async updatePassword(password) {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw new Error(error.message);
   },
 
   async signOut() {
