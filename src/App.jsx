@@ -15,6 +15,7 @@ import { appBgPaint } from './lib/bannerColors';
 import { useUiPref } from './lib/uiPrefs';
 import { usePersistedState } from './lib/usePersistedState';
 import { WallpaperLayer } from './components/WallpaperLayer';
+import { ResetPasswordScreen } from "./components/ResetPasswordScreen";
 import { feedPatch } from './lib/listFeed';
 import { supabase, supa } from './config/supabase';
 import { SearchView } from './views/SearchView';
@@ -96,6 +97,13 @@ export default function TrackAll() {
   const [topAccent] = useUiPref("trackall_top_accent");        // profile | all | none
   const [textContrast, setTextContrast] = useState(100);
   const [textContrastMobile, setTextContrastMobile] = useState(100);
+  // Voltaste pelo link do email de «esqueci-me da palavra-passe»: mostra o ecrã de nova palavra-passe
+  const [recovery, setRecovery] = useState(() => supa.isRecovery());
+  useEffect(() => {
+    const on = () => setRecovery(true);
+    window.addEventListener("trackall-recovery", on);
+    return () => window.removeEventListener("trackall-recovery", on);
+  }, []);
   const [savedThemes, setSavedThemes] = useState(() => { try { return JSON.parse(localStorage.getItem("trackall_themes") || "[]"); } catch { return []; } });
   const [panelBg, setPanelBg] = useState(_bt.panelBg || "");
   const [panelOpacity, setPanelOpacity] = useState(_bt.panelOpacity ?? 100);
@@ -2029,6 +2037,8 @@ export default function TrackAll() {
   }, [items]);
 
   // Loading screen
+  if (recovery) return <ResetPasswordScreen accent={accent} lang={lang} />;
+
   if (authLoading) return <AppSkeleton accent={accent} />;
 
   // Servidor não respondeu: não mostra uma app vazia (parece que perdeste os dados)
