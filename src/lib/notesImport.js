@@ -15,6 +15,7 @@ const TYPE_WORDS = {
   lightnovels: ["light novel", "light novels", "lightnovel", "ln"], filmes: ["filme", "filmes", "movie", "movies", "film", "films"],
   series: ["serie", "série", "series", "séries", "tv", "show", "shows"], jogos: ["jogo", "jogos", "game", "games"],
   livros: ["livro", "livros", "book", "books"], comics: ["comic", "comics", "bd"],
+  visualnovels: ["visual novel", "visual novels", "visualnovel", "vn", "vns"],
 };
 const lookup = (table, word) => { const w = word.toLowerCase().trim(); return Object.keys(table).find(k => table[k].includes(w)) || null; };
 export const statusFromWord = (w) => lookup(STATUS_WORDS, w);

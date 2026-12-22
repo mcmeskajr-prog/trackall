@@ -5,7 +5,7 @@ import { findLibraryEntry, normalizeMediaId } from "../lib/mediaIds";
 import { smartSearch } from "../api/smartSearch";
 import { parseNotes, resolveNotes, toLibraryItem, rankOptions, AUTO_TYPES } from "../lib/notesImport";
 
-const TYPES = [["auto", "Auto"], ["anime", "Anime"], ["manga", "Manga"], ["series", "Séries"], ["filmes", "Filmes"], ["jogos", "Jogos"], ["livros", "Livros"]];
+const TYPES = [["auto", "Auto"], ["anime", "Anime"], ["manga", "Manga"], ["series", "Séries"], ["filmes", "Filmes"], ["jogos", "Jogos"], ["livros", "Livros"], ["comics", "Comics"], ["manhwa", "Manhwa"], ["lightnovels", "Light Novels"], ["visualnovels", "Visual Novels"]];
 const TYPE_LABEL = { anime: "Anime", manga: "Manga", manhwa: "Manhwa", lightnovels: "Light novel", filmes: "Filme", series: "Série", jogos: "Jogo", visualnovels: "Visual Novel", livros: "Livro", comics: "Comic" };
 const STATE_COLOR = { completo: "#34d399", assistindo: "#fb923c", planejado: "#60a5fa", dropado: "#f87171", pausado: "#fbbf24" };
 const STATE_PT = { completo: "Completo", assistindo: "Em curso", planejado: "Planeado", dropado: "Dropado", pausado: "Pausado" };
@@ -131,7 +131,7 @@ export function NotesImportModal({ onClose, onImport, library, tmdbKey, workerUr
                 <button key={id} onClick={() => setTypeChoice(id)} style={{ minHeight: 36, padding: "0 14px", borderRadius: 8, fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer", border: `1px solid ${typeChoice === id ? accent : border}`, background: typeChoice === id ? accent : "transparent", color: typeChoice === id ? "#fff" : muted }}>{label}</button>
               ))}
             </div>
-            <p style={{ fontSize: 12, color: muted, margin: "8px 0 0", lineHeight: 1.5 }}>{en ? "In Auto the app searches everywhere and picks the likeliest. Choosing a type is faster." : "Em Auto a app procura em todos e escolhe o mais provável. Escolher um tipo é mais rápido."}</p>
+            <p style={{ fontSize: 12, color: muted, margin: "8px 0 0", lineHeight: 1.5 }}>{en ? "In Auto the app searches Anime, Manga, Movies, Series, Games and Books and picks the likeliest. For Comics, Manhwa, Light Novels or Visual Novels, choose the type (or add it to the line, like \"Title (manhwa)\")." : "Em Auto a app procura em Anime, Manga, Filmes, Séries, Jogos e Livros e escolhe o mais provável. Para Comics, Manhwa, Light Novels ou Visual Novels, escolhe o tipo (ou escreve-o na linha, por exemplo «Título (manhwa)»)."}</p>
             <button onClick={start} disabled={!entries.length} className="btn-accent" style={{ marginTop: 20, width: "100%", height: 46, borderRadius: 12, fontSize: 14, opacity: entries.length ? 1 : 0.55 }}>
               {entries.length ? (en ? `Search ${entries.length} titles` : `Procurar ${entries.length} títulos`) : (en ? "Paste your titles above" : "Cola os teus títulos acima")}
             </button>
