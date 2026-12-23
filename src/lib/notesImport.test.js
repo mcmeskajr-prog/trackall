@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseNotes, parseRating, similarity, pickMatch, resolveNotes, toLibraryItem, norm , rankOptions } from "./notesImport";
+import { parseNotes, parseRating, similarity, pickMatch, resolveNotes, toLibraryItem, norm , rankOptions, typeFromWord } from "./notesImport";
 
 describe("parseRating", () => {
   it("formatos comuns", () => {
@@ -175,4 +175,20 @@ describe("rankOptions", () => {
   });
   it("devolve mais de 3 opções", () => { expect(rankOptions(e, cands).length).toBe(5); });
   it("respeita o limite", () => { expect(rankOptions(e, cands, { limit: 2 }).length).toBe(2); });
+});
+
+describe("tipos extra nas notas", () => {
+  it("reconhece visual novels, comics, manhwa e light novels", () => {
+    expect(typeFromWord("Visual Novels")).toBe("visualnovels");
+    expect(typeFromWord("vn")).toBe("visualnovels");
+    expect(typeFromWord("comics")).toBe("comics");
+    expect(typeFromWord("manhwa")).toBe("manhwa");
+    expect(typeFromWord("light novels")).toBe("lightnovels");
+  });
+  it("lê o tipo escrito entre parênteses e nos cabeçalhos", () => {
+    const e = parseNotes("Absolute Batman (comics)\nClannad (visual novel)\nVisual Novels:\nFate Stay Night");
+    expect(e[0].type).toBe("comics");
+    expect(e[1].type).toBe("visualnovels");
+    expect(e[2].type).toBe("visualnovels");
+  });
 });
