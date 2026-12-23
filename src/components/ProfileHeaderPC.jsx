@@ -14,7 +14,9 @@ export function ProfileHeaderPC({ profile, avatar, items, userEmail, hideEmail, 
   const { url: bannerUrl, style: bst } = splitBanner(profile.banner);
   const url = bst.hpc ? "" : bannerUrl; // «Mostrar banner» desligado no PC
   const filt = bannerFilter(bst);
-  const mask = "linear-gradient(180deg, #000 0%, #000 55%, rgba(0,0,0,0.55) 80%, transparent 100%)";
+  // Esbatimento em baixo: nos banners baixos fica como sempre; nos altos o início sobe (máx. 130 px de imagem inteira) e a descida é mais longa e suave
+  const S = "min(55%, 130px)", at = (k) => `calc(${S} + (100% - ${S}) * ${k})`;
+  const mask = `linear-gradient(180deg, #000 0%, #000 ${S}, rgba(0,0,0,0.85) ${at(0.25)}, rgba(0,0,0,0.55) ${at(0.5)}, rgba(0,0,0,0.22) ${at(0.75)}, transparent 100%)`;
 
   return (
     <div style={{ position: "relative", color: text }}>
