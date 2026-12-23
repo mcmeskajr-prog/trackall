@@ -1,12 +1,15 @@
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
+import { useState } from "react";
 import { CoverFan } from "./CoverFan";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { TIER_LEVELS } from "../config/constants";
 
 // Cartão da galeria: mosaico com os melhores itens + título, autor, itens e gostos
 export function TierListCard({ tl, onOpen, onLike, liked, currentUserId, onDelete }) {
   const { accent, darkMode: pageDark, panelDark, panelBg, isMobileDevice } = useTheme();
   const { lang } = useLang();
+  const [confirming, setConfirming] = useState(false);
   const darkMode = panelBg ? (panelDark ?? pageDark) : pageDark;
   const all = TIER_LEVELS.flatMap(t => (tl.tiers[t.id] || []).map(i => ({ ...i, _tier: t })));
   const counts = TIER_LEVELS.map(t => ({ t, n: (tl.tiers[t.id] || []).length })).filter(x => x.n > 0);
@@ -44,10 +47,17 @@ export function TierListCard({ tl, onOpen, onLike, liked, currentUserId, onDelet
             {liked ? "♥" : "♡"} {tl.likes_count || 0}
           </button>
           {currentUserId === tl.user_id && onDelete && (
-            <button onClick={e => { e.stopPropagation(); onDelete(tl.id); }} title={lang === "en" ? "Delete" : "Apagar"} aria-label={lang === "en" ? "Delete" : "Apagar"} style={{ background: "none", border: "none", color: "#6e7681", cursor: "pointer", fontSize: 13, padding: "2px 3px", lineHeight: 1 }}>🗑</button>
+            <button onClick={e => { e.stopPropagation(); setConfirming(true); }} title={lang === "en" ? "Delete" : "Apagar"} aria-label={lang === "en" ? "Delete" : "Apagar"} style={{ background: "none", border: "none", color: "#6e7681", cursor: "pointer", fontSize: 13, padding: "2px 3px", lineHeight: 1 }}>🗑</button>
           )}
         </div>
       </div>
+      {confirming && (
+        <ConfirmDialog
+          title={lang === "en" ? `Delete "${tl.title}"?` : `Apagar «${tl.title}»?`}
+          text={lang === "en" ? "This can't be undone. The tier list and everything in it are gone for good." : "Não se pode desfazer. A tier list e tudo o que tem dentro deixam de existir."}
+          confirmLabel={lang === "en" ? "Delete" : "Apagar"} cancelLabel={lang === "en" ? "Cancel" : "Cancelar"}
+          onCancel={() => setConfirming(false)} onConfirm={() => { setConfirming(false); onDelete(tl.id); }} />
+      )}
     </div>
   );
 }
