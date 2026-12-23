@@ -79,11 +79,12 @@ export function HomeFriendsFeed({ user, onOpenItem, onOpenFriend, onSeeAll }) {
           return (
             <div key={`${it.userId}|${it.id}`} style={{ width: cardW, flexShrink: 0 }}>
               {/* Mesmo cartão dos «Completados»: capa 2:3 + linha de categoria/ano por baixo */}
-              <div className="card" role="button" tabIndex={0} title={it.title} onClick={() => onOpenItem && onOpenItem(stripPersonal(it))}
-                onKeyDown={e => { if (e.key === "Enter") onOpenItem && onOpenItem(stripPersonal(it)); }} style={{ cursor: "pointer" }}>
+              <div className="card" role="button" tabIndex={0} title={it.title} onClick={() => onOpenItem && onOpenItem({ ...stripPersonal(it), fromFriendId: it.userId || null })}
+                onKeyDown={e => { if (e.key === "Enter") onOpenItem && onOpenItem({ ...stripPersonal(it), fromFriendId: it.userId || null }); }} style={{ cursor: "pointer" }}>
                 <div className="media-thumb" style={{ width: "100%", aspectRatio: "2/3", background: gradientFor(it.id) }}>
                   {src ? <CoverImg src={src} alt={it.title} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={e => { e.currentTarget.style.display = "none"; }} />
                     : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#fff" }}><TypeIcon id={it.type} /></div>}
+                  {it.hasReview && <span title={en ? "Has a review" : "Tem review"} aria-label={en ? "Has a review" : "Tem review"} style={{ position: "absolute", left: 6, bottom: 6, width: 22, height: 22, borderRadius: 7, background: "rgba(8,10,14,0.78)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 2, pointerEvents: "none" }}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>}
                   <div className="rating-hover no-tc">
                     <div style={{ textAlign: "center", padding: "0 8px", width: "100%" }}>
                       <p style={{ fontSize: 11, fontWeight: 700, color: "white", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginBottom: 6, opacity: 0.9 }}>{it.title}</p>

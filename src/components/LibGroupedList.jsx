@@ -55,7 +55,7 @@ export function LibGroupedList({ items, library, onOpen }) {
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <p style={{ fontSize: 13, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: darkMode ? "#e6edf3" : "#1a1a2e" }}>{item.title}{item.year && <span style={{ fontWeight: 500, color: "#8b949e", marginLeft: 8, fontSize: 11 }}>{item.year}</span>}</p>
-                      {libItem?.userNote?.trim() && <p style={{ fontSize: 12, color: darkMode ? "#9aa6b2" : "#64748b", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{libItem.userNote.trim().replace(/\s+/g, " ")}</p>}
+                      {(libItem?.userNote?.trim() || libItem?.review?.trim()) && <p style={{ fontSize: 12, color: darkMode ? "#9aa6b2" : "#64748b", marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{(libItem.userNote || libItem.review).trim().replace(/\s+/g, " ")}</p>}
                     </div>
                     {status && <span style={{ fontSize: 12, flexShrink: 0, color: status.color }}>{status.emoji}</span>}
                     {libItem?.userRating > 0 && <span style={{ fontSize: 12, color: "#f59e0b", fontWeight: 800, flexShrink: 0, minWidth: 34, textAlign: "right" }}>★ {libItem.userRating}</span>}

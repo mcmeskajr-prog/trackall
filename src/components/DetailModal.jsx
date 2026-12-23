@@ -14,8 +14,10 @@ import { TypeIcon } from "./TypeIcon";
 import { ActionIcon } from "./ActionIcon";
 import { CompletedPanel } from "./CompletedPanel";
 import { resolveIgdbId } from "../api/igdbResolve";
+import { reviewOf, MAX_REVIEW } from "../lib/reviews";
+import { FriendsOnItem } from "./FriendsOnItem";
 
-export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, onUpdateRating, onUpdateDate, onRewatch, onChangeCover, onUpdateLastChapter, onClose, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onUpdateDuration, onUpdateTags, onUpdateNote, tmdbKey, workerUrl, showNotif = () => {}, setView = () => {}, setLibSearch = () => {} }) {
+export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, onUpdateRating, onUpdateDate, onRewatch, onChangeCover, onUpdateLastChapter, onClose, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onUpdateDuration, onUpdateTags, onUpdateNote, user = null, tmdbKey, workerUrl, showNotif = () => {}, setView = () => {}, setLibSearch = () => {} }) {
   const { accent, darkMode, isMobileDevice } = useTheme();
   const { lang, useT } = useLang();
   const modalScrollRef = useRef(null);
@@ -30,6 +32,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
   const [detailExtra, setDetailExtra] = useState(null);
   const [chapterInput, setChapterInput] = useState("");
   const [noteInput, setNoteInput] = useState("");
+  const [noteShared, setNoteShared] = useState(false); // o texto da caixa é uma review visível aos amigos
   const [modalTab, setModalTab] = useState("info");
   // Bloqueia o scroll da página por trás enquanto o modal está aberto
   useEffect(() => {
@@ -136,7 +139,8 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
     fetchExtraData(ci);
     const lb = findLibraryEntry(library, ci?.id, ci?.type)?.item;
     setChapterInput(lb?.lastChapter || "");
-    setNoteInput(lb?.userNote || "");
+    setNoteInput(reviewOf(lb) || lb?.userNote || "");
+    setNoteShared(!!reviewOf(lb));
   }, [currentItem?.id]);
 
   const fetchExtraData = async (capturedItem) => {
@@ -680,6 +684,8 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                     </div>
                   )}
 
+                  <FriendsOnItem user={user} item={currentItem} fromFriendId={currentItem?.fromFriendId} accent={accent} darkMode={darkMode} lang={lang} />
+
                   {/* Recomendações */}
                   {recommendations.length > 0 && (
                     <div style={{ marginTop: 20 }}>
@@ -915,14 +921,36 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                 <>
                   {barExtras && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingBottom: 4 }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                        <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "#8b949e", textTransform: "uppercase" }}>{lang === "en" ? "Note / review" : "Nota / review"}</span>
+                        {noteShared && <span style={{ fontSize: 11.5, color: "#8b949e" }}>{noteInput.length}/{MAX_REVIEW}</span>}
+                      </div>
                       <textarea
                         value={noteInput}
-                        onChange={e => setNoteInput(e.target.value)}
-                        onBlur={() => { if (onUpdateNote) onUpdateNote(currentItem.id, noteInput.trim()); }}
-                        placeholder={lang === "en" ? "Your note..." : "A tua nota..."}
+                        onChange={e => setNoteInput(noteShared ? e.target.value.slice(0, MAX_REVIEW) : e.target.value)}
+                        onBlur={() => { if (onUpdateNote) onUpdateNote(currentItem.id, noteInput.trim(), noteShared); }}
+                        placeholder={lang === "en" ? "Write a note or a review…" : "Escreve uma nota ou uma review…"}
                         rows={2}
                         style={{ width: "100%", background: darkMode ? "rgba(255,255,255,0.05)" : "#f1f5f9", border: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "#e2e8f0"}`, borderRadius: 10, padding: "8px 10px", color: darkMode ? "#c9d1d9" : "#334155", fontSize: 13, fontFamily: "inherit", outline: "none", resize: "none", lineHeight: 1.5, boxSizing: "border-box" }}
                       />
+                      <button type="button" role="switch" aria-checked={noteShared}
+                        onClick={() => { const next = !noteShared; setNoteShared(next); if (onUpdateNote) onUpdateNote(currentItem.id, (next ? noteInput.slice(0, MAX_REVIEW) : noteInput).trim(), next); if (next) setNoteInput(v => v.slice(0, MAX_REVIEW)); }}
+                        style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", borderRadius: 12, background: "transparent", border: `1px solid ${noteShared ? accent : (darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0")}`, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: darkMode ? "#e6edf3" : "#0f172a" }}>
+                        <span style={{ display: "flex", color: noteShared ? accent : "#8b949e" }}>
+                          {noteShared
+                            ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.4c1.7.8 3 2.7 3 5.6"/></svg>
+                            : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>}
+                        </span>
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: "block", fontSize: 13, fontWeight: 700 }}>{lang === "en" ? "Share with friends" : "Partilhar com amigos"}</span>
+                          <span style={{ display: "block", fontSize: 11.5, color: "#8b949e", marginTop: 2 }}>{noteShared ? (lang === "en" ? "Friends see this text on your profile and in the feed." : "Os amigos veem este texto no teu perfil e no feed.") : (lang === "en" ? "Only you see it. Turn on to make it a review." : "Só tu vês. Liga para a tornares uma review.")}</span>
+                        </span>
+                        <span style={{ width: 38, height: 22, borderRadius: 7, background: noteShared ? accent : (darkMode ? "#2a323d" : "#cbd5e1"), position: "relative", flex: "none" }}>
+                          <span style={{ position: "absolute", top: 2, left: noteShared ? 18 : 2, width: 18, height: 18, borderRadius: 5, background: "#fff", transition: "left .15s" }} />
+                        </span>
+                      </button>
+                      </div>
                       {isChapterType && libItem.userStatus === "assistindo" && (
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <span style={{ fontSize: 12, color: "#8b949e", whiteSpace: "nowrap" }}>{lang === "en" ? "📖 Chapter:" : "📖 Capítulo:"}</span>
@@ -982,7 +1010,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                             )}
                             <button onClick={() => { setBarExtras((v) => !v); setBarMenu(null); }} style={row(barExtras, accent)}>
                               <span style={{ width: 18, display: "flex", justifyContent: "center" }}><ActionIcon name="note" size={17} /></span>
-                              {lang === "en" ? "Personal note" : "Nota pessoal"}{(noteInput || libItem.userNote) && <span style={{ width: 6, height: 6, borderRadius: 99, background: accent }} />}
+                              {lang === "en" ? "Personal note" : "Nota pessoal"}{(noteInput || libItem.userNote || libItem.review) && <span style={{ width: 6, height: 6, borderRadius: 99, background: accent }} />}
                             </button>
                             <button onClick={() => { setBarMenu(null); onRemove(currentItem.id); }} style={row(false, "#ef4444")}>
                               <span style={{ width: 18, display: "flex", justifyContent: "center", color: "#ef4444" }}><ActionIcon name="trash" size={17} /></span>
@@ -1004,7 +1032,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                               style={{ ...chip, width: 46, flex: "none", cursor: canAddFavorite || isFavorite ? "pointer" : "not-allowed", border: `1px solid ${isFavorite ? accent : idle}`, background: isFavorite ? `${accent}22` : "transparent", color: isFavorite ? accent : "#8b949e" }}>{favIcon}</button>
                           )}
                           <button onClick={() => toggle("more")} aria-expanded={barMenu === "more"} aria-label={lang === "en" ? "More" : "Mais"} style={{ ...chip, position: "relative", width: 46, flex: "none", border: `1px solid ${barMenu === "more" ? accent : idle}`, color: "#8b949e", fontSize: 18, letterSpacing: 1 }}>
-                            ⋯{(noteInput || libItem.userNote) && barMenu !== "more" && <span style={{ position: "absolute", top: 8, right: 9, width: 6, height: 6, borderRadius: 99, background: accent }} />}
+                            ⋯{(noteInput || libItem.userNote || libItem.review) && barMenu !== "more" && <span style={{ position: "absolute", top: 8, right: 9, width: 6, height: 6, borderRadius: 99, background: accent }} />}
                           </button>
                         </div>
                       </>);
@@ -1030,7 +1058,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                       )}
                       <button onClick={() => setBarExtras(v => !v)} title={lang === "en" ? "Note" : "Nota pessoal"} aria-label={lang === "en" ? "Note" : "Nota pessoal"}
                         style={{ position: "relative", width: 36, height: 36, borderRadius: 10, cursor: "pointer", fontSize: 14, border: `1px solid ${barExtras ? accent : (darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0")}`, background: barExtras ? `${accent}22` : "transparent", color: barExtras ? accent : "#8b949e" }}>
-                        <ActionIcon name="note" size={16} style={{ margin: "0 auto" }} />{(noteInput || libItem.userNote) && !barExtras && <span style={{ position: "absolute", top: 5, right: 5, width: 6, height: 6, borderRadius: 99, background: accent }} />}
+                        <ActionIcon name="note" size={16} style={{ margin: "0 auto" }} />{(noteInput || libItem.userNote || libItem.review) && !barExtras && <span style={{ position: "absolute", top: 5, right: 5, width: 6, height: 6, borderRadius: 99, background: accent }} />}
                       </button>
                       <button onClick={() => onRemove(currentItem.id)} title={lang === "en" ? "Remove" : "Remover"} aria-label={lang === "en" ? "Remove" : "Remover"}
                         style={{ width: 36, height: 36, borderRadius: 10, cursor: "pointer", fontSize: 14, border: `1px solid ${darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0"}`, background: "transparent", color: "#ef4444" }}><ActionIcon name="trash" size={16} style={{ margin: "0 auto" }} /></button>

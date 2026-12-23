@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { withoutPrivateNote } from '../lib/reviews';
 import { tr } from '../translations';
 
 // ─── Supabase Config ─────────────────────────────────────────────────────────
@@ -148,6 +149,8 @@ const supa = {
   },
 
   async upsertLibraryItem(userId, mediaId, mediaData) {
+    // A nota privada nunca vai dentro do item (os amigos leem os itens): vai para a linha "__notes__"
+    if (!String(mediaId).startsWith('__')) mediaData = withoutPrivateNote(mediaData);
     const row = { user_id: userId, media_id: mediaId, data: mediaData, updated_at: new Date().toISOString() };
     // 1.º tentativa: upsert por (user_id, media_id)
     const first = await supabase.from('library').upsert(row, { onConflict: 'user_id,media_id' });
@@ -237,7 +240,7 @@ const supa = {
     const { data, error } = await supabase.from('library').select('media_id, data').eq('user_id', friendId);
     if (error) { console.error('getFriendLibrary error:', error); throw new Error(error.message); }
     const lib = {};
-    (data || []).forEach(row => { if (row.media_id && !row.media_id.startsWith('__') && row.data) lib[row.media_id] = { ...row.data, id: row.media_id }; });
+    (data || []).forEach(row => { if (row.media_id && !row.media_id.startsWith('__') && row.data) lib[row.media_id] = { ...withoutPrivateNote(row.data), id: row.media_id }; });
     return lib;
   },
 
@@ -276,8 +279,9 @@ const supa = {
       cover: r.cover || null, thumbnailUrl: r.thumb || null,
       customCover: r.customCover && !String(r.customCover).startsWith('data:') ? r.customCover : null,
       userStatus: r.userStatus || '', userRating: num(r.userRating), addedAt: num(r.addedAt),
+      hasReview: !!(r.review && String(r.review).trim()),
     });
-    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userStatus:data->>userStatus, userRating:data->>userRating, addedAt:data->>addedAt";
+    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userStatus:data->>userStatus, userRating:data->>userRating, addedAt:data->>addedAt, review:data->>review";
     let { data, error } = await supabase.from('library').select(cols)
       .in('user_id', ids).neq('media_id', '__hall_of_fame__')
       .in('data->>userStatus', ['completo', 'assistindo'])
@@ -290,6 +294,19 @@ const supa = {
       data = (res.data || []).filter(r => r.userStatus === 'completo' || r.userStatus === 'assistindo');
     }
     return (data || []).map(clean).filter(i => i.addedAt && i.title).sort((a, b) => b.addedAt - a.addedAt).slice(0, limit);
+  },
+
+  // Amigos que têm este item: estado, nota e review partilhada (nunca a nota privada). Uma só consulta.
+  async getFriendsItemInfo(friendIds, mediaId) {
+    const ids = [...new Set(friendIds || [])];
+    if (!ids.length || !mediaId) return [];
+    const { data, error } = await supabase.from('library')
+      .select('user_id, userStatus:data->>userStatus, userRating:data->>userRating, review:data->>review, addedAt:data->>addedAt')
+      .eq('media_id', mediaId).in('user_id', ids);
+    if (error) { console.warn('getFriendsItemInfo:', error.message); return []; }
+    const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+    return (data || []).map(r => ({ userId: r.user_id, userStatus: r.userStatus || '', userRating: num(r.userRating), review: (r.review || '').trim(), addedAt: num(r.addedAt) }))
+      .sort((a, b) => (b.review ? 1 : 0) - (a.review ? 1 : 0) || b.addedAt - a.addedAt);
   },
 
   async getPopularTierlists() {
