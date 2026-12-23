@@ -8,7 +8,7 @@ import { gradientFor, hiRes } from "../lib/utils";
 import { MEDIA_TYPES, mediaLabel } from "../config/constants";
 import { TiltCard } from "./TiltCard";
 import { TypeIcon } from "./TypeIcon";
-import { splitBanner, bannerFilter, bannerFit } from "../lib/bannerColors";
+import { splitBanner, bannerFilter, bannerFit, bannerHeight } from "../lib/bannerColors";
 import higanLine from "../assets/higan-line.webp";
 
 // ─── Cartão de perfil (Fase 1 do redesign) ───
@@ -125,7 +125,7 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, use
       const outBtn = (c) => ({ flex: 1, height: 44, borderRadius: 14, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 700, background: c === accent ? `${accent}14` : "transparent", color: accent, border: `1.5px solid ${c}` });
       return (
         <div style={{ color: text }}>
-          <div style={{ position: "relative", height: 184 }}>
+          <div style={{ position: "relative", height: bannerHeight(bst, "mobile") }}>
             <ProfileMenu items={menuItems} accent={accent} darkMode={darkMode} lang={lang} style={{ right: 14, top: "calc(12px + env(safe-area-inset-top))" }} />
             {bUrl && <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}><img src={bUrl} alt="" decoding="async" crossOrigin="anonymous" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", ...bannerFit(bst, "mobile"), display: "block", pointerEvents: "none", filter: filt, WebkitMaskImage: mask, maskImage: mask }} /></div>}
           </div>

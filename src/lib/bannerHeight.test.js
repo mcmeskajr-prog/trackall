@@ -1,0 +1,32 @@
+import { describe, it, expect } from "vitest";
+import { splitBanner, joinBanner, bannerHeight, BANNER_H, DEFAULT_BANNER_STYLE } from "./bannerColors";
+
+describe("altura do banner", () => {
+  it("sem valor usa a altura de sempre", () => {
+    expect(bannerHeight({}, "pc")).toBe(156);
+    expect(bannerHeight({}, "mobile")).toBe(184);
+    expect(bannerHeight(undefined, "pc")).toBe(156);
+  });
+  it("limita ao intervalo permitido", () => {
+    expect(bannerHeight({ ph: 20 }, "pc")).toBe(BANNER_H.pc.min);
+    expect(bannerHeight({ ph: 999 }, "pc")).toBe(BANNER_H.pc.max);
+    expect(bannerHeight({ mh: 20 }, "mobile")).toBe(BANNER_H.mobile.min);
+    expect(bannerHeight({ mh: "abc" }, "mobile")).toBe(184);
+  });
+  it("guarda e lê a altura no próprio URL do banner", () => {
+    const url = "https://x/banner.jpg";
+    const joined = joinBanner(url, { ...DEFAULT_BANNER_STYLE, ph: 210, mh: 140 });
+    expect(joined).toContain("ph=210");
+    expect(joined).toContain("mh=140");
+    const back = splitBanner(joined).style;
+    expect(back.ph).toBe(210); expect(back.mh).toBe(140);
+    expect(bannerHeight(back, "pc")).toBe(210);
+  });
+  it("a altura de defeito não suja o URL e banners antigos continuam iguais", () => {
+    const url = "https://x/banner.jpg";
+    expect(joinBanner(url, { ...DEFAULT_BANNER_STYLE })).toBe(url);
+    expect(joinBanner(url, { ...DEFAULT_BANNER_STYLE, ph: 156, mh: 184 })).toBe(url);
+    const old = splitBanner(`${url}#mx=70&dk=55&br=100&fx=30&fy=40`).style;
+    expect(old.ph).toBeUndefined(); expect(bannerHeight(old, "pc")).toBe(156);
+  });
+});
