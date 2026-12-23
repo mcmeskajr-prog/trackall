@@ -11,6 +11,7 @@ export function BannerEditor({ url, style, onStyle, onFile, onRemove, uploading,
   const en = lang === "en";
   const fileRef = useRef();
   const [picker, setPicker] = useState(false);
+  const [fxOpen, setFxOpen] = useState(false);
   const palette = useBannerPalette(url);
   const line = darkMode ? "#30363d" : "#e2e8f0";
   const muted = darkMode ? "#8b949e" : "#64748b";
@@ -33,14 +34,19 @@ export function BannerEditor({ url, style, onStyle, onFile, onRemove, uploading,
       ) : (
         <>
           <BannerFraming url={url} style={style} onStyle={onStyle} lang={lang} hideMobile={hide} onHideMobile={onHide} />
+          <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, cursor: "pointer" }}>
+            <input type="checkbox" checked={style.a !== 0} onChange={(e) => set("a", e.target.checked ? 1 : 0)} style={{ width: 16, height: 16, accentColor: accent }} />
+            <span style={{ fontSize: 12.5, color: muted }}>{en ? "Use the banner colour as the app accent colour" : "Usar a cor do banner como cor de destaque da app"}</span>
+          </label>
           <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
             <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} style={btn}>{uploading ? (en ? "Uploading…" : "A enviar…") : (en ? "Change image" : "Trocar imagem")}</button>
             <button type="button" onClick={onRemove} style={{ ...btn, color: "#f87171", borderColor: "#ef444455" }}>{en ? "Remove" : "Remover"}</button>
           </div>
-          <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14, cursor: "pointer" }}>
-            <input type="checkbox" checked={style.a !== 0} onChange={(e) => set("a", e.target.checked ? 1 : 0)} style={{ width: 16, height: 16, accentColor: accent }} />
-            <span style={{ fontSize: 12.5, color: muted }}>{en ? "Use the banner colour as the app accent colour" : "Usar a cor do banner como cor de destaque da app"}</span>
-          </label>
+          <button type="button" onClick={() => setFxOpen((v) => !v)} aria-expanded={fxOpen} style={{ display: "flex", width: "100%", justifyContent: "space-between", alignItems: "center", gap: 10, marginTop: 18, paddingTop: 14, paddingBottom: 0, paddingLeft: 0, paddingRight: 0, border: "none", borderTop: `1px solid ${line}`, background: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+            <span style={{ fontSize: 13, fontWeight: 800, color: text }}>{en ? "Colours and effects" : "Cores e efeitos"}</span>
+            <span style={{ fontSize: 12, color: muted }}>{!isMobileDevice && (en ? "colours from the banner, tint, brightness " : "cores tiradas do banner, mistura, brilho ")}{fxOpen ? "⌃" : "›"}</span>
+          </button>
+          {fxOpen && (<div>
           <div style={{ marginTop: 16, fontSize: 12, color: muted }}>{en ? "Colours picked from the banner" : "Cores tiradas do banner"}</div>
           <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap", alignItems: "center" }}>
             {swatches.map((sw) => {
@@ -61,6 +67,7 @@ export function BannerEditor({ url, style, onStyle, onFile, onRemove, uploading,
           {slider("d", en ? "Darken towards the bottom" : "Escurecer ao descer", 0, 100, (v) => v === 0 ? (en ? "none" : "nada") : `${v}%`)}
           {slider("b", en ? "Brightness" : "Brilho", 60, 140, (v) => `${v}%`)}
           <button type="button" onClick={() => onStyle({ c: "", m: 70, d: 55, b: 100, a: 1, g: style.g, fx: 50, fy: 50, z: 100 })} style={{ ...btn, marginTop: 12, fontSize: 11.5, padding: "6px 12px", color: muted }}>{en ? "Reset style" : "Repor estilo"}</button>
+          </div>)}
         </>
       )}
     </div>
