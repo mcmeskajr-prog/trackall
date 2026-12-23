@@ -1,9 +1,12 @@
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
+import { useState } from "react";
 import { CoverFan } from "./CoverFan";
+import { ConfirmDialog } from "./ConfirmDialog";
 
 export function CollectionCard({ col, onOpen, onLike, liked, currentUserId, onDelete }) {
   const { lang } = useLang();
+  const [confirming, setConfirming] = useState(false);
   const { accent, darkMode, isMobileDevice } = useTheme();
   const items = col.items || [];
   // Só entram no leque os itens com capa; os outros ficam de fora em vez de deixarem buracos
@@ -49,7 +52,7 @@ export function CollectionCard({ col, onOpen, onLike, liked, currentUserId, onDe
             cursor: "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", gap: 4,
           }}>♥ {col.likes_count || 0}</button>
           {currentUserId === col.user_id && (
-            <button onClick={() => onDelete(col.id)} style={{
+            <button onClick={e => { e.stopPropagation(); setConfirming(true); }} title={lang === "en" ? "Delete" : "Apagar"} aria-label={lang === "en" ? "Delete" : "Apagar"} style={{
               background: "transparent", border: "1px solid #ef444433",
               color: "#ef4444", borderRadius: 8, padding: "4px 10px",
               fontSize: 11, cursor: "pointer", fontFamily: "inherit",
@@ -57,6 +60,13 @@ export function CollectionCard({ col, onOpen, onLike, liked, currentUserId, onDe
           )}
         </div>
       </div>
+      {confirming && (
+        <ConfirmDialog
+          title={lang === "en" ? `Delete "${col.title}"?` : `Apagar «${col.title}»?`}
+          text={lang === "en" ? "This can't be undone. The list and everything in it are gone for good." : "Não se pode desfazer. A lista e tudo o que tem dentro deixam de existir."}
+          confirmLabel={lang === "en" ? "Delete" : "Apagar"} cancelLabel={lang === "en" ? "Cancel" : "Cancelar"}
+          onCancel={() => setConfirming(false)} onConfirm={() => { setConfirming(false); onDelete(col.id); }} />
+      )}
     </div>
   );
 }
