@@ -10,7 +10,7 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // Altura do banner à escolha de cada pessoa (px): ph no PC, mh no telemóvel. Sem valor = a de sempre (156 no PC, 184 no telemóvel).
 export const BANNER_H = {
-  pc: { def: 156, min: 100, max: 280, marks: [["Baixo", "Low", 110], ["Médio", "Medium", 156], ["Alto", "High", 210], ["Máximo", "Max", 270]] },
+  pc: { def: 156, min: 100, max: 400, marks: [["Baixo", "Low", 110], ["Médio", "Medium", 156], ["Alto", "High", 210], ["Muito alto", "Very high", 300], ["Máximo", "Max", 390]] },
   mobile: { def: 184, min: 100, max: 260, marks: [["Baixo", "Low", 120], ["Médio", "Medium", 184], ["Alto", "High", 230]] },
 };
 export const bannerHeight = (style, device = "pc") => {
