@@ -24,6 +24,8 @@ import { HofGridMobile, FavStacksMobile } from "./ProfileFavsMobile";
 import { ProfileHeaderPC } from "./ProfileHeaderPC";
 import { FeaturedCardPC } from "./FeaturedCardPC";
 import { DiaryRecent } from "./DiaryRecent";
+import { ProfileTabReviews } from "./ProfileTabReviews";
+import { reviewsOf } from "../lib/reviews";
 import { MAX_FAVORITES_PER_TYPE } from "../config/limits";
 
 const isHex = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
@@ -160,10 +162,12 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
   favs.forEach(f => { (favByType[f.type] = favByType[f.type] || []).push(f); });
   const favTypes = MEDIA_TYPES.slice(1).filter(t => favByType[t.id]?.length);
 
+  const friendReviews = reviewsOf(libItems, false);
   const tabs = [
     { id: "perfil", label: en ? "Profile" : "Perfil" },
     { id: "completos", label: en ? "Completed" : "Completos" },
     { id: "diario", label: en ? "Diary" : "Diário" },
+    ...(friendReviews.length ? [{ id: "reviews", label: "Reviews" }] : []),
     ...(friendLists.collections.length ? [{ id: "listas", label: en ? "Lists" : "Listas" }] : []),
     ...(friendLists.tierlists.length ? [{ id: "tiers", label: "Tier Lists" }] : []),
   ];
@@ -472,6 +476,9 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
         )}
         {tab === "diario" && (
           <div style={isV2 ? { maxWidth: 1600, margin: "0 auto", padding: "0 32px", boxSizing: "border-box" } : undefined}><ProfileTabDiario items={libItems} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} /></div>
+        )}
+        {tab === "reviews" && (
+          <ProfileTabReviews items={libItems} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} name={name} />
         )}
       </div>
     </ThemeContext.Provider>

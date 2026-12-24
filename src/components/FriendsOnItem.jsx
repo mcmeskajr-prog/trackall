@@ -63,7 +63,7 @@ export function FriendsOnItem({ rows = [], mine = null, user, accent, darkMode, 
               <span style={{ fontSize: 12, color: muted }}>{myShared ? (en ? "Shared with friends" : "Partilhada com amigos") : (en ? "Private note · only you" : "Nota privada · só tu vês")}</span>
               {Number(mine?.userRating) > 0 && <span style={{ marginLeft: "auto", fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>★ {ratingText(Number(mine.userRating))}</span>}
             </div>
-            <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", borderLeft: `3px solid ${myShared ? accent : muted}`, fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{myText}</div>
+            <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{myText}</div>
           </div>
         </div>
       )}
@@ -76,7 +76,7 @@ export function FriendsOnItem({ rows = [], mine = null, user, accent, darkMode, 
               <span style={{ fontSize: 12, color: muted }}>{(() => { const o = STATUS_OPTIONS.find(x => x.id === r.userStatus); return o ? statusLabel(o, lang) : ""; })()}</span>
               <span style={{ marginLeft: "auto", fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>{r.userRating ? `★ ${ratingText(r.userRating)}` : "—"}</span>
             </div>
-            {r.review && <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", borderLeft: `3px solid ${accent}`, fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.review}</div>}
+            {r.review && <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.review}</div>}
           </div>
         </div>
       ))}

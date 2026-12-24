@@ -37,6 +37,8 @@ import { CoverImg } from "./CoverImg";
 import { HofGridMobile, FavStacksMobile } from "./ProfileFavsMobile";
 import { Sakura } from "./Sakura";
 import { lazyNamed } from "../lib/lazyNamed";
+import { ProfileTabReviews } from "./ProfileTabReviews";
+import { reviewsOf } from "../lib/reviews";
 
 // Modais carregados só quando se abrem (code splitting)
 const CropModal = lazyNamed(() => import("./CropModal"), "CropModal");
@@ -138,6 +140,7 @@ export function ProfileView(props) {
   const [cropType, setCropType] = useState(null); // "avatar" | "banner"
   const avatarRef = useRef();
   const items = useMemo(() => Object.values(library), [library]);
+  const hasReviews = useMemo(() => reviewsOf(items, true).length > 0, [items]);
   const handleAvatarFile = (e) => {
     const file = pickImage(e); if (!file) return;
     const url = URL.createObjectURL(file);
@@ -350,12 +353,13 @@ export function ProfileView(props) {
     tierlists: '<path d="M4 6h16M4 12h10M4 18h6"/>',
     listas: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
     diario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
+    reviews: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
     definicoes: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   };
   const stripGlyph = (t) => String(t).replace(/^[^\p{L}\p{N}]+/u, "");
   const renderTabLabel = (tab) => {
     const text = stripGlyph(tab === "perfil" ? useT("tabPerfil") : tab === "completos" ? useT("tabCompletos") : tab === "tierlists" ? useT("tabTierLists")
-      : tab === "listas" ? (lang === "en" ? "Lists" : "Listas") : tab === "definicoes" ? (lang === "en" ? "Settings" : "Definições") : (lang === "en" ? "Diary" : "Diário"));
+      : tab === "listas" ? (lang === "en" ? "Lists" : "Listas") : tab === "definicoes" ? (lang === "en" ? "Settings" : "Definições") : tab === "reviews" ? "Reviews" : (lang === "en" ? "Diary" : "Diário"));
     if (isMobileDevice) return text;
     return (
       <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
@@ -557,7 +561,7 @@ export function ProfileView(props) {
         ...(isMobileDevice ? { justifyContent: "space-between", position: "sticky", top: 0, zIndex: 30, transition: "background-color .25s ease",
           background: tabsStuck ? (darkMode ? `color-mix(in srgb, ${pageBg} 72%, transparent)` : "rgba(255,255,255,0.78)") : "transparent",
           backdropFilter: tabsStuck ? "blur(16px)" : "none", WebkitBackdropFilter: tabsStuck ? "blur(16px)" : "none" } : {}) }}>
-        {(isMobileDevice ? ["perfil","completos","diario","listas","tierlists"] : ["perfil","completos","tierlists","listas","diario","definicoes"]).map(tab => {
+        {(isMobileDevice ? ["perfil","completos","diario","listas","tierlists", ...(hasReviews ? ["reviews"] : [])] : ["perfil","completos","tierlists","listas","diario", ...(hasReviews ? ["reviews"] : []), "definicoes"]).map(tab => {
           const isMore = tab === "mais";
           const active = isMore ? (profileTab === "tierlists" || profileTab === "definicoes") : profileTab === tab;
           return (
@@ -849,6 +853,10 @@ export function ProfileView(props) {
       {/* Tab Completos */}
       {profileTab === "completos" && (
         <ProfileTabCompletos items={items} library={library} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={onOpen} />
+      )}
+
+      {profileTab === "reviews" && (
+        <ProfileTabReviews items={items} isOwn accent={accent} darkMode={panelDM} isMobileDevice={isMobileDevice} lang={lang} onOpen={onOpen} />
       )}
 
       {/* Tab Diário */}

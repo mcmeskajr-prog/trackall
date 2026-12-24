@@ -38,11 +38,13 @@ export function withoutPrivateNote(item) {
 }
 
 // Aplica o texto ao item: partilhado → `review`; privado → `userNote`. Nunca as duas.
+// `reviewAt` = quando a review foi escrita/alterada (para ordenar no perfil); só existe com review partilhada.
 export function applyNote(item, text, shared) {
   const t = String(text || "").trim().slice(0, shared ? MAX_REVIEW : 5000);
-  const { userNote, review, ...rest } = item || {};
+  const { userNote, review, reviewAt, ...rest } = item || {};
   if (!t) return rest;
-  return shared ? { ...rest, review: t } : { ...rest, userNote: t };
+  if (!shared) return { ...rest, userNote: t };
+  return { ...rest, review: t, reviewAt: review === t && reviewAt ? reviewAt : Date.now() };
 }
 
 export const reviewOf = (item) => (typeof item?.review === "string" ? item.review.trim() : "");
@@ -54,4 +56,18 @@ export function reviewSnippet(text, max = 140) {
   const cut = t.slice(0, max);
   const sp = cut.lastIndexOf(" ");
   return (sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[.,;:!?\s]+$/, "") + "…";
+}
+
+// Linhas do separador «Reviews» do perfil, da mais recente para a mais antiga.
+// includePrivate: no teu perfil entram também as notas privadas; no de um amigo só as reviews partilhadas.
+export function reviewsOf(items = [], includePrivate = false) {
+  const out = [];
+  for (const item of items) {
+    const rv = reviewOf(item);
+    const nt = includePrivate && typeof item?.userNote === "string" ? item.userNote.trim() : "";
+    const text = rv || nt;
+    if (!text) continue;
+    out.push({ item, text, shared: !!rv, at: item.reviewAt || item.completedAt || item.addedAt || 0 });
+  }
+  return out.sort((a, b) => b.at - a.at);
 }

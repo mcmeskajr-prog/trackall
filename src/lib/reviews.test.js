@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { notesMapOf, mergeNotes, legacyNoteIds, withoutPrivateNote, applyNote, reviewOf, reviewSnippet, MAX_REVIEW } from "./reviews";
+import { reviewsOf, notesMapOf, mergeNotes, legacyNoteIds, withoutPrivateNote, applyNote, reviewOf, reviewSnippet, MAX_REVIEW } from "./reviews";
 
 describe("reviews", () => {
   it("notesMapOf ignora vazios e linhas especiais", () => {
@@ -21,7 +21,7 @@ describe("reviews", () => {
     const it = { title: "A" }; expect(withoutPrivateNote(it)).toBe(it);
   });
   it("applyNote: partilhado vai para review, privado para userNote, nunca as duas", () => {
-    expect(applyNote({ t: 1, userNote: "a" }, " olá ", true)).toEqual({ t: 1, review: "olá" });
+    expect(applyNote({ t: 1, userNote: "a" }, " olá ", true)).toMatchObject({ t: 1, review: "olá" });
     expect(applyNote({ t: 1, review: "a" }, "olá", false)).toEqual({ t: 1, userNote: "olá" });
     expect(applyNote({ t: 1, review: "a", userNote: "b" }, "  ", true)).toEqual({ t: 1 });
   });
@@ -32,5 +32,19 @@ describe("reviews", () => {
     expect(reviewOf({ review: " ok " })).toBe("ok"); expect(reviewOf({})).toBe("");
     expect(reviewSnippet("curto")).toBe("curto");
     const s = reviewSnippet("palavra ".repeat(60), 40); expect(s.length).toBeLessThanOrEqual(41); expect(s.endsWith("…")).toBe(true);
+  });
+  it("reviewAt só muda quando o texto muda", () => {
+    const a = applyNote({}, "olá", true);
+    expect(typeof a.reviewAt).toBe("number");
+    expect(applyNote({ review: "olá", reviewAt: 5 }, "olá", true).reviewAt).toBe(5);
+    expect(applyNote({ review: "olá", reviewAt: 5 }, "outra", true).reviewAt).not.toBe(5);
+    expect("reviewAt" in applyNote({ review: "olá", reviewAt: 5 }, "olá", false)).toBe(false);
+  });
+  it("reviewsOf: amigos só vêem partilhadas; no teu perfil entram as notas; ordem por data", () => {
+    const items = [{ id: "a", review: "r", reviewAt: 10 }, { id: "b", userNote: "n", addedAt: 20 }, { id: "c" }];
+    expect(reviewsOf(items, false).map(r => r.item.id)).toEqual(["a"]);
+    const own = reviewsOf(items, true);
+    expect(own.map(r => r.item.id)).toEqual(["b", "a"]);
+    expect(own.find(r => r.item.id === "b").shared).toBe(false);
   });
 });
