@@ -951,7 +951,10 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                       />
                       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                         <button type="button" aria-pressed={noteShared} onClick={() => { const next = !noteShared; setNoteShared(next); if (next) setNoteInput(v => v.slice(0, MAX_REVIEW)); }}
-                          style={{ padding: "7px 12px", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", border: `1px solid ${noteShared ? (darkMode ? "#e6edf3" : "#0f172a") : (darkMode ? "rgba(255,255,255,0.14)" : "#cbd5e1")}`, background: noteShared ? (darkMode ? "#e6edf3" : "#0f172a") : "transparent", color: noteShared ? (darkMode ? "#0f172a" : "#fff") : (darkMode ? "#aab4c0" : "#475569") }}>
+                          style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "7px 12px", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", border: `1px solid ${noteShared ? accent : (darkMode ? "rgba(255,255,255,0.14)" : "#cbd5e1")}`, background: noteShared ? `${accent}26` : "transparent", color: noteShared ? accent : (darkMode ? "#aab4c0" : "#475569"), transition: "background .15s, border-color .15s, color .15s" }}>
+                          <span aria-hidden style={{ width: 14, height: 14, borderRadius: 3, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", border: `1.5px solid ${noteShared ? accent : (darkMode ? "rgba(255,255,255,0.3)" : "#94a3b8")}`, background: noteShared ? accent : "transparent" }}>
+                            {noteShared && <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 5.2l2 2L8 3" /></svg>}
+                          </span>
                           {lang === "en" ? "Share with friends" : "Partilhar com amigos"}
                         </button>
                         <span style={{ fontSize: 11.5, color: "#8b949e", flex: 1, minWidth: 120 }}>{noteShared ? (lang === "en" ? "Friends see this on your profile and in the feed." : "Os amigos veem isto no teu perfil e no feed.") : (lang === "en" ? "Only you see it." : "Só tu vês.")}</span>
