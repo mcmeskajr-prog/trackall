@@ -24,5 +24,5 @@ create policy "library_notes_so_dono"
 --    Depois de abrires a app em cada conta, isto deve dar 0.
 select user_id, count(*) as notas_por_migrar
 from public.library
-where media_id not like '\_\_%' and (data ? 'userNote') and coalesce(data->>'userNote','') <> ''
+where media_id not like '\_\_%' and (data::jsonb ? 'userNote') and coalesce(data::jsonb->>'userNote','') <> ''
 group by user_id;
