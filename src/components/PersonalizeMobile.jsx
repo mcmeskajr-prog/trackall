@@ -15,6 +15,7 @@ import { BannerFraming } from "./BannerFraming";
 import { splitBanner, joinBanner, useBannerPalette, bannerAccentHex, rgbToHsl, hslToHex } from "../lib/bannerColors";
 import { useUiPref } from "../lib/uiPrefs";
 import { hexRgb, hexLum, overlayAlpha, onAccent as onAccentColor } from "../lib/contrast";
+import { RATING_STYLE_KEY } from "./AppearanceSettings";
 
 // ─── Personalizar: três linhas (Banner, Foto, Cor) e "Mais opções" fechado ───
 // O fundo acompanha sempre a cor escolhida (ou o banner). Wallpaper, transparência e sincronização ficam em Mais opções. Tudo é rascunho (vês ao vivo em cima) até carregares em Guardar.
@@ -24,6 +25,7 @@ export function PersonalizeMobile({
   profile, currentUserId, onUpdateProfile, lang, savedThemes,
   accent, bgColor, bgColorMobile, bgSeparateDevices, bgImage, bgImageMobile, panelBg, panelOpacity, bgOverlay, bgBlur,
   onAccentChange, onBgChange, onBgColorMobile, onBgImage, onBgImageMobile, onPanelBg, onPanelOpacity, onBgSeparateDevices, onBgOverlay, onBgBlur, legiblePanels = false, onLegiblePanels,
+  textContrast = 100, textContrastMobile = 100, onTextContrast, onTextContrastMobile,
 }) {
   const { darkMode } = useTheme();
   const theme = useTheme();
@@ -46,6 +48,10 @@ export function PersonalizeMobile({
   const [crop, setCrop] = useState(null);   // { src, type }
   const [busy, setBusy] = useState(null);   // "banner" | "avatar"
   const [topAcc, setTopAcc] = useUiPref("trackall_top_accent"); // brilho da cor de destaque no topo das páginas
+  const [ratingStyle, setRatingStyleState] = useState(() => { try { return localStorage.getItem(RATING_STYLE_KEY) || "stars"; } catch { return "stars"; } });
+  const setRatingStyle = (v) => { setRatingStyleState(v); try { localStorage.setItem(RATING_STYLE_KEY, v); window.dispatchEvent(new Event("trackall-rating-style")); } catch {} };
+  const tcVal = (bgSeparateDevices ? textContrastMobile : textContrast) || 100;
+  const setTc = (v) => { if (bgSeparateDevices ? onTextContrastMobile : onTextContrast) (bgSeparateDevices ? onTextContrastMobile : onTextContrast)(v); };
   const [err, setErr] = useState("");
   const [undo, setUndo] = useState(null);
   const fileRef = useRef(), avatarRef = useRef(), bgFileRef = useRef();
@@ -318,6 +324,39 @@ export function PersonalizeMobile({
                   <div style={{ fontSize: 11.5, color: muted, marginTop: 6 }}>{en ? "Accent, name, photo and banner are always shared." : "Cor de destaque, nome, foto e banner são sempre partilhados."}</div>
                 </div>
               )}
+              {/* Cor dos painéis */}
+              <div style={{ marginTop: 18 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>{en ? "Panel colour" : "Cor dos painéis"}</div>
+                {d.bgMode === "accent" ? (
+                  <div style={{ fontSize: 11.5, color: muted }}>{en ? "Follows the accent colour while the background is set to it." : "Acompanha a cor de destaque enquanto o fundo a seguir."}</div>
+                ) : (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                    <button type="button" onClick={() => set({ panel: "", opacity: 100 })} aria-label="Auto" style={{ width: 34, height: 34, borderRadius: 8, background: "transparent", border: `2px solid ${!d.panel ? A : line}`, color: muted, fontSize: 10, fontFamily: "inherit", cursor: "pointer" }}>Auto</button>
+                    {["#161b22", "#1e293b", "#0f172a", "#1c1c1e", "#0d1117", "#ffffff", "#f1f5f9", "#f6f8fa"].map((c) => (
+                      <button key={c} type="button" onClick={() => set({ panel: c })} aria-label={c} style={{ width: 34, height: 34, borderRadius: 8, background: c, border: `2px solid ${d.panel === c ? A : line}`, cursor: "pointer" }} />
+                    ))}
+                  </div>
+                )}
+              </div>
+              {/* Contraste do texto (aplica logo) */}
+              {(bgSeparateDevices ? onTextContrastMobile : onTextContrast) && (
+                <div style={{ marginTop: 18 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 800, marginBottom: 6 }}>
+                    <span>{en ? "Text contrast" : "Contraste do texto"}</span><span style={{ color: muted }}>{tcVal}%</span>
+                  </div>
+                  <input type="range" min={40} max={160} step={5} value={tcVal} onChange={(e) => setTc(parseInt(e.target.value, 10))} aria-label={en ? "Text contrast" : "Contraste do texto"} style={{ width: "100%", accentColor: A }} />
+                  <button type="button" onClick={() => setTc(100)} style={{ ...linkBtn, padding: "2px 0", color: muted, fontSize: 12 }}>{en ? "Reset" : "Repor"}</button>
+                </div>
+              )}
+              {/* Avaliação (aplica logo) */}
+              <div style={{ marginTop: 18 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>{en ? "Rating control" : "Avaliação"}</div>
+                <div style={{ display: "flex", gap: 6, padding: 4, borderRadius: 14, background: darkMode ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)" }}>
+                  {[["stars", en ? "Stars" : "Estrelas"], ["bar", en ? "Bar" : "Barra"]].map(([v, l]) => (
+                    <button key={v} type="button" onClick={() => setRatingStyle(v)} style={{ flex: 1, height: 38, borderRadius: 10, border: "none", fontFamily: "inherit", fontSize: 12.5, fontWeight: 800, cursor: "pointer", background: ratingStyle === v ? (darkMode ? "rgba(255,255,255,0.14)" : "#fff") : "transparent", color: ratingStyle === v ? text : muted }}>{l}</button>
+                  ))}
+                </div>
+              </div>
               {/* Temas */}
               <button type="button" onClick={() => setSheet("themes")} style={{ width: "100%", marginTop: 18, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", borderRadius: 14, border: `1px solid ${line}`, background: "transparent", color: text, fontFamily: "inherit", cursor: "pointer" }}>
                 <span style={{ fontSize: 14, fontWeight: 800 }}>{en ? "My themes" : "Os meus temas"}</span>

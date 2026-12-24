@@ -22,13 +22,13 @@ export function ProfileTabCompletos({ items, library, accent, darkMode, isMobile
   return (
     <div style={{ padding: collapsible ? 0 : (isMobileDevice ? "16px 12px" : "24px 32px") }}>
       {collapsible && <div style={{ fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 800, color: muted, marginBottom: 10 }}>{en ? "Completed" : "Completos"} · {completados.length}</div>}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: open ? 14 : 0 }}>
+      <div style={collapsible ? { display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${isMobileDevice ? 150 : 170}px, 1fr))`, gap: 8, marginBottom: open ? 16 : 0 } : { display: "flex", flexWrap: "wrap", gap: 6, marginBottom: open ? 14 : 0 }}>
         {types.map(t => {
           const on = typeFilter === t.id;
           return (
-            <button key={t.id} onClick={() => setTypeFilter(collapsible && on ? null : t.id)} style={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 11px", borderRadius: 8, border: `1px solid ${on ? accent : bd}`, background: on ? `${accent}22` : "transparent", color: on ? accent : muted, cursor: "pointer", fontFamily: "inherit", fontSize: 12.5, fontWeight: 700 }}>
+            <button key={t.id} onClick={() => setTypeFilter(collapsible && on ? null : t.id)} style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 8, padding: collapsible ? "0 12px" : "6px 11px", minHeight: collapsible ? 42 : undefined, borderRadius: 8, border: `1px solid ${on ? accent : bd}`, background: on ? `${accent}22` : "transparent", color: on ? accent : muted, cursor: "pointer", fontFamily: "inherit", fontSize: 12.5, fontWeight: 700 }}>
               {t.id !== "all" && <TypeIcon id={t.id} />}{t.id === "all" ? t.label : mediaLabel(t, lang)}
-              {collapsible && <span style={{ opacity: 0.7, fontWeight: 600 }}>{countOf(t.id)}</span>}
+              {collapsible && <span style={{ marginLeft: "auto", opacity: 0.65, fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>{countOf(t.id)}</span>}
             </button>
           );
         })}

@@ -372,6 +372,7 @@ export function ProfileView(props) {
   const personalizeProps = {
     profile, currentUserId, onUpdateProfile, lang, savedThemes: onSavedThemes,
     accent, bgColor, bgColorMobile, bgSeparateDevices, bgImage, bgImageMobile, panelBg, panelOpacity, bgOverlay, bgBlur, legiblePanels,
+    textContrast: props.textContrast, textContrastMobile: props.textContrastMobile, onTextContrast: props.onTextContrast, onTextContrastMobile: props.onTextContrastMobile,
     onLegiblePanels, onAccentChange, onBgChange, onBgColorMobile, onBgImage, onBgImageMobile, onPanelBg, onPanelOpacity, onBgOverlay, onBgBlur, onBgSeparateDevices,
   };
   const pageBg = (bgSeparateDevices ? bgColorMobile : bgColor) || bgColor || "#0d1117";
