@@ -956,7 +956,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                         </button>
                         <span style={{ fontSize: 11.5, color: "#8b949e", flex: 1, minWidth: 120 }}>{noteShared ? (lang === "en" ? "Friends see this on your profile and in the feed." : "Os amigos veem isto no teu perfil e no feed.") : (lang === "en" ? "Only you see it." : "Só tu vês.")}</span>
                         <button type="button" onClick={saveNote} disabled={!noteDirty}
-                          style={{ padding: "7px 18px", borderRadius: 8, border: "none", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: noteDirty ? "pointer" : "default", background: noteDirty ? accent : (darkMode ? "rgba(255,255,255,0.07)" : "#e2e8f0"), color: noteDirty ? "#fff" : "#8b949e", transition: "background .15s, color .15s" }}>
+                          style={{ padding: "7px 14px", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: noteDirty ? "pointer" : "default", border: `1px solid ${noteDirty ? accent : "transparent"}`, background: noteDirty ? accent : "transparent", color: noteDirty ? "#fff" : "#8b949e", transition: "background .15s, color .15s" }}>
                           {noteDirty ? (lang === "en" ? "Save" : "Guardar") : (lang === "en" ? "Saved" : "Guardado")}
                         </button>
                       </div>
