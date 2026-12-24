@@ -555,7 +555,7 @@ export function ProfileView(props) {
       {flatProfile && profileTab === "perfil" && <ProfileCard {...cardProps} />}
       <div ref={tabsSentinel} aria-hidden="true" style={{ height: 1, marginBottom: -1 }} />
       {/* ── Profile Tabs ── */}
-      <div style={{ display: "flex", gap: isMobileDevice ? 18 : 28, padding: isMobileDevice ? (tabsStuck ? "calc(8px + env(safe-area-inset-top)) 16px 0" : "8px 16px 0") : "16px 32px 0", margin: isMobileDevice ? "0 0 4px" : "0 0 8px", borderBottom: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.1)"}`, overflowX: "auto", scrollbarWidth: "none",
+      <div style={{ display: "flex", gap: isMobileDevice ? 4 : 28, padding: isMobileDevice ? (tabsStuck ? "calc(8px + env(safe-area-inset-top)) 12px 0" : "8px 12px 0") : "16px 32px 0", margin: isMobileDevice ? "0 0 4px" : "0 0 8px", borderBottom: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.1)"}`, overflowX: isMobileDevice ? "hidden" : "auto", scrollbarWidth: "none",
         ...(tabsGlass ? { background: tabsGlass.bg, backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderRadius: 16, padding: "12px 24px 0", margin: "0 0 14px", borderBottom: "none" } : {}),
         ...(v2 ? { maxWidth: 1600, marginLeft: "auto", marginRight: "auto", boxSizing: "border-box" } : {}),
         ...(isMobileDevice ? { justifyContent: "space-between", position: "sticky", top: 0, zIndex: 30, transition: "background-color .25s ease",
@@ -574,7 +574,7 @@ export function ProfileView(props) {
             fontSize: isMobileDevice ? 13 : 14,
             fontWeight: active ? 700 : 500,
             marginBottom: -1, whiteSpace: "nowrap",
-            ...(isMobileDevice ? { flex: 1 } : {}),
+            ...(isMobileDevice ? { flex: "1 1 0", minWidth: 0, padding: "0 0 14px", fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" } : {}),
           }}>
             {isMore ? "⋯" : renderTabLabel(tab)}
           </button>

@@ -71,7 +71,7 @@ export function FriendsOnItem({ rows = [], mine = null, item = null, user, accen
                 {Number(mine?.userRating) > 0 && <span style={{ fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>★ {ratingText(Number(mine.userRating))}</span>}
               </span>
             </div>
-            <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{myText}</div>
+            <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.65, color: darkMode ? "#d5dbe3" : "#1e293b", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{myText}</div>
           </div>
         </div>
       )}
@@ -87,7 +87,7 @@ export function FriendsOnItem({ rows = [], mine = null, item = null, user, accen
                 <span style={{ fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>{r.userRating ? `★ ${ratingText(r.userRating)}` : "—"}</span>
               </span>
             </div>
-            {r.review && <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.review}</div>}
+            {r.review && <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.65, color: darkMode ? "#d5dbe3" : "#1e293b", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.review}</div>}
           </div>
         </div>
       ))}

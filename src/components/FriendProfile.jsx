@@ -411,7 +411,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
         {/* Separadores */}
         <div style={{ display: "flex", gap: 4, margin: `0 ${pad}px 20px`, borderBottom: `1px solid ${line}`, ...(isV2 ? { maxWidth: 1600, marginLeft: "auto", marginRight: "auto", padding: "16px 32px 0", boxSizing: "border-box" } : {}) }}>
           {tabs.map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: isMobileDevice ? "10px 14px" : "11px 20px", background: "none", border: "none", borderBottom: `2px solid ${tab === t.id ? accent : "transparent"}`, marginBottom: -1, color: tab === t.id ? accent : muted, fontFamily: "inherit", fontSize: 13, fontWeight: tab === t.id ? 800 : 600, cursor: "pointer" }}>{t.label}</button>
+            <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: isMobileDevice ? "10px 0" : "11px 20px", ...(isMobileDevice ? { flex: "1 1 0", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } : {}), background: "none", border: "none", borderBottom: `2px solid ${tab === t.id ? accent : "transparent"}`, marginBottom: -1, color: tab === t.id ? accent : muted, fontFamily: "inherit", fontSize: 13, fontWeight: tab === t.id ? 800 : 600, cursor: "pointer" }}>{t.label}</button>
           ))}
         </div>
 

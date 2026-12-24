@@ -43,35 +43,36 @@ export function ProfileTabReviews({ items, isOwn = false, accent, darkMode, isMo
       {list.map(({ item, text, shared, at }) => {
         const t = MEDIA_TYPES.find(x => x.id === item.type);
         const src = item.customCover || item.cover || item.thumbnailUrl;
-        const long = text.length > 220, isOpen = !!open[item.id];
+        const long = text.length > 240, isOpen = !!open[item.id];
         return (
-          <div key={item.id} style={{ display: "flex", gap: 16, padding: "18px 0", borderTop: `1px solid ${line}` }}>
+          <article key={item.id} style={{ display: "flex", gap: isMobileDevice ? 14 : 18, padding: isMobileDevice ? "16px 0" : "20px 0", borderTop: `1px solid ${line}` }}>
             <button onClick={() => onOpen && onOpen(item)} aria-label={item.title} style={{ padding: 0, border: "none", background: "none", cursor: "pointer", flexShrink: 0, alignSelf: "flex-start" }}>
               {src
-                ? <img src={src} alt="" loading="lazy" style={{ width: isMobileDevice ? 54 : 64, height: isMobileDevice ? 81 : 96, objectFit: "cover", borderRadius: 4, display: "block" }} />
-                : <div style={{ width: isMobileDevice ? 54 : 64, height: isMobileDevice ? 81 : 96, borderRadius: 4, background: gradientFor(item.id) }} />}
+                ? <img src={src} alt="" loading="lazy" style={{ width: isMobileDevice ? 56 : 72, height: isMobileDevice ? 84 : 108, objectFit: "cover", borderRadius: 3, display: "block", boxShadow: "0 0 0 1px rgba(255,255,255,0.08)" }} />
+                : <div style={{ width: isMobileDevice ? 56 : 72, height: isMobileDevice ? 84 : 108, borderRadius: 3, background: gradientFor(item.id) }} />}
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
-                <button onClick={() => onOpen && onOpen(item)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 16, fontWeight: 800, color: fg, textAlign: "left", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</button>
-                <span style={{ fontSize: 12, color: muted, whiteSpace: "nowrap" }}>{t ? mediaLabel(t, lang) : ""}{item.year ? ` · ${item.year}` : ""}</span>
-                {Number(item.userRating) > 0 && <span style={{ marginLeft: "auto", fontSize: 14, fontWeight: 800, color: "#f5c04a", whiteSpace: "nowrap" }}>★ {Number.isInteger(item.userRating) ? item.userRating : Number(item.userRating).toFixed(1)}</span>}
+              <div style={{ display: "flex", alignItems: "baseline", gap: 8, minWidth: 0 }}>
+                <button onClick={() => onOpen && onOpen(item)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: isMobileDevice ? 16 : 17, fontWeight: 800, color: fg, textAlign: "left", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</button>
+                {item.year ? <span style={{ fontSize: 13, color: muted, flexShrink: 0 }}>{item.year}</span> : null}
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 4, fontSize: 11.5, color: muted }}>
+              <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "2px 10px", marginTop: 4, fontSize: 12, color: muted }}>
+                {Number(item.userRating) > 0 && <span style={{ fontSize: 13, fontWeight: 800, color: "#f5c04a" }}>★ {Number.isInteger(Number(item.userRating)) ? item.userRating : Number(item.userRating).toFixed(1)}</span>}
+                <span>{t ? mediaLabel(t, lang) : ""}</span>
                 <span>{fmt(at)}</span>
-                {isOwn && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, color: shared ? accent : muted }}>
-                  {shared
-                    ? <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.4c1.7.8 3 2.7 3 5.6"/></svg>
-                    : <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>}
-                  {shared ? (en ? "Shared" : "Partilhada") : (en ? "Private" : "Privada")}
+                {isOwn && !shared && <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                  {en ? "Private" : "Privada"}
                 </span>}
-                {shared && <span style={{ marginLeft: "auto" }}><ReviewLikeButton count={likes.count(ownerId || meId, item.id)} liked={likes.liked(ownerId || meId, item.id)} onToggle={!isOwn && meId && ownerId && ownerId !== meId ? () => likes.toggle(ownerId, item.id) : null} accent={accent} darkMode={darkMode} lang={lang} /></span>}
               </div>
-              <div style={{ marginTop: 10, padding: "10px 14px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 13.5, lineHeight: 1.6, color: fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
-                ...(long && !isOpen ? { display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" } : {}) }}>{text}</div>
-              {long && <button onClick={() => setOpen(o => ({ ...o, [item.id]: !isOpen }))} style={{ background: "none", border: "none", padding: "6px 0 0", cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, color: accent }}>{isOpen ? (en ? "Show less" : "Ver menos") : (en ? "Read more" : "Ler mais")}</button>}
+              <p style={{ margin: "10px 0 0", fontSize: 14.5, lineHeight: 1.65, color: darkMode ? "#d5dbe3" : "#1e293b", whiteSpace: "pre-wrap", overflowWrap: "anywhere",
+                ...(long && !isOpen ? { display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden" } : {}) }}>{text}</p>
+              <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 8, minHeight: 20 }}>
+                {shared && <ReviewLikeButton count={likes.count(ownerId || meId, item.id)} liked={likes.liked(ownerId || meId, item.id)} onToggle={!isOwn && meId && ownerId && ownerId !== meId ? () => likes.toggle(ownerId, item.id) : null} accent={accent} darkMode={darkMode} lang={lang} />}
+                {long && <button onClick={() => setOpen(o => ({ ...o, [item.id]: !isOpen }))} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, color: muted }}>{isOpen ? (en ? "Show less" : "Ver menos") : (en ? "Read more" : "Ler mais")}</button>}
+              </div>
             </div>
-          </div>
+          </article>
         );
       })}
     </div>

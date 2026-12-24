@@ -39,6 +39,14 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
   const [hof, setHof] = useState(false);
 
   useEffect(() => {
+    if (!isMobileDevice) return undefined;
+    const st = document.createElement("style");
+    st.textContent = ".bottom-nav{display:none !important}"; // o ecrã ocupa tudo: a barra não tapa a última linha
+    document.head.appendChild(st);
+    return () => st.remove();
+  }, [isMobileDevice]);
+
+  useEffect(() => {
     const h = (e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
@@ -68,8 +76,8 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
     : `${sinceTxt ? `Na biblioteca desde ${sinceTxt}. ` : ""}Guarda como ${nth}.ª vez no Diário.`;
 
   const row = { padding: "16px 18px", borderBottom: `1px solid ${line}` };
-  const chip = (on, label, onClick) => (
-    <button type="button" onClick={onClick} style={{ padding: "7px 12px", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", border: `1px solid ${on ? (darkMode ? "#e6edf3" : "#0f172a") : chipBorder}`, background: on ? (darkMode ? "#e6edf3" : "#0f172a") : "transparent", color: on ? (darkMode ? "#0d1117" : "#fff") : muted }}>{label}</button>
+  const chip = (on, label, onClick, compact = false) => (
+    <button type="button" onClick={onClick} style={{ padding: compact ? "9px 4px" : "7px 12px", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", border: `1px solid ${on ? (darkMode ? "#e6edf3" : "#0f172a") : chipBorder}`, background: on ? (darkMode ? "#e6edf3" : "#0f172a") : "transparent", color: on ? (darkMode ? "#0d1117" : "#fff") : muted }}>{label}</button>
   );
   const lab = (t) => <div style={{ fontSize: 13, fontWeight: 700, color: muted, marginBottom: 10 }}>{t}</div>;
 
@@ -117,14 +125,21 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
 
         {/* Data */}
         {status === "completo" && !(completedBefore && !again) && (
-          <div style={{ ...row, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: muted, width: 52 }}>{en ? "Date" : "Data"}</span>
-            {chip(when === "today", en ? "Today" : "Hoje", () => setWhen("today"))}
-            {chip(when === "yesterday", en ? "Yesterday" : "Ontem", () => setWhen("yesterday"))}
-            <input type="date" value={isoOf(customAt)} max={isoOf(Date.now())}
-              onChange={(e) => { const [y, m, d] = e.target.value.split("-").map(Number); if (y && m && d) { setCustomAt(new Date(y, m - 1, d, 12).getTime()); setWhen("custom"); } }}
-              style={{ padding: "6px 8px", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 700, colorScheme: darkMode ? "dark" : "light", background: "transparent", color: fg, border: `1px solid ${when === "custom" ? fg : chipBorder}` }} />
-            {!again && chip(when === "none", en ? "No date" : "Sem data", () => setWhen("none"))}
+          <div style={row}>
+            {lab(en ? "Date" : "Data")}
+            <div style={{ display: "grid", gridTemplateColumns: again ? "1fr 1fr 1.2fr" : "1fr 1fr 1.2fr 1fr", gap: 8 }}>
+              {chip(when === "today", en ? "Today" : "Hoje", () => setWhen("today"), true)}
+              {chip(when === "yesterday", en ? "Yesterday" : "Ontem", () => setWhen("yesterday"), true)}
+              <label style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "9px 4px", borderRadius: 6, fontSize: 13, fontWeight: 700, cursor: "pointer", border: `1px solid ${when === "custom" ? fg : chipBorder}`, color: when === "custom" ? fg : muted, whiteSpace: "nowrap" }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
+                {new Date(customAt).toLocaleDateString(en ? "en-GB" : "pt-PT", { day: "2-digit", month: "2-digit", year: "2-digit" })}
+                <input type="date" value={isoOf(customAt)} max={isoOf(Date.now())} aria-label={en ? "Pick a date" : "Escolher data"}
+                  onClick={(e) => { try { e.currentTarget.showPicker && e.currentTarget.showPicker(); } catch { /* noop */ } }}
+                  onChange={(e) => { const [y, m, d] = e.target.value.split("-").map(Number); if (y && m && d) { setCustomAt(new Date(y, m - 1, d, 12).getTime()); setWhen("custom"); } }}
+                  style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: 0, cursor: "pointer", colorScheme: darkMode ? "dark" : "light" }} />
+              </label>
+              {!again && chip(when === "none", en ? "No date" : "Sem data", () => setWhen("none"), true)}
+            </div>
           </div>
         )}
 
@@ -136,7 +151,7 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
 
         {/* Nota pessoal */}
         <div style={{ ...row, paddingTop: 14, paddingBottom: 14, flex: isMobileDevice ? "1 0 auto" : "0 0 auto", display: "flex", flexDirection: "column", borderBottom: row.borderBottom }}>
-          <textarea value={note} maxLength={shared ? 500 : undefined} onChange={(e) => setNote(e.target.value)} rows={isMobileDevice ? 5 : 4}
+          <textarea value={note} autoComplete="off" autoCorrect="on" spellCheck data-form-type="other" data-lpignore="true" maxLength={shared ? 500 : undefined} onChange={(e) => setNote(e.target.value)} rows={isMobileDevice ? 5 : 4}
             placeholder={shared ? (en ? "Your review (optional)…" : "A tua review (opcional)…") : (en ? "Personal note (optional)…" : "Nota pessoal (opcional)…")}
             style={{ width: "100%", boxSizing: "border-box", resize: "none", background: "transparent", border: "none", outline: "none", color: fg, fontFamily: "inherit", fontSize: 16, lineHeight: 1.5, padding: 0, flex: isMobileDevice ? 1 : "none", minHeight: isMobileDevice ? 110 : undefined }} />
         </div>
