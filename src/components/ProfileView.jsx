@@ -378,7 +378,7 @@ export function ProfileView(props) {
   const flatProfile = isMobileDevice && !editing && !!profile.banner && !profile.hideBannerMobile; // perfil sem moldura (banner a toda a largura)
   const cardProps = {
     profile, avatar: currentAvatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit: isMobileDevice ? openEditModal : startEditing,
-    onPersonalize: isMobileDevice ? () => setPersonalizing(true) : null, onSignOut,
+    onPersonalize: isMobileDevice ? () => setPersonalizing(true) : null, onSettings: isMobileDevice ? () => setProfileTab("definicoes") : null, onSignOut,
     onPickFeatured: onSetFeatured ? () => setShowFeaturedPicker(true) : null, onFilter: onOpenLibrary,
     onSaveNote: onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null,
   };
@@ -561,7 +561,7 @@ export function ProfileView(props) {
         ...(isMobileDevice ? { justifyContent: "space-between", position: "sticky", top: 0, zIndex: 30, transition: "background-color .25s ease",
           background: tabsStuck ? (darkMode ? `color-mix(in srgb, ${pageBg} 72%, transparent)` : "rgba(255,255,255,0.78)") : "transparent",
           backdropFilter: tabsStuck ? "blur(16px)" : "none", WebkitBackdropFilter: tabsStuck ? "blur(16px)" : "none" } : {}) }}>
-        {(isMobileDevice ? ["perfil","completos","diario","listas","tierlists", ...(hasReviews ? ["reviews"] : [])] : ["perfil","completos","tierlists","listas","diario", ...(hasReviews ? ["reviews"] : []), "definicoes"]).map(tab => {
+        {(isMobileDevice ? ["perfil","diario","listas","tierlists", ...(hasReviews ? ["reviews"] : [])] : ["perfil","tierlists","listas","diario", ...(hasReviews ? ["reviews"] : []), "definicoes"]).map(tab => {
           const isMore = tab === "mais";
           const active = isMore ? (profileTab === "tierlists" || profileTab === "definicoes") : profileTab === tab;
           return (
@@ -602,6 +602,7 @@ export function ProfileView(props) {
             onOpen={onOpen}
             onEdit={startEditing}
             onPersonalize={isMobileDevice ? () => setPersonalizing(true) : null}
+            onSettings={isMobileDevice ? () => setProfileTab("definicoes") : null}
             onSignOut={onSignOut}
             onPickFeatured={onSetFeatured ? () => setShowFeaturedPicker(true) : null}
             onSaveNote={onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null}
@@ -762,6 +763,12 @@ export function ProfileView(props) {
           </div>
         );
       })()}
+
+      {profileTab === "perfil" && !editing && items.some(i => i.userStatus === "completo") && (
+        <div style={{ maxWidth: v2 ? 1600 : undefined, margin: "0 auto", padding: isMobileDevice ? "8px 16px 28px" : "8px 32px 40px", boxSizing: "border-box" }}>
+          <ProfileTabCompletos collapsible items={items} library={library} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={onOpen} />
+        </div>
+      )}
 
       {/* Telemóvel: menu «⋯» (Tier Lists e Definições) */}
       {isMobileDevice && moreOpen && createPortal(

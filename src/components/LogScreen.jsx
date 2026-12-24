@@ -154,20 +154,20 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
           <textarea value={note} autoComplete="off" autoCorrect="on" spellCheck data-form-type="other" data-lpignore="true" maxLength={shared ? 500 : undefined} onChange={(e) => setNote(e.target.value)} rows={isMobileDevice ? 5 : 4}
             placeholder={shared ? (en ? "Your review (optional)…" : "A tua review (opcional)…") : (en ? "Personal note (optional)…" : "Nota pessoal (opcional)…")}
             style={{ width: "100%", boxSizing: "border-box", resize: "none", background: "transparent", border: "none", outline: "none", color: fg, fontFamily: "inherit", fontSize: 16, lineHeight: 1.5, padding: 0, flex: isMobileDevice ? 1 : "none", minHeight: isMobileDevice ? 110 : undefined }} />
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, paddingTop: 12, borderTop: `1px solid ${line}` }}>
+            {chip(shared, en ? "Share with friends" : "Partilhar com amigos", () => { const next = !shared; setShared(next); if (next) setNote((v) => v.slice(0, 500)); })}
+            <span style={{ fontSize: 12, color: muted, lineHeight: 1.35 }}>{shared ? `${note.length}/500 · ${en ? "public review" : "review pública"}` : (en ? "Private note · only you" : "Nota privada · só tu")}</span>
+          </div>
         </div>
 
-        {/* Destacar + partilhar a nota com os amigos */}
-        <div style={{ ...row, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          {showHighlight && <>
+        {/* Destacar */}
+        {showHighlight && (
+          <div style={{ ...row, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: muted, marginRight: 4 }}>{en ? "Highlight" : "Destacar"}</span>
             {!isFavorite && !isHallOfFame && chip(fav, `♥ ${en ? "Favorite" : "Favorito"}`, () => { setFav((v) => !v); setHof(false); })}
             {!isHallOfFame && canHallOfFame && chip(hof, "Hall of Fame", () => { setHof((v) => !v); setFav(false); })}
-          </>}
-          <span style={{ marginLeft: showHighlight ? "auto" : 0, display: "flex", alignItems: "center", gap: 8 }}>
-            {!showHighlight && <span style={{ fontSize: 13, fontWeight: 700, color: muted, marginRight: 4 }}>{en ? "Note" : "Nota"}</span>}
-            {chip(shared, en ? "Share with friends" : "Partilhar com amigos", () => { const next = !shared; setShared(next); if (next) setNote((v) => v.slice(0, 500)); })}
-          </span>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Já vi antes: só quando já está registado como completo · colado ao fundo */}
