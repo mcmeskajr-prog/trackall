@@ -1636,7 +1636,8 @@ export default function TrackAll() {
       }
     }
     const noteTxt = (ex.note || "").trim();
-    if (noteTxt !== (base.userNote || "").trim()) upd.userNote = noteTxt;
+    const prevShared = !!String(base.review || "").trim();
+    if (noteTxt !== (base.review || base.userNote || "").trim() || !!ex.shared !== prevShared) upd = applyNote(upd, noteTxt, !!ex.shared);
     next[canonicalId] = upd;
     saveLibrary(next);
     showNotif(`"${(pending.title || "Item").slice(0, 24)}" ✓${upd.userRating > 0 && ex.rating > 0 ? `  ★ ${ex.rating}` : ""}`, accent, {
