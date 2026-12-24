@@ -493,7 +493,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                 <div style={{ display: "flex", marginTop: 20, borderBottom: `1px solid ${darkMode ? "#21262d" : "#e2e8f0"}` }}>
                   {["info", ...(hasReviews ? ["reviews"] : []), ...(hasCast ? ["cast"] : []), ...(hasRelations ? ["relacoes"] : []), ...(hasMedia ? ["media"] : [])].map(tab => (
                     <button key={tab} onClick={() => setModalTab(tab)} style={{ padding: isMobileDevice ? "8px 12px" : "8px 16px", background: "none", border: "none", borderBottom: `2px solid ${modalTab === tab ? accent : "transparent"}`, color: modalTab === tab ? accent : "#8b949e", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", transition: "color 0.15s", marginBottom: -1, whiteSpace: "nowrap", flexShrink: 1, minWidth: 0 }}>
-                      {tab === "info" ? "Info" : tab === "reviews" ? `Reviews · ${reviewCount}` : tab === "cast" ? (isAniList ? (lang === "en" ? "Characters" : "Personagens") : "Cast") : tab === "relacoes" ? (lang === "en" ? "Relations" : "Relações") : "Media"}
+                      {tab === "info" ? "Info" : tab === "reviews" ? `Activity · ${reviewCount}` : tab === "cast" ? (isAniList ? (lang === "en" ? "Characters" : "Personagens") : "Cast") : tab === "relacoes" ? (lang === "en" ? "Relations" : "Relações") : "Media"}
                     </button>
                   ))}
                 </div>
