@@ -145,6 +145,9 @@ export function ProfileSettings(props) {
         <div style={{ flex: 1 }}>
           <p style={{ fontSize: 13, fontWeight: 700 }}>Letterboxd <span style={{ fontSize: 11, color: "#8b949e", fontWeight: 400 }}>— filmes vistos</span></p>
         </div>
+        {props.onRepairLetterboxd && (() => { const n = Object.values(props.library || {}).filter(it => typeof it?.id === "string" && it.id.startsWith("lb-")).length; return n > 0 ? (
+          <button onClick={() => props.onRepairLetterboxd()} title={lang === "en" ? "Link films imported without details to TMDB" : "Liga ao TMDB os filmes importados sem capa nem detalhes"} style={{ padding: "7px 14px", fontSize: 12, fontWeight: 700, borderRadius: 10, background: "transparent", border: "1px solid #8b949e55", color: "inherit", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>{lang === "en" ? `Repair ${n}` : `Reparar ${n}`}</button>
+        ) : null; })()}
         <button onClick={() => setShowLetterboxd(true)} style={{ padding: "7px 14px", fontSize: 12, fontWeight: 700, borderRadius: 10, background: "#00e05422", border: "1px solid #00e05444", color: "#00e054", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 }}>{useT("importMihon").replace("Import Mihon","Import").replace("Importar Mihon","Importar")}</button>
       </div>
     </div>
