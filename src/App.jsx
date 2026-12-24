@@ -32,6 +32,7 @@ import { PwaHints } from './components/PwaHints';
 
 import { cacheGet, cacheSet, cacheClearAll } from './lib/bootCache';
 import { diffLibrary } from './lib/libraryDiff';
+import { notesMapOf, mergeNotes, legacyNoteIds, applyNote, NOTES_ROW } from "./lib/reviews";
 import { resolveLetterboxd, isLetterboxdStub } from "./lib/letterboxdResolve";
 import { setImageUser, isDataUrl, uploadDataUrl } from './lib/imageStore';
 
@@ -129,6 +130,7 @@ export default function TrackAll() {
   // Cópia sempre atualizada da biblioteca: os handlers leem daqui para nunca gravarem por cima de alterações recentes (ex.: rating + completado seguidos)
   const libraryRef = useRef({});
   const saveQueueRef = useRef(Promise.resolve());
+  const notesSavedRef = useRef(""); // última versão das notas privadas já gravada em "__notes__"
   // Hall of Fame: só se escreve depois de carregado (evita gravar uma lista vazia por cima da real)
   const hallRef = useRef({ loaded: false, hall: [], featured: null, layout: null });
   libraryRef.current = library;
@@ -414,10 +416,24 @@ export default function TrackAll() {
     const { data, error } = await supabase.from("library").select("media_id, data").eq("user_id", userId).neq("media_id", "__hall_of_fame__");
     if (error) throw error;
     const lib = {};
+    let notes = {};
     (data || []).forEach(row => {
+      if (row.media_id === NOTES_ROW) { notes = (row.data && row.data.notes) || {}; return; }
       if (row.media_id && !row.media_id.startsWith("__") && row.data) lib[row.media_id] = { ...row.data, id: row.media_id };
     });
-    return lib;
+    // As notas privadas vivem na linha "__notes__"; as que ainda estão dentro do item (formato antigo) são movidas uma vez
+    const legacy = legacyNoteIds(lib).filter(id => !(typeof notes[id] === "string" && notes[id]));
+    const merged = mergeNotes(lib, notes);
+    notesSavedRef.current = JSON.stringify(notesMapOf(merged));
+    if (legacy.length) {
+      (async () => {
+        try {
+          await supa.upsertLibraryItem(userId, NOTES_ROW, { notes: notesMapOf(merged) });
+          for (const id of legacy) await supa.upsertLibraryItem(userId, id, merged[id]); // o upsert tira a nota de dentro do item
+        } catch (e) { console.warn("[TrackAll] migração das notas:", e?.message || e); }
+      })();
+    }
+    return merged;
   };
   const fetchHeavyData = (userId) => Promise.all([
     fetchLibrary(userId).catch((e) => { console.warn("[TrackAll] biblioteca não carregou:", e?.message || e); return null; }),
@@ -675,7 +691,8 @@ export default function TrackAll() {
     likingTierlistRef.current.add(tierlistId);
     try {
       const isLiked = await supa.toggleTierlistLike(user.id, tierlistId);
-      setUserLikes(prev => isLiked ? [...prev, tierlistId] : prev.filter(id => id !== tierlistId));
+      if (isLiked === null) { showNotif(lang === "en" ? "Couldn't save the like" : "Não foi possível guardar o like", "#ef4444"); return; }
+      setUserLikes(prev => isLiked ? [...prev, String(tierlistId)] : prev.filter(id => id !== String(tierlistId)));
       setUserTierlists(prev => prev.map(tl => tl.id === tierlistId ? { ...tl, likes_count: Math.max(0, (tl.likes_count || 0) + (isLiked ? 1 : -1)) } : tl));
       if (viewingTierlist?.id === tierlistId) {
         setViewingTierlist(prev => ({ ...prev, likes_count: Math.max(0, (prev.likes_count || 0) + (isLiked ? 1 : -1)) }));
@@ -708,8 +725,9 @@ export default function TrackAll() {
   const handleCollectionLike = async (collectionId) => {
     if (!user) return;
     const isLiked = await supa.toggleCollectionLike(user.id, collectionId);
-    setUserCollectionLikes(prev => isLiked ? [...prev, collectionId] : prev.filter(id => id !== collectionId));
-    setUserCollections(prev => prev.map(c => c.id === collectionId ? { ...c, likes_count: (c.likes_count || 0) + (isLiked ? 1 : -1) } : c));
+    if (isLiked === null) { showNotif(lang === "en" ? "Couldn't save the like" : "Não foi possível guardar o like", "#ef4444"); return; }
+    setUserCollectionLikes(prev => isLiked ? [...prev, String(collectionId)] : prev.filter(id => id !== String(collectionId)));
+    setUserCollections(prev => prev.map(c => c.id === collectionId ? { ...c, likes_count: Math.max(0, (c.likes_count || 0) + (isLiked ? 1 : -1)) } : c));
     if (viewingCollection?.id === collectionId) setViewingCollection(prev => ({ ...prev, likes_count: (prev.likes_count || 0) + (isLiked ? 1 : -1) }));
   };
 
@@ -774,6 +792,9 @@ export default function TrackAll() {
     saveQueueRef.current = saveQueueRef.current.then(async () => {
       try {
         const { upserts, deletes } = diffLibrary(prev, lib);
+        // Notas privadas primeiro (se a escrita da linha falhar, os itens não chegam a perder a nota)
+        const notesMap = notesMapOf(lib), notesStr = JSON.stringify(notesMap);
+        if (notesStr !== notesSavedRef.current) { await supa.upsertLibraryItem(user.id, NOTES_ROW, { notes: notesMap }); notesSavedRef.current = notesStr; }
         for (const [id, item] of upserts) await supa.upsertLibraryItem(user.id, id, item);
         for (const id of deletes) await supa.deleteLibraryItem(user.id, id);
       } catch (err) {
@@ -1261,7 +1282,8 @@ export default function TrackAll() {
   };
 
   const addToLibrary = useCallback((item, status, rating = 0) => {
-    const normalizedItem = normalizeMediaItem(item);
+    const { fromFriendId: _from, ...cleanItem } = item || {}; // (marca interna de quem abriu o item a partir do perfil de um amigo)
+    const normalizedItem = normalizeMediaItem(cleanItem);
     const existing = findLibraryEntry(library, normalizedItem.id, normalizedItem.type);
     const canonicalId = normalizeMediaId(normalizedItem.id, normalizedItem.type);
     const lib = { ...library };
@@ -1563,13 +1585,14 @@ export default function TrackAll() {
     saveLibrary(next);
   }, [library]);
 
-  const updateNote = useCallback((id, note) => {
+  // shared: o texto é uma review visível aos amigos (guardada no item); senão é a nota privada
+  const updateNote = useCallback((id, note, shared = false) => {
     const matched = findLibraryEntry(libraryRef.current, id);
     if (!matched) return;
     const canonicalId = normalizeMediaId(id, matched.item.type);
     const next = { ...libraryRef.current };
     if (matched.key !== canonicalId) delete next[matched.key];
-    next[canonicalId] = { ...matched.item, id: canonicalId, userNote: note };
+    next[canonicalId] = { ...applyNote(matched.item, note, shared), id: canonicalId };
     saveLibrary(next);
   }, [library]);
 
@@ -1638,7 +1661,8 @@ export default function TrackAll() {
       }
     }
     const noteTxt = (ex.note || "").trim();
-    if (noteTxt !== (base.userNote || "").trim()) upd.userNote = noteTxt;
+    const prevShared = !!String(base.review || "").trim();
+    if (noteTxt !== (base.review || base.userNote || "").trim() || !!ex.shared !== prevShared) upd = applyNote(upd, noteTxt, !!ex.shared);
     next[canonicalId] = upd;
     saveLibrary(next);
     showNotif(`"${(pending.title || "Item").slice(0, 24)}" ✓${upd.userRating > 0 && ex.rating > 0 ? `  ★ ${ex.rating}` : ""}`, accent, {
@@ -2232,6 +2256,7 @@ export default function TrackAll() {
             onUpdateDuration={updateDuration}
             onUpdateTags={updateTags}
             onUpdateNote={updateNote}
+            user={user}
             onUpdateLastChapter={updateLastChapter}
             onUpdateRating={updateRating}
             onUpdateDate={updateDate}
@@ -2396,7 +2421,7 @@ export default function TrackAll() {
                 col={viewingCollection}
                 onClose={() => { const back = collectionReturnRef.current; collectionReturnRef.current = null; setViewingCollection(null); setView(back || "profile"); }}
                 onLike={handleCollectionLike}
-                liked={userCollectionLikes.includes(viewingCollection.id)}
+                liked={userCollectionLikes.includes(String(viewingCollection.id))}
                 currentUserId={user?.id}
                 workerUrl={workerUrl}
                 onEdit={(col) => { setEditingCollection(col); setShowCollectionEditor(true); }}
@@ -2418,7 +2443,7 @@ export default function TrackAll() {
             tl={viewingTierlist}
             onClose={() => setViewingTierlist(null)}
             onLike={handleTierlistLike}
-            liked={userLikes.includes(viewingTierlist.id)}
+            liked={userLikes.includes(String(viewingTierlist.id))}
             currentUserId={user?.id}
             onEdit={(tl) => { setViewingTierlist(null); setEditingTierlist(tl); setShowTierlistEditor(true); }}
             onOpenItem={(item) => { setTierReturn(viewingTierlist); setViewingTierlist(null); setSelectedItem(item); }}

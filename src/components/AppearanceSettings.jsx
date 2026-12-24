@@ -35,12 +35,13 @@ export function AppearanceSettings({
   savedThemes, computedPanelBg,
   onAccentChange, onBgChange, onBgColorMobile, onSidebarColor, onTextContrast, onTextContrastMobile,
   onPanelBg, onPanelOpacity, onBgImage, onBgImageMobile, onBgOverlay, onBgBlur, onBgParallax, onBgSeparateDevices,
-  legiblePanels = false, onLegiblePanels,
+  legiblePanels = false, onLegiblePanels, profile = null, onUpdateProfile = null,
 }) {
   const [brightImg, setBrightImg] = useState(false);
   const _wp = isMobileDevice && bgSeparateDevices ? bgImageMobile : bgImage;
   useEffect(() => { let alive = true; setBrightImg(false); if (_wp) imageStats(_wp).then((st) => { if (alive) setBrightImg(needsLegibility(st)); }); return () => { alive = false; }; }, [_wp]);
   const [themeName, setThemeName] = useState("");
+  const [withProfile, setWithProfile] = useState(true); // guardar também banner e foto de perfil
   const [advOpen, setAdvOpen] = useState(false);
   const [sbMode, setSbMode] = useUiPref("trackall_sidebar_mode");
   const [sbGlass, setSbGlass] = useUiPref("trackall_sidebar_glass");
@@ -94,6 +95,9 @@ export function AppearanceSettings({
     if (t.bgOverlay !== undefined) onBgOverlay(t.bgOverlay);
     if (t.bgBlur !== undefined) onBgBlur(t.bgBlur);
     if (t.bgParallax !== undefined) onBgParallax(t.bgParallax);
+    if (onUpdateProfile && profile && (t.banner !== undefined || t.avatar !== undefined)) {
+      onUpdateProfile({ ...profile, ...(t.banner !== undefined ? { banner: t.banner } : {}), ...(t.avatar !== undefined ? { avatar: t.avatar } : {}) });
+    }
     try {
       if (t.hasBgImage) onBgImage(localStorage.getItem(`trackall_theme_img_${t.name}`) || ""); else onBgImage("");
       if (isMobileDevice) { if (t.hasBgImageMobile) onBgImageMobile(localStorage.getItem(`trackall_theme_imgm_${t.name}`) || ""); else onBgImageMobile(""); }
@@ -105,7 +109,7 @@ export function AppearanceSettings({
       if (bgImage) localStorage.setItem(`trackall_theme_img_${name}`, bgImage);
       if (bgImageMobile) localStorage.setItem(`trackall_theme_imgm_${name}`, bgImageMobile);
     } catch {}
-    const t = { name, accent, bgColor, bgColorMobile, sidebarColor, textContrast, textContrastMobile, bgSeparateDevices, darkMode, panelBg, panelOpacity, bgOverlay, bgBlur, bgParallax, hasBgImage: !!bgImage, hasBgImageMobile: !!bgImageMobile };
+    const t = { name, accent, bgColor, bgColorMobile, sidebarColor, textContrast, textContrastMobile, bgSeparateDevices, darkMode, panelBg, panelOpacity, bgOverlay, bgBlur, bgParallax, hasBgImage: !!bgImage, hasBgImageMobile: !!bgImageMobile, ...(withProfile && profile ? { banner: profile.banner || "", avatar: profile.avatar || "" } : {}) };
     savedThemes?.save([...themes.filter(x => x.name !== name), t]);
     setThemeName("");
   };
@@ -417,6 +421,12 @@ export function AppearanceSettings({
           <input value={themeName} onChange={e => setThemeName(e.target.value)} placeholder={useT("themeNamePlaceholder")} onKeyDown={e => e.key === "Enter" && saveTheme()} style={{ padding: "7px 12px", fontSize: 13, borderRadius: 10, width: 170 }} />
           <button type="button" onClick={saveTheme} disabled={!themeName.trim()} style={{ padding: "8px 16px", borderRadius: 10, background: accent, border: "none", color: "white", fontSize: 13, fontWeight: 800, cursor: "pointer", fontFamily: "inherit", opacity: themeName.trim() ? 1 : 0.4 }}>{en ? "Save as my style" : "Guardar como o meu estilo"}</button>
         </div>
+        {profile && (
+          <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: sub, cursor: "pointer" }}>
+            <input type="checkbox" checked={withProfile} onChange={(e) => setWithProfile(e.target.checked)} style={{ accentColor: accent, margin: 0 }} />
+            {en ? "Also save my banner and profile photo" : "Guardar também o meu banner e a foto de perfil"}
+          </label>
+        )}
         {themes.length > 0 ? (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {themes.map(t => (

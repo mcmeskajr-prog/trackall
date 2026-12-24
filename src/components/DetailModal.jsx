@@ -14,8 +14,10 @@ import { TypeIcon } from "./TypeIcon";
 import { ActionIcon } from "./ActionIcon";
 import { CompletedPanel } from "./CompletedPanel";
 import { resolveIgdbId } from "../api/igdbResolve";
+import { reviewOf, MAX_REVIEW } from "../lib/reviews";
+import { FriendsOnItem, useFriendsOnItem, hasOwnText } from "./FriendsOnItem";
 
-export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, onUpdateRating, onUpdateDate, onRewatch, onChangeCover, onUpdateLastChapter, onClose, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onUpdateDuration, onUpdateTags, onUpdateNote, tmdbKey, workerUrl, showNotif = () => {}, setView = () => {}, setLibSearch = () => {} }) {
+export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, onUpdateRating, onUpdateDate, onRewatch, onChangeCover, onUpdateLastChapter, onClose, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onUpdateDuration, onUpdateTags, onUpdateNote, user = null, tmdbKey, workerUrl, showNotif = () => {}, setView = () => {}, setLibSearch = () => {} }) {
   const { accent, darkMode, isMobileDevice } = useTheme();
   const { lang, useT } = useLang();
   const modalScrollRef = useRef(null);
@@ -30,6 +32,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
   const [detailExtra, setDetailExtra] = useState(null);
   const [chapterInput, setChapterInput] = useState("");
   const [noteInput, setNoteInput] = useState("");
+  const [noteShared, setNoteShared] = useState(false); // o texto da caixa é uma review visível aos amigos
   const [modalTab, setModalTab] = useState("info");
   // Bloqueia o scroll da página por trás enquanto o modal está aberto
   useEffect(() => {
@@ -136,7 +139,8 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
     fetchExtraData(ci);
     const lb = findLibraryEntry(library, ci?.id, ci?.type)?.item;
     setChapterInput(lb?.lastChapter || "");
-    setNoteInput(lb?.userNote || "");
+    setNoteInput(reviewOf(lb) || lb?.userNote || "");
+    setNoteShared(!!reviewOf(lb));
   }, [currentItem?.id]);
 
   const fetchExtraData = async (capturedItem) => {
@@ -310,6 +314,17 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
   const matchedLib = findLibraryEntry(library, currentItem.id, currentItem.type);
   const inLib = !!matchedLib;
   const libItem = matchedLib?.item;
+  const friendRows = useFriendsOnItem(user, currentItem, currentItem?.fromFriendId);
+  const reviewCount = friendRows.length + (hasOwnText(libItem) ? 1 : 0);
+  const hasReviews = reviewCount > 0;
+  // Nota / review: só grava ao carregar em Guardar (ou ao fechar / mudar de item com alterações por guardar)
+  const savedNoteText = (reviewOf(libItem) || libItem?.userNote || "").trim();
+  const noteDirty = noteInput.trim() !== savedNoteText || noteShared !== !!reviewOf(libItem);
+  const saveNote = () => { if (onUpdateNote && currentItem) onUpdateNote(currentItem.id, noteInput.trim(), noteShared); };
+  const noteSaveRef = useRef(null);
+  noteSaveRef.current = noteDirty && libItem ? { id: currentItem?.id, text: noteInput.trim(), shared: noteShared } : null;
+  useEffect(() => () => { const p = noteSaveRef.current; if (p && onUpdateNote) onUpdateNote(p.id, p.text, p.shared); }, [currentItem?.id]);
+  useEffect(() => { if (modalTab === "reviews" && !hasReviews) setModalTab("info"); }, [modalTab, hasReviews]);
   const coverProg = libItem ? { ...libItem, type: libItem.type || currentItem.type, totalChapters: libItem.totalChapters || currentItem.chapters || currentItem.episodes || detailExtra?.chapters || detailExtra?.episodes || 0 } : null;
   const isChapterType = CHAPTER_TYPES.includes(currentItem.type);
   const coverSrc = libItem?.customCover || currentItem.customCover || currentItem.cover;
@@ -481,11 +496,11 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
               </div>
 
               {/* Tabs */}
-              {(hasCast || hasRelations || hasMedia) && (
+              {(hasCast || hasRelations || hasMedia || hasReviews) && (
                 <div style={{ display: "flex", marginTop: 20, borderBottom: `1px solid ${darkMode ? "#21262d" : "#e2e8f0"}` }}>
-                  {["info", ...(hasCast ? ["cast"] : []), ...(hasRelations ? ["relacoes"] : []), ...(hasMedia ? ["media"] : [])].map(tab => (
+                  {["info", ...(hasReviews ? ["reviews"] : []), ...(hasCast ? ["cast"] : []), ...(hasRelations ? ["relacoes"] : []), ...(hasMedia ? ["media"] : [])].map(tab => (
                     <button key={tab} onClick={() => setModalTab(tab)} style={{ padding: isMobileDevice ? "8px 12px" : "8px 16px", background: "none", border: "none", borderBottom: `2px solid ${modalTab === tab ? accent : "transparent"}`, color: modalTab === tab ? accent : "#8b949e", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", transition: "color 0.15s", marginBottom: -1, whiteSpace: "nowrap", flexShrink: 1, minWidth: 0 }}>
-                      {tab === "info" ? "Info" : tab === "cast" ? (isAniList ? (lang === "en" ? "Characters" : "Personagens") : "Cast") : tab === "relacoes" ? (lang === "en" ? "Relations" : "Relações") : "Media"}
+                      {tab === "info" ? "Info" : tab === "reviews" ? `Activity · ${reviewCount}` : tab === "cast" ? (isAniList ? (lang === "en" ? "Characters" : "Personagens") : "Cast") : tab === "relacoes" ? (lang === "en" ? "Relations" : "Relações") : "Media"}
                     </button>
                   ))}
                 </div>
@@ -680,6 +695,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                     </div>
                   )}
 
+
                   {/* Recomendações */}
                   {recommendations.length > 0 && (
                     <div style={{ marginTop: 20 }}>
@@ -788,6 +804,12 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
               )}
 
               {/* Tab: Cast / Personagens */}
+              {modalTab === "reviews" && hasReviews && (
+                <div style={{ marginTop: 12 }}>
+                  <FriendsOnItem rows={friendRows} mine={libItem} item={currentItem} user={user} accent={accent} darkMode={darkMode} lang={lang} />
+                </div>
+              )}
+
               {modalTab === "cast" && (
                 <div style={{ marginTop: 16 }}>
                   {detailLoading ? (
@@ -915,14 +937,33 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                 <>
                   {barExtras && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingBottom: 4 }}>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                        <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "#8b949e", textTransform: "uppercase" }}>{lang === "en" ? "Note / review" : "Nota / review"}</span>
+                        {noteShared && <span style={{ fontSize: 11.5, color: "#8b949e" }}>{noteInput.length}/{MAX_REVIEW}</span>}
+                      </div>
                       <textarea
                         value={noteInput}
-                        onChange={e => setNoteInput(e.target.value)}
-                        onBlur={() => { if (onUpdateNote) onUpdateNote(currentItem.id, noteInput.trim()); }}
-                        placeholder={lang === "en" ? "Your note..." : "A tua nota..."}
+                        onChange={e => setNoteInput(noteShared ? e.target.value.slice(0, MAX_REVIEW) : e.target.value)}
+                        placeholder={lang === "en" ? "Write a note or a review…" : "Escreve uma nota ou uma review…"}
                         rows={2}
                         style={{ width: "100%", background: darkMode ? "rgba(255,255,255,0.05)" : "#f1f5f9", border: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "#e2e8f0"}`, borderRadius: 10, padding: "8px 10px", color: darkMode ? "#c9d1d9" : "#334155", fontSize: 13, fontFamily: "inherit", outline: "none", resize: "none", lineHeight: 1.5, boxSizing: "border-box" }}
                       />
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                        <button type="button" aria-pressed={noteShared} onClick={() => { const next = !noteShared; setNoteShared(next); if (next) setNoteInput(v => v.slice(0, MAX_REVIEW)); }}
+                          style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "7px 12px", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", border: `1px solid ${noteShared ? accent : (darkMode ? "rgba(255,255,255,0.14)" : "#cbd5e1")}`, background: noteShared ? `${accent}26` : "transparent", color: noteShared ? accent : (darkMode ? "#aab4c0" : "#475569"), transition: "background .15s, border-color .15s, color .15s" }}>
+                          <span aria-hidden style={{ width: 14, height: 14, borderRadius: 3, boxSizing: "border-box", display: "inline-flex", alignItems: "center", justifyContent: "center", border: `1.5px solid ${noteShared ? accent : (darkMode ? "rgba(255,255,255,0.3)" : "#94a3b8")}`, background: noteShared ? accent : "transparent" }}>
+                            {noteShared && <svg width="9" height="9" viewBox="0 0 10 10" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 5.2l2 2L8 3" /></svg>}
+                          </span>
+                          {lang === "en" ? "Share with friends" : "Partilhar com amigos"}
+                        </button>
+                        <span style={{ fontSize: 11.5, color: "#8b949e", flex: 1, minWidth: 120 }}>{noteShared ? (lang === "en" ? "Friends see this on your profile and in the feed." : "Os amigos veem isto no teu perfil e no feed.") : (lang === "en" ? "Only you see it." : "Só tu vês.")}</span>
+                        <button type="button" onClick={saveNote} disabled={!noteDirty}
+                          style={{ padding: "7px 14px", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: noteDirty ? "pointer" : "default", border: `1px solid ${noteDirty ? accent : "transparent"}`, background: noteDirty ? accent : "transparent", color: noteDirty ? "#fff" : "#8b949e", transition: "background .15s, color .15s" }}>
+                          {noteDirty ? (lang === "en" ? "Save" : "Guardar") : (lang === "en" ? "Saved" : "Guardado")}
+                        </button>
+                      </div>
+                      </div>
                       {isChapterType && libItem.userStatus === "assistindo" && (
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <span style={{ fontSize: 12, color: "#8b949e", whiteSpace: "nowrap" }}>{lang === "en" ? "📖 Chapter:" : "📖 Capítulo:"}</span>
@@ -982,7 +1023,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                             )}
                             <button onClick={() => { setBarExtras((v) => !v); setBarMenu(null); }} style={row(barExtras, accent)}>
                               <span style={{ width: 18, display: "flex", justifyContent: "center" }}><ActionIcon name="note" size={17} /></span>
-                              {lang === "en" ? "Personal note" : "Nota pessoal"}{(noteInput || libItem.userNote) && <span style={{ width: 6, height: 6, borderRadius: 99, background: accent }} />}
+                              {lang === "en" ? "Personal note" : "Nota pessoal"}{(noteInput || libItem.userNote || libItem.review) && <span style={{ width: 6, height: 6, borderRadius: 99, background: accent }} />}
                             </button>
                             <button onClick={() => { setBarMenu(null); onRemove(currentItem.id); }} style={row(false, "#ef4444")}>
                               <span style={{ width: 18, display: "flex", justifyContent: "center", color: "#ef4444" }}><ActionIcon name="trash" size={17} /></span>
@@ -1004,7 +1045,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                               style={{ ...chip, width: 46, flex: "none", cursor: canAddFavorite || isFavorite ? "pointer" : "not-allowed", border: `1px solid ${isFavorite ? accent : idle}`, background: isFavorite ? `${accent}22` : "transparent", color: isFavorite ? accent : "#8b949e" }}>{favIcon}</button>
                           )}
                           <button onClick={() => toggle("more")} aria-expanded={barMenu === "more"} aria-label={lang === "en" ? "More" : "Mais"} style={{ ...chip, position: "relative", width: 46, flex: "none", border: `1px solid ${barMenu === "more" ? accent : idle}`, color: "#8b949e", fontSize: 18, letterSpacing: 1 }}>
-                            ⋯{(noteInput || libItem.userNote) && barMenu !== "more" && <span style={{ position: "absolute", top: 8, right: 9, width: 6, height: 6, borderRadius: 99, background: accent }} />}
+                            ⋯{(noteInput || libItem.userNote || libItem.review) && barMenu !== "more" && <span style={{ position: "absolute", top: 8, right: 9, width: 6, height: 6, borderRadius: 99, background: accent }} />}
                           </button>
                         </div>
                       </>);
@@ -1030,7 +1071,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                       )}
                       <button onClick={() => setBarExtras(v => !v)} title={lang === "en" ? "Note" : "Nota pessoal"} aria-label={lang === "en" ? "Note" : "Nota pessoal"}
                         style={{ position: "relative", width: 36, height: 36, borderRadius: 10, cursor: "pointer", fontSize: 14, border: `1px solid ${barExtras ? accent : (darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0")}`, background: barExtras ? `${accent}22` : "transparent", color: barExtras ? accent : "#8b949e" }}>
-                        <ActionIcon name="note" size={16} style={{ margin: "0 auto" }} />{(noteInput || libItem.userNote) && !barExtras && <span style={{ position: "absolute", top: 5, right: 5, width: 6, height: 6, borderRadius: 99, background: accent }} />}
+                        <ActionIcon name="note" size={16} style={{ margin: "0 auto" }} />{(noteInput || libItem.userNote || libItem.review) && !barExtras && <span style={{ position: "absolute", top: 5, right: 5, width: 6, height: 6, borderRadius: 99, background: accent }} />}
                       </button>
                       <button onClick={() => onRemove(currentItem.id)} title={lang === "en" ? "Remove" : "Remover"} aria-label={lang === "en" ? "Remove" : "Remover"}
                         style={{ width: 36, height: 36, borderRadius: 10, cursor: "pointer", fontSize: 14, border: `1px solid ${darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0"}`, background: "transparent", color: "#ef4444" }}><ActionIcon name="trash" size={16} style={{ margin: "0 auto" }} /></button>

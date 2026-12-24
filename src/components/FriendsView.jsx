@@ -135,7 +135,7 @@ export function FriendsView({ user, library = {}, onOpenItem, onOpenList, openFr
     await act(f.id, () => supa.removeFriend(user.id, selected.id), en ? "Friend removed" : "Amigo removido");
     closeFriend();
   };
-  const openItem = (it) => onOpenItem && onOpenItem(stripPersonal(it));
+  const openItem = (it) => onOpenItem && onOpenItem({ ...stripPersonal(it), fromFriendId: it?.userId || selected?.info?.id || null });
 
   const text = darkMode ? "#e6edf3" : "#0f172a";
   const muted = darkMode ? "#8b949e" : "#64748b";
@@ -176,7 +176,7 @@ export function FriendsView({ user, library = {}, onOpenItem, onOpenList, openFr
     );
     return (
       <>
-        <FriendProfile info={selected.info} data={friendData} library={library} onBack={closeFriend} onRemove={removeFriend} onOpenItem={openItem} onOpenList={onOpenList} />
+        <FriendProfile meId={user.id} info={selected.info} data={friendData} library={library} onBack={closeFriend} onRemove={removeFriend} onOpenItem={openItem} onOpenList={onOpenList} />
         {toastEl}
       </>
     );

@@ -10,7 +10,7 @@ import { TypeIcon } from "./TypeIcon";
 // «Registar»: ecrã único e plano do Log Rápido (telemóvel: ecrã inteiro · PC: janela).
 // Linhas separadas por traços finos, sem cartões. Guardar fica no cabeçalho (✓).
 // Nada é gravado até carregar em Guardar; fechar/Esc cancela sem mexer na biblioteca.
-// onSave({ status, rating, at, note, again, favorite, hof })  ·  at: undefined = não muda · null = «Sem data»
+// onSave({ status, rating, at, note, shared, again, favorite, hof })  ·  at: undefined = não muda · null = «Sem data»
 const DAYMS = 86400000;
 const STATUS_ORDER = ["planejado", "assistindo", "completo", "pausado", "dropado"];
 const SHORT = {
@@ -30,7 +30,8 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
   const completedBefore = existing?.userStatus === "completo";
   const [status, setStatus] = useState(existing?.userStatus || "completo");
   const [rating, setRating] = useState(Number(existing?.userRating) > 0 ? Number(existing.userRating) : 0);
-  const [note, setNote] = useState(existing?.userNote || "");
+  const [note, setNote] = useState(existing?.review || existing?.userNote || "");
+  const [shared, setShared] = useState(!!String(existing?.review || "").trim()); // o texto é uma review visível aos amigos
   const [again, setAgain] = useState(completedBefore); // «Já vi antes»: guarda como mais uma vez no Diário
   const [when, setWhen] = useState("today"); // today | yesterday | custom | none
   const [customAt, setCustomAt] = useState(() => Date.now());
@@ -72,7 +73,7 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
   );
   const lab = (t) => <div style={{ fontSize: 13, fontWeight: 700, color: muted, marginBottom: 10 }}>{t}</div>;
 
-  const submit = () => onSave({ status: again ? "completo" : status, rating, at: atValue(), note, again: again && completedBefore, favorite: fav, hof });
+  const submit = () => onSave({ status: again ? "completo" : status, rating, at: atValue(), note, shared, again: again && completedBefore, favorite: fav, hof });
 
   const showHighlight = status === "completo" && (!isFavorite || (!isHallOfFame && canHallOfFame));
 
@@ -134,20 +135,24 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
         </div>
 
         {/* Nota pessoal */}
-        <div style={{ ...row, paddingTop: 14, paddingBottom: 14, flex: isMobileDevice ? "1 0 auto" : "0 0 auto", display: "flex", flexDirection: "column", borderBottom: isMobileDevice && !showHighlight ? "none" : row.borderBottom }}>
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={isMobileDevice ? 5 : 4}
-            placeholder={en ? "Personal note (optional)…" : "Nota pessoal (opcional)…"}
+        <div style={{ ...row, paddingTop: 14, paddingBottom: 14, flex: isMobileDevice ? "1 0 auto" : "0 0 auto", display: "flex", flexDirection: "column", borderBottom: row.borderBottom }}>
+          <textarea value={note} maxLength={shared ? 500 : undefined} onChange={(e) => setNote(e.target.value)} rows={isMobileDevice ? 5 : 4}
+            placeholder={shared ? (en ? "Your review (optional)…" : "A tua review (opcional)…") : (en ? "Personal note (optional)…" : "Nota pessoal (opcional)…")}
             style={{ width: "100%", boxSizing: "border-box", resize: "none", background: "transparent", border: "none", outline: "none", color: fg, fontFamily: "inherit", fontSize: 16, lineHeight: 1.5, padding: 0, flex: isMobileDevice ? 1 : "none", minHeight: isMobileDevice ? 110 : undefined }} />
         </div>
 
-        {/* Destacar */}
-        {showHighlight && (
-          <div style={{ ...row, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        {/* Destacar + partilhar a nota com os amigos */}
+        <div style={{ ...row, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          {showHighlight && <>
             <span style={{ fontSize: 13, fontWeight: 700, color: muted, marginRight: 4 }}>{en ? "Highlight" : "Destacar"}</span>
             {!isFavorite && !isHallOfFame && chip(fav, `♥ ${en ? "Favorite" : "Favorito"}`, () => { setFav((v) => !v); setHof(false); })}
             {!isHallOfFame && canHallOfFame && chip(hof, "Hall of Fame", () => { setHof((v) => !v); setFav(false); })}
-          </div>
-        )}
+          </>}
+          <span style={{ marginLeft: showHighlight ? "auto" : 0, display: "flex", alignItems: "center", gap: 8 }}>
+            {!showHighlight && <span style={{ fontSize: 13, fontWeight: 700, color: muted, marginRight: 4 }}>{en ? "Note" : "Nota"}</span>}
+            {chip(shared, en ? "Share with friends" : "Partilhar com amigos", () => { const next = !shared; setShared(next); if (next) setNote((v) => v.slice(0, 500)); })}
+          </span>
+        </div>
       </div>
 
       {/* Já vi antes: só quando já está registado como completo · colado ao fundo */}

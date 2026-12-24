@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { withoutPrivateNote } from '../lib/reviews';
 import { tr } from '../translations';
 
 // ─── Supabase Config ─────────────────────────────────────────────────────────
@@ -148,6 +149,8 @@ const supa = {
   },
 
   async upsertLibraryItem(userId, mediaId, mediaData) {
+    // A nota privada nunca vai dentro do item (os amigos leem os itens): vai para a linha "__notes__"
+    if (!String(mediaId).startsWith('__')) mediaData = withoutPrivateNote(mediaData);
     const row = { user_id: userId, media_id: mediaId, data: mediaData, updated_at: new Date().toISOString() };
     // 1.º tentativa: upsert por (user_id, media_id)
     const first = await supabase.from('library').upsert(row, { onConflict: 'user_id,media_id' });
@@ -237,7 +240,7 @@ const supa = {
     const { data, error } = await supabase.from('library').select('media_id, data').eq('user_id', friendId);
     if (error) { console.error('getFriendLibrary error:', error); throw new Error(error.message); }
     const lib = {};
-    (data || []).forEach(row => { if (row.media_id && !row.media_id.startsWith('__') && row.data) lib[row.media_id] = { ...row.data, id: row.media_id }; });
+    (data || []).forEach(row => { if (row.media_id && !row.media_id.startsWith('__') && row.data) lib[row.media_id] = { ...withoutPrivateNote(row.data), id: row.media_id }; });
     return lib;
   },
 
@@ -276,8 +279,9 @@ const supa = {
       cover: r.cover || null, thumbnailUrl: r.thumb || null,
       customCover: r.customCover && !String(r.customCover).startsWith('data:') ? r.customCover : null,
       userStatus: r.userStatus || '', userRating: num(r.userRating), addedAt: num(r.addedAt),
+      hasReview: !!(r.review && String(r.review).trim()),
     });
-    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userStatus:data->>userStatus, userRating:data->>userRating, addedAt:data->>addedAt";
+    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userStatus:data->>userStatus, userRating:data->>userRating, addedAt:data->>addedAt, review:data->>review";
     let { data, error } = await supabase.from('library').select(cols)
       .in('user_id', ids).neq('media_id', '__hall_of_fame__')
       .in('data->>userStatus', ['completo', 'assistindo'])
@@ -290,6 +294,19 @@ const supa = {
       data = (res.data || []).filter(r => r.userStatus === 'completo' || r.userStatus === 'assistindo');
     }
     return (data || []).map(clean).filter(i => i.addedAt && i.title).sort((a, b) => b.addedAt - a.addedAt).slice(0, limit);
+  },
+
+  // Amigos que têm este item: estado, nota e review partilhada (nunca a nota privada). Uma só consulta.
+  async getFriendsItemInfo(friendIds, mediaId) {
+    const ids = [...new Set(friendIds || [])];
+    if (!ids.length || !mediaId) return [];
+    const { data, error } = await supabase.from('library')
+      .select('user_id, userStatus:data->>userStatus, userRating:data->>userRating, review:data->>review, addedAt:data->>addedAt')
+      .eq('media_id', mediaId).in('user_id', ids);
+    if (error) { console.warn('getFriendsItemInfo:', error.message); return []; }
+    const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+    return (data || []).map(r => ({ userId: r.user_id, userStatus: r.userStatus || '', userRating: num(r.userRating), review: (r.review || '').trim(), addedAt: num(r.addedAt) }))
+      .sort((a, b) => (b.review ? 1 : 0) - (a.review ? 1 : 0) || b.addedAt - a.addedAt);
   },
 
   async getPopularTierlists() {
@@ -344,23 +361,42 @@ const supa = {
     await supabase.from('tierlists').delete().eq('id', tierlistId);
   },
 
-  async toggleTierlistLike(userId, tierlistId) {
-    const { data: existing } = await supabase.from('tierlist_likes').select('id').eq('user_id', userId).eq('tierlist_id', tierlistId).maybeSingle();
+  // ─── Likes (tabela única `likes`: listas, tier lists e reviews) ───
+  // Devolve true (ficou com like), false (tirou o like) ou null (erro: nada mudou).
+  async toggleLike(userId, kind, targetId, ownerId = null) {
+    const tid = String(targetId);
+    const { data: existing, error: e1 } = await supabase.from('likes').select('id').eq('user_id', userId).eq('kind', kind).eq('target_id', tid).maybeSingle();
+    if (e1) { console.warn('toggleLike:', e1.message); return null; }
     if (existing) {
-      const { error } = await supabase.from('tierlist_likes').delete().eq('id', existing.id);
-      if (!error) await supabase.from('tierlists').update({ likes_count: supabase.rpc('decrement_likes', { tierlist_id: tierlistId }) }).eq('id', tierlistId);
+      const { error } = await supabase.from('likes').delete().eq('id', existing.id);
+      if (error) { console.warn('toggleLike:', error.message); return null; }
       return false;
-    } else {
-      const { error } = await supabase.from('tierlist_likes').insert({ user_id: userId, tierlist_id: tierlistId });
-      if (!error) await supabase.from('tierlists').update({ likes_count: supabase.rpc('increment_likes', { tierlist_id: tierlistId }) }).eq('id', tierlistId);
-      return true;
     }
+    const { error } = await supabase.from('likes').insert({ user_id: userId, kind, target_id: tid, owner_id: ownerId });
+    if (error && error.code !== '23505') { console.warn('toggleLike:', error.message); return null; }
+    return true;
   },
 
-  async getUserLikes(userId) {
-    const { data } = await supabase.from('tierlist_likes').select('tierlist_id').eq('user_id', userId);
-    return data;
+  // Ids (texto) dos alvos a que o utilizador deu like
+  async getMyLikes(userId, kind) {
+    const { data, error } = await supabase.from('likes').select('target_id').eq('user_id', userId).eq('kind', kind);
+    if (error) { console.warn('getMyLikes:', error.message); return []; }
+    return (data || []).map(r => r.target_id);
   },
+
+  // { alvo: nº de likes } para uma lista de alvos (função SQL, não expõe quem deu like)
+  async getLikeCounts(kind, ids) {
+    const list = [...new Set((ids || []).map(String))];
+    if (!list.length) return {};
+    const { data, error } = await supabase.rpc('like_counts', { p_kind: kind, p_ids: list });
+    if (error) { console.warn('getLikeCounts:', error.message); return {}; }
+    const out = {};
+    (data || []).forEach(r => { out[r.target_id] = Number(r.n) || 0; });
+    return out;
+  },
+
+  async toggleTierlistLike(userId, tierlistId) { return this.toggleLike(userId, 'tierlist', tierlistId); },
+  async getUserLikes(userId) { return this.getMyLikes(userId, 'tierlist'); },
 
   async getUserCollections(userId) {
     const { data } = await supabase.from('collections').select('*').eq('user_id', userId).order('created_at', { ascending: false });
@@ -380,19 +416,8 @@ const supa = {
     await supabase.from('collections').delete().eq('id', collectionId);
   },
 
-  async toggleCollectionLike(userId, collectionId) {
-    const { data: existing } = await supabase.from('collection_likes').select('*').eq('user_id', userId).eq('collection_id', collectionId).single();
-    if (existing) {
-      await supabase.from('collection_likes').delete().eq('id', existing.id);
-    } else {
-      await supabase.from('collection_likes').insert({ user_id: userId, collection_id: collectionId });
-    }
-  },
-
-  async getUserCollectionLikes(userId) {
-    const { data } = await supabase.from('collection_likes').select('collection_id').eq('user_id', userId);
-    return data;
-  },
+  async toggleCollectionLike(userId, collectionId) { return this.toggleLike(userId, 'collection', collectionId); },
+  async getUserCollectionLikes(userId) { return this.getMyLikes(userId, 'collection'); },
 
   // Envia uma imagem (Blob) para o Storage e devolve o URL público curto,
   // em vez de guardarmos a imagem toda como texto base64 na base de dados

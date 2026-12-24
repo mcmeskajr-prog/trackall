@@ -24,6 +24,8 @@ import { HofGridMobile, FavStacksMobile } from "./ProfileFavsMobile";
 import { ProfileHeaderPC } from "./ProfileHeaderPC";
 import { FeaturedCardPC } from "./FeaturedCardPC";
 import { DiaryRecent } from "./DiaryRecent";
+import { ProfileTabReviews } from "./ProfileTabReviews";
+import { reviewsOf } from "../lib/reviews";
 import { MAX_FAVORITES_PER_TYPE } from "../config/limits";
 
 const isHex = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
@@ -55,6 +57,11 @@ function Poster({ item, onOpen, darkMode, outline, badge, tilt = false }) {
       {item.userRating > 0 && (
         <div style={{ position: "absolute", right: 6, top: 6, display: "flex", alignItems: "center", gap: 3, padding: "2px 7px 2px 5px", borderRadius: 8, background: "rgba(0,0,0,0.62)", color: "#fff", fontSize: 10.5, fontWeight: 800, pointerEvents: "none" }}><Star />{item.userRating}</div>
       )}
+      {typeof item.review === "string" && item.review.trim() && (
+        <span title="Review" aria-label="Review" style={{ position: "absolute", left: 6, top: 6, width: 22, height: 22, borderRadius: 7, background: "rgba(8,10,14,0.78)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+        </span>
+      )}
       {badge}
     </>
   );
@@ -79,7 +86,7 @@ function Section({ title, count, children, muted, accent, right }) {
   );
 }
 
-export function FriendProfile({ info, data, library, onBack, onRemove, onOpenItem, onOpenList }) {
+export function FriendProfile({ info, data, library, onBack, onRemove, onOpenItem, onOpenList, meId = null }) {
   const theme = useTheme();
   const { darkMode, isMobileDevice, panelBg } = theme;
   const { lang } = useLang();
@@ -123,7 +130,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
   const inProgress = useMemo(() => libItems.filter(i => i.userStatus === "assistindo").sort((a, b) => (b.addedAt || 0) - (a.addedAt || 0)), [libItems]);
   const hall = useMemo(() => (data.hall || []).slice(0, 10).map(h => {
     const lib = data.library?.[h.id];
-    return lib ? { ...h, userRating: lib.userRating ?? h.userRating } : h;
+    return lib ? { ...h, userRating: lib.userRating ?? h.userRating, review: lib.review } : h;
   }), [data.hall, data.library]);
   const featuredId = data.featured?.id;
   // Item em destaque do amigo (para o cartão grande no PC): biblioteca > Hall of Fame > o próprio registo
@@ -160,10 +167,12 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
   favs.forEach(f => { (favByType[f.type] = favByType[f.type] || []).push(f); });
   const favTypes = MEDIA_TYPES.slice(1).filter(t => favByType[t.id]?.length);
 
+  const friendReviews = reviewsOf(libItems, false);
   const tabs = [
     { id: "perfil", label: en ? "Profile" : "Perfil" },
     { id: "completos", label: en ? "Completed" : "Completos" },
     { id: "diario", label: en ? "Diary" : "Diário" },
+    ...(friendReviews.length ? [{ id: "reviews", label: "Reviews" }] : []),
     ...(friendLists.collections.length ? [{ id: "listas", label: en ? "Lists" : "Listas" }] : []),
     ...(friendLists.tierlists.length ? [{ id: "tiers", label: "Tier Lists" }] : []),
   ];
@@ -204,6 +213,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
                   {src ? <CoverImg hi src={src} alt={h.title} style={{ width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }} onError={e => { e.currentTarget.style.display = "none"; }} />
                     : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "flex-end", padding: 10, fontSize: 13, fontWeight: 800, color: "white", lineHeight: 1.2 }}>{h.title}</div>}
                   {score > 0 && <div style={{ position: "absolute", top: 8, right: 8, padding: "3px 8px 3px 6px", borderRadius: 8, background: "rgba(0,0,0,0.6)", color: "#fbcfe8", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", gap: 4 }}><Star size={10} />{score}</div>}
+                  {typeof h.review === "string" && h.review.trim() && <span title="Review" aria-label="Review" style={{ position: "absolute", left: 8, top: 8, width: 22, height: 22, borderRadius: 7, background: "rgba(8,10,14,0.78)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></span>}
                   {h.id === featuredId && <div aria-hidden style={{ position: "absolute", inset: 0, borderRadius: "inherit", boxShadow: `inset 0 0 0 2px ${accent}`, pointerEvents: "none", zIndex: 3 }} />}
                 </TiltCard>
               </div>
@@ -238,7 +248,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
               <span style={{ flex: 1, height: 1, background: line }} />
             </div>
             <div style={{ display: "grid", gridTemplateColumns: `repeat(${MAX_FAVORITES_PER_TYPE}, minmax(0, 1fr))`, gap: isV2 ? 12 : 14, padding: "6px 4px 10px", margin: "-6px -4px -10px" }}>
-              {favByType[t.id].slice(0, MAX_FAVORITES_PER_TYPE).map(f => <Poster tilt={!isMobileDevice} key={f.id} item={{ ...f, userRating: data.library?.[f.id]?.userRating ?? f.userRating }} onOpen={openItem} darkMode={darkMode} />)}
+              {favByType[t.id].slice(0, MAX_FAVORITES_PER_TYPE).map(f => <Poster tilt={!isMobileDevice} key={f.id} item={{ ...f, userRating: data.library?.[f.id]?.userRating ?? f.userRating, review: data.library?.[f.id]?.review }} onOpen={openItem} darkMode={darkMode} />)}
             </div>
           </div>
         ))}
@@ -472,6 +482,9 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
         )}
         {tab === "diario" && (
           <div style={isV2 ? { maxWidth: 1600, margin: "0 auto", padding: "0 32px", boxSizing: "border-box" } : undefined}><ProfileTabDiario items={libItems} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} /></div>
+        )}
+        {tab === "reviews" && (
+          <ProfileTabReviews items={libItems} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} name={name} meId={meId} ownerId={info?.id} />
         )}
       </div>
     </ThemeContext.Provider>
