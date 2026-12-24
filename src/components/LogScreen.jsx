@@ -22,13 +22,13 @@ const VERB = {
   en: { anime: "Watched", series: "Watched", filmes: "Watched", jogos: "Played" },
 };
 
-function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, isHallOfFame = false, canHallOfFame = true }) {
+function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, isHallOfFame = false, canHallOfFame = true, lockStatus = null }) {
   const { darkMode, isMobileDevice } = useTheme();
   const { lang } = useLang();
   const en = lang === "en";
 
   const completedBefore = existing?.userStatus === "completo";
-  const [status, setStatus] = useState(existing?.userStatus || "completo");
+  const [status, setStatus] = useState(lockStatus || existing?.userStatus || "completo");
   const [rating, setRating] = useState(Number(existing?.userRating) > 0 ? Number(existing.userRating) : 0);
   const [note, setNote] = useState(existing?.review || existing?.userNote || "");
   const [shared, setShared] = useState(!!String(existing?.review || "").trim()); // o texto é uma review visível aos amigos
@@ -105,7 +105,7 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
         </div>
 
         {/* Estado */}
-        {!again && (
+        {!again && !lockStatus && (
           <div style={row}>
             <div style={{ display: "flex", padding: 3, borderRadius: 8, border: `1px solid ${line}`, background: darkMode ? "rgba(255,255,255,0.04)" : "#f8fafc" }}>
               {STATUS_ORDER.map((id) => STATUS_OPTIONS.find((s) => s.id === id)).filter(Boolean).map((s) => (
@@ -170,10 +170,11 @@ function LogScreenInner({ item, existing, onSave, onClose, isFavorite = false, i
     </div>
   );
 
-  if (isMobileDevice) return <div style={{ position: "fixed", inset: 0, zIndex: 1100 }}>{panel}</div>;
+  const anim = <style>{`@keyframes lsFade{from{opacity:0}to{opacity:1}}@keyframes lsRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes lsPop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.ls-a{animation:none!important}}`}</style>;
+  if (isMobileDevice) return <div className="ls-a" style={{ position: "fixed", inset: 0, zIndex: 1100, animation: "lsRise .22s cubic-bezier(.2,.8,.2,1)" }}>{anim}{panel}</div>;
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(0,0,0,0.65)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }} onClick={onClose}>
-      {panel}
+    <div className="ls-a" style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(0,0,0,0.65)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, animation: "lsFade .16s ease-out" }} onClick={onClose}>
+      {anim}<div className="ls-a" style={{ display: "flex", animation: "lsPop .2s cubic-bezier(.2,.8,.2,1)" }}>{panel}</div>
     </div>
   );
 }

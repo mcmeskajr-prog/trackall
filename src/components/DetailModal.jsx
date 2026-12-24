@@ -17,7 +17,7 @@ import { resolveIgdbId } from "../api/igdbResolve";
 import { reviewOf, MAX_REVIEW } from "../lib/reviews";
 import { FriendsOnItem } from "./FriendsOnItem";
 
-export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, onUpdateRating, onUpdateDate, onRewatch, onChangeCover, onUpdateLastChapter, onClose, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onUpdateDuration, onUpdateTags, onUpdateNote, user = null, tmdbKey, workerUrl, showNotif = () => {}, setView = () => {}, setLibSearch = () => {} }) {
+export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, onUpdateRating, onUpdateDate, onRewatch, onChangeCover, onUpdateLastChapter, onClose, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onUpdateDuration, onUpdateTags, onUpdateNote, onQuickLog = null, user = null, tmdbKey, workerUrl, showNotif = () => {}, setView = () => {}, setLibSearch = () => {} }) {
   const { accent, darkMode, isMobileDevice } = useTheme();
   const { lang, useT } = useLang();
   const modalScrollRef = useRef(null);
@@ -32,6 +32,12 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
   const [detailExtra, setDetailExtra] = useState(null);
   const [chapterInput, setChapterInput] = useState("");
   const [noteInput, setNoteInput] = useState("");
+  // «Completo» sem nota dada abre o Log (sem o seletor de estado) para dar nota/review de seguida; os outros estados mudam logo
+  const changeStatus = (id) => {
+    const lib = findLibraryEntry(library, currentItem?.id, currentItem?.type)?.item;
+    if (id === "completo" && onQuickLog && lib && lib.userStatus !== "completo" && !(Number(lib.userRating) > 0)) onQuickLog(currentItem, "completo");
+    else onUpdateStatus(currentItem.id, id);
+  };
   const [noteShared, setNoteShared] = useState(false); // o texto da caixa é uma review visível aos amigos
   const [modalTab, setModalTab] = useState("info");
   // Bloqueia o scroll da página por trás enquanto o modal está aberto
@@ -965,7 +971,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                     {STATUS_OPTIONS.map((st) => {
                       const on = libItem.userStatus === st.id;
                       return (
-                        <button key={st.id} onClick={(e) => { const el=e.currentTarget; el.classList.remove("ta-bounce"); void el.offsetWidth; el.classList.add("ta-bounce"); onUpdateStatus(currentItem.id, st.id); }}
+                        <button key={st.id} onClick={(e) => { const el=e.currentTarget; el.classList.remove("ta-bounce"); void el.offsetWidth; el.classList.add("ta-bounce"); changeStatus(st.id); }}
                           style={{ flex: "1 0 auto", padding: isMobileDevice ? "8px 10px" : "9px 12px", borderRadius: 9, border: "none", cursor: "pointer", fontFamily: "inherit", fontWeight: 700, fontSize: 12, whiteSpace: "nowrap", background: on ? (darkMode ? "rgba(255,255,255,0.1)" : "#ffffff") : "transparent", boxShadow: on && !darkMode ? "0 1px 3px rgba(0,0,0,0.12)" : "none", color: on ? st.color : "#8b949e", transition: "background 0.15s, color 0.15s" }}>
                           {st.emoji} {statusLabel(st, lang)}
                         </button>
@@ -989,7 +995,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                         {barMenu === "status" && (
                           <div style={panel}>
                             {STATUS_OPTIONS.map((st) => (
-                              <button key={st.id} onClick={() => { onUpdateStatus(currentItem.id, st.id); setBarMenu(null); }} style={row(libItem.userStatus === st.id, st.color)}>
+                              <button key={st.id} onClick={() => { changeStatus(st.id); setBarMenu(null); }} style={row(libItem.userStatus === st.id, st.color)}>
                                 <span style={{ width: 18, textAlign: "center" }}>{st.emoji || "•"}</span>{statusLabel(st, lang)}
                               </button>
                             ))}
