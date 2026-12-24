@@ -32,11 +32,12 @@ import { PwaHints } from './components/PwaHints';
 
 import { cacheGet, cacheSet, cacheClearAll } from './lib/bootCache';
 import { diffLibrary } from './lib/libraryDiff';
+import { resolveLetterboxd, isLetterboxdStub } from "./lib/letterboxdResolve";
 import { setImageUser, isDataUrl, uploadDataUrl } from './lib/imageStore';
 
 // ─── API imports ──────────────────────────────────────────────────────────────
 import { searchAniList, fetchAniListSafe, fetchTrendingAnime, fetchTrendingManga } from './api/anilist';
-import { fetchTrendingMovies, fetchTrendingSeries } from './api/tmdb';
+import { fetchTrendingMovies, fetchTrendingSeries, searchTMDB } from './api/tmdb';
 import { fetchTrendingGames } from './api/igdb';
 
 import { searchComicVine } from './api/comicvine';
@@ -1346,18 +1347,19 @@ export default function TrackAll() {
     if (needsCover.length > 0) showNotif(`Capas atualizadas ✓`, "#10b981");
   };
 
+  // Letterboxd: o CSV só traz título/ano/nota, por isso cada filme é ligado ao TMDB (capa, sinopse, elenco…) antes de entrar na biblioteca
+  const lbSearch = (title) => searchTMDB(title, "filmes", tmdbKey, workerUrl).then(r => r || []);
   const importLetterboxd = async (lbItems) => {
-    const lib = { ...library };
+    showNotif(lang === "en" ? `Letterboxd: linking ${lbItems.length} films to TMDB…` : `Letterboxd: a ligar ${lbItems.length} filmes ao TMDB…`, "#00e054");
+    const { items: resolved, missed } = await resolveLetterboxd(lbItems, { search: lbSearch });
+    const lib = { ...(libraryRef.current || library) };
     let added = 0, updated = 0;
     const existingByTitle = {};
     Object.values(lib).forEach(e => { const n = (e.title||'').toLowerCase().trim(); if (n) existingByTitle[n] = e.id; });
-    lbItems.forEach(item => {
-      const norm = (item.title || "").toLowerCase().trim();
-      const existingId = existingByTitle[norm];
-      if (lib[item.id]) {
-        lib[item.id] = { ...lib[item.id], userStatus: 'completo', userRating: item.userRating || lib[item.id].userRating };
-        updated++;
-      } else if (existingId) {
+    resolved.forEach(item => {
+      const found = findLibraryEntry(lib, item.id, item.type);
+      const existingId = found?.key || existingByTitle[(item.title || "").toLowerCase().trim()];
+      if (existingId && lib[existingId]) {
         lib[existingId] = { ...lib[existingId], userStatus: 'completo', userRating: item.userRating || lib[existingId].userRating };
         updated++;
       } else {
@@ -1366,7 +1368,28 @@ export default function TrackAll() {
       }
     });
     saveLibrary(lib);
-    showNotif(`Letterboxd: ${added} filmes adicionados, ${updated} atualizados ✓`, "#00e054");
+    showNotif(`Letterboxd: ${added} filmes adicionados, ${updated} atualizados${missed ? `, ${missed} sem ligação ao TMDB` : ""} ✓`, "#00e054");
+  };
+
+  // Repara filmes já importados do Letterboxd (ids «lb-…» sem capa nem detalhes): liga-os ao TMDB e mantém estado, nota, data e notas
+  const repairLetterboxd = async () => {
+    const cur = libraryRef.current || library;
+    const stubs = Object.values(cur).filter(isLetterboxdStub);
+    if (!stubs.length) { showNotif(lang === "en" ? "No films to repair ✓" : "Não há filmes por reparar ✓", accent); return; }
+    showNotif(lang === "en" ? `Linking ${stubs.length} films to TMDB…` : `A ligar ${stubs.length} filmes ao TMDB…`, "#00e054");
+    const { items: res, missed } = await resolveLetterboxd(stubs, { search: lbSearch });
+    const lib = { ...(libraryRef.current || cur) };
+    let fixed = 0;
+    res.forEach((r, i) => {
+      const old = stubs[i];
+      if (!r || r.id === old.id || !lib[old.id]) return;
+      const ex = lib[r.id];
+      delete lib[old.id];
+      lib[r.id] = ex ? { ...ex, userRating: ex.userRating || old.userRating, userStatus: ex.userStatus || old.userStatus } : { ...lib[old.id], ...r };
+      fixed++;
+    });
+    saveLibrary(lib);
+    showNotif(`${lang === "en" ? "Repaired" : "Reparados"}: ${fixed}${missed ? ` · ${missed} ${lang === "en" ? "not found on TMDB" : "sem correspondência no TMDB"}` : ""} ✓`, "#00e054");
   };
 
   // AniList: grava o que a pré-visualização aprovou. Os itens já vêm no formato da pesquisa (ids al-anime-N / al-manga-N), por isso
@@ -2356,6 +2379,7 @@ export default function TrackAll() {
             onImportMihon={importMihon}
             onImportPaperback={importPaperback}
             onImportLetterboxd={importLetterboxd}
+            onRepairLetterboxd={repairLetterboxd}
             onImportAniList={importAniList}
             onImportMal={(items, opts) => importAniList(items, { ...opts, source: "mal" })}
             onImportNotes={importNotes}
