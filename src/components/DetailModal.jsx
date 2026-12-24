@@ -684,7 +684,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                     </div>
                   )}
 
-                  <FriendsOnItem user={user} item={currentItem} fromFriendId={currentItem?.fromFriendId} accent={accent} darkMode={darkMode} lang={lang} />
+                  <FriendsOnItem user={user} item={currentItem} mine={libItem} fromFriendId={currentItem?.fromFriendId} accent={accent} darkMode={darkMode} lang={lang} />
 
                   {/* Recomendações */}
                   {recommendations.length > 0 && (

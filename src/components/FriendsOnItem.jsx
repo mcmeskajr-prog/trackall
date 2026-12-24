@@ -18,7 +18,7 @@ async function friendInfoMap(userId) {
 const ratingText = (v) => { const n = v > 10 ? v / 10 : v; return Number.isInteger(n) ? String(n) : n.toFixed(1); };
 
 // Bloco «Amigos neste item» (separador Info do detalhe): estado, nota e review partilhada de cada amigo que o tem
-export function FriendsOnItem({ user, item, fromFriendId, accent, darkMode, lang }) {
+export function FriendsOnItem({ user, item, mine = null, fromFriendId, accent, darkMode, lang }) {
   const en = lang === "en";
   const [rows, setRows] = useState([]);
   const [all, setAll] = useState(false);
@@ -43,15 +43,30 @@ export function FriendsOnItem({ user, item, fromFriendId, accent, darkMode, lang
     return () => { dead = true; };
   }, [user?.id, mediaId, fromFriendId]);
 
-  if (!rows.length) return null;
+  const myText = String(mine?.review || mine?.userNote || "").trim();
+  const myShared = !!String(mine?.review || "").trim();
+  if (!rows.length && !myText) return null;
   const muted = "#8b949e", line = darkMode ? "rgba(255,255,255,0.08)" : "#e2e8f0", text = darkMode ? "#e6edf3" : "#0f172a";
   const shown = all ? rows : rows.slice(0, 3);
   return (
     <div style={{ marginTop: 22 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 4 }}>
-        <h4 style={{ fontSize: 11, fontWeight: 800, color: muted, textTransform: "uppercase", letterSpacing: "0.1em", margin: 0 }}>{en ? "Friends on this item" : "Amigos neste item"} · {rows.length}</h4>
+        <h4 style={{ fontSize: 11, fontWeight: 800, color: muted, textTransform: "uppercase", letterSpacing: "0.1em", margin: 0 }}>{en ? "Reviews and friends" : "Reviews e amigos"} · {rows.length + (myText ? 1 : 0)}</h4>
         {rows.length > 3 && <button onClick={() => setAll(v => !v)} style={{ background: "none", border: "none", color: accent, fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer", padding: 0 }}>{all ? (en ? "Show less" : "Ver menos") : (en ? "See all" : "Ver todos")}</button>}
       </div>
+      {myText && (
+        <div style={{ display: "flex", gap: 12, padding: "12px 0", borderTop: `1px solid ${line}` }}>
+          <FriendAvatar src={user?.avatar} name={en ? "You" : "Tu"} size={32} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 13.5, fontWeight: 800, color: text }}>{en ? "You" : "Tu"}</span>
+              <span style={{ fontSize: 12, color: muted }}>{myShared ? (en ? "Shared with friends" : "Partilhada com amigos") : (en ? "Private note · only you" : "Nota privada · só tu vês")}</span>
+              {Number(mine?.userRating) > 0 && <span style={{ marginLeft: "auto", fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>★ {ratingText(Number(mine.userRating))}</span>}
+            </div>
+            <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", borderLeft: `3px solid ${myShared ? accent : muted}`, fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{myText}</div>
+          </div>
+        </div>
+      )}
       {shown.map(r => (
         <div key={r.userId} style={{ display: "flex", gap: 12, padding: "12px 0", borderTop: `1px solid ${line}` }}>
           <FriendAvatar src={r.info.avatar} name={r.info.name} size={32} />
