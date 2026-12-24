@@ -47,7 +47,7 @@ export function useFriendsOnItem(user, item, fromFriendId) {
 export const hasOwnText = (mine) => !!String(mine?.review || mine?.userNote || "").trim();
 
 // Conteúdo do separador «Reviews»: a tua review/nota primeiro, depois os amigos que têm o item
-export function FriendsOnItem({ rows = [], mine = null, item = null, user, accent, darkMode, lang }) {
+export function FriendsOnItem({ rows = [], mine = null, item = null, user, accent, darkMode, lang, onOpenFriend = null }) {
   const en = lang === "en";
   const mediaId = item?.id ? normalizeMediaId(item.id, item.type) : "";
   const likeTargets = useMemo(() => [...rows.filter(r => r.review).map(r => ({ ownerId: r.userId, mediaId })), ...(user?.id ? [{ ownerId: user.id, mediaId }] : [])], [rows, mediaId, user?.id]);
@@ -61,7 +61,7 @@ export function FriendsOnItem({ rows = [], mine = null, item = null, user, accen
     <div style={{ marginTop: 6 }}>
       {myText && (
         <div style={{ display: "flex", gap: 12, padding: "12px 0", borderTop: `1px solid ${line}` }}>
-          <FriendAvatar src={user?.avatar} name={en ? "You" : "Tu"} size={32} />
+          <FriendAvatar src={user?.avatar} name={user?.name || (en ? "You" : "Tu")} size={32} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ fontSize: 13.5, fontWeight: 800, color: text }}>{en ? "You" : "Tu"}</span>
@@ -75,10 +75,10 @@ export function FriendsOnItem({ rows = [], mine = null, item = null, user, accen
       )}
       {shown.map(r => (
         <div key={r.userId} style={{ display: "flex", gap: 12, padding: "12px 0", borderTop: `1px solid ${line}` }}>
-          <FriendAvatar src={r.info.avatar} name={r.info.name} size={32} />
+          <button type="button" onClick={() => onOpenFriend && onOpenFriend(r.userId, r.info)} aria-label={r.info.name || ""} style={{ background: "none", border: "none", padding: 0, alignSelf: "flex-start", cursor: onOpenFriend ? "pointer" : "default" }}><FriendAvatar src={r.info.avatar} name={r.info.name} size={32} /></button>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 13.5, fontWeight: 800, color: text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{r.info.name || "—"}</span>
+              <button type="button" onClick={() => onOpenFriend && onOpenFriend(r.userId, r.info)} className="friend-name-link" style={{ background: "none", border: "none", padding: 0, fontFamily: "inherit", fontSize: 13.5, fontWeight: 800, color: text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: onOpenFriend ? "pointer" : "default", textAlign: "left" }}>{r.info.name || "—"}</button>
               <span style={{ fontSize: 12, color: muted }}>{(() => { const o = STATUS_OPTIONS.find(x => x.id === r.userStatus); return o ? statusLabel(o, lang) : ""; })()}</span>
               <span style={{ marginLeft: "auto", fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>{r.userRating ? `★ ${ratingText(r.userRating)}` : "—"}</span>
             </div>

@@ -9,6 +9,7 @@ import { HomeGraveyard } from "./home/HomeGraveyard";
 import { HomeInsights } from "./home/HomeInsights";
 import { HomeRecos } from "./home/HomeRecos";
 import { HomeFriendsFeed } from "../components/HomeFriendsFeed";
+import { HomeFriendsActivity } from "../components/HomeFriendsActivity";
 import { HomeFriendsLists } from "../components/HomeFriendsLists";
 
 // ─── Vista Home (dashboard) ───
@@ -30,6 +31,9 @@ export function HomeView({ onOpenFriendItem, onOpenFriend, onOpenFriendList, vie
         <style>{`.home-feed-wrap:empty{display:none}`}</style>
         <div className="home-feed-wrap" style={{ padding: `0 ${pad}px 28px` }}>
           <HomeFriendsFeed user={user} onOpenItem={onOpenFriendItem} onOpenFriend={onOpenFriend} onSeeAll={() => setView("friends")} />
+        </div>
+        <div className="home-feed-wrap" style={{ padding: `0 ${pad}px 28px` }}>
+          <HomeFriendsActivity user={user} onOpenItem={onOpenFriendItem} onOpenList={onOpenFriendList} onOpenFriend={onOpenFriend} />
         </div>
         <div className="home-feed-wrap" style={{ padding: `0 ${pad}px 28px` }}>
           <HomeFriendsLists user={user} onOpenList={onOpenFriendList} onOpenFriend={onOpenFriend} />

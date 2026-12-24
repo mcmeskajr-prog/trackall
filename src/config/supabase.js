@@ -280,8 +280,9 @@ const supa = {
       customCover: r.customCover && !String(r.customCover).startsWith('data:') ? r.customCover : null,
       userStatus: r.userStatus || '', userRating: num(r.userRating), addedAt: num(r.addedAt),
       hasReview: !!(r.review && String(r.review).trim()),
+      review: String(r.review || '').trim().slice(0, 600), reviewAt: num(r.reviewAt),
     });
-    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userStatus:data->>userStatus, userRating:data->>userRating, addedAt:data->>addedAt, review:data->>review";
+    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userStatus:data->>userStatus, userRating:data->>userRating, addedAt:data->>addedAt, review:data->>review, reviewAt:data->>reviewAt";
     let { data, error } = await supabase.from('library').select(cols)
       .in('user_id', ids).neq('media_id', '__hall_of_fame__')
       .in('data->>userStatus', ['completo', 'assistindo'])
@@ -392,6 +393,40 @@ const supa = {
     if (error) { console.warn('getLikeCounts:', error.message); return {}; }
     const out = {};
     (data || []).forEach(r => { out[r.target_id] = Number(r.n) || 0; });
+    return out;
+  },
+
+  // ─── Feed: likes dos amigos ───
+  // Likes recentes dos amigos já com o alvo resolvido (lista, tier list ou review). Alvos que não se conseguem ler são ignorados.
+  async getFriendsLikes(friendIds, limit = 30) {
+    const ids = [...new Set(friendIds || [])];
+    if (!ids.length) return [];
+    const { data: likes, error } = await supabase.from('likes').select('user_id, kind, target_id, owner_id, created_at')
+      .in('user_id', ids).order('created_at', { ascending: false }).limit(limit);
+    if (error) { console.warn('getFriendsLikes:', error.message); return []; }
+    const rows = likes || [];
+    const idsOf = (k) => [...new Set(rows.filter(r => r.kind === k).map(r => r.target_id))];
+    const reviews = rows.filter(r => r.kind === 'review').map(r => { const i = r.target_id.indexOf(':'); return { key: r.target_id, owner: r.target_id.slice(0, i), media: r.target_id.slice(i + 1) }; });
+    const [cols, tiers, revRows] = await Promise.all([
+      idsOf('collection').length ? supabase.from('collections').select('*').in('id', idsOf('collection')) : { data: [] },
+      idsOf('tierlist').length ? supabase.from('tierlists').select('*').in('id', idsOf('tierlist')) : { data: [] },
+      reviews.length ? supabase.from('library').select('user_id, media_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, rating:data->>userRating, review:data->>review')
+        .in('user_id', [...new Set(reviews.map(r => r.owner))]).in('media_id', [...new Set(reviews.map(r => r.media))]) : { data: [] },
+    ]);
+    const colBy = Object.fromEntries((cols.data || []).map(r => [String(r.id), { ...r, kind: 'list' }]));
+    const tierBy = Object.fromEntries((tiers.data || []).map(r => [String(r.id), { ...r, kind: 'tier' }]));
+    const revBy = Object.fromEntries((revRows.data || []).map(r => [`${r.user_id}:${r.media_id}`, r]));
+    const out = [];
+    rows.forEach(l => {
+      const at = Date.parse(l.created_at) || 0;
+      if (l.kind === 'collection' && colBy[l.target_id]) out.push({ by: l.user_id, at, kind: 'list', row: colBy[l.target_id] });
+      else if (l.kind === 'tierlist' && tierBy[l.target_id]) out.push({ by: l.user_id, at, kind: 'tier', row: tierBy[l.target_id] });
+      else if (l.kind === 'review' && revBy[l.target_id]) {
+        const r = revBy[l.target_id];
+        if (!String(r.review || '').trim()) return; // a review já não está partilhada
+        out.push({ by: l.user_id, at, kind: 'review', ownerId: r.user_id, item: { id: r.media_id, title: r.title || '', type: r.type || '', cover: r.cover || null, thumbnailUrl: r.thumb || null, customCover: r.customCover && !String(r.customCover).startsWith('data:') ? r.customCover : null } });
+      }
+    });
     return out;
   },
 
