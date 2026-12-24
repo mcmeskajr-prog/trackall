@@ -79,6 +79,7 @@ export function ProfileSettings(props) {
                 onBgImage={onBgImage} onBgImageMobile={onBgImageMobile} onBgOverlay={onBgOverlay} onBgBlur={onBgBlur} onBgParallax={onBgParallax}
                 onBgSeparateDevices={onBgSeparateDevices}
                 legiblePanels={legiblePanels} onLegiblePanels={onLegiblePanels}
+                profile={profile} onUpdateProfile={props.onUpdateProfile}
               />
               )}
             </>

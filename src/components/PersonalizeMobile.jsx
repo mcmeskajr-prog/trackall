@@ -103,17 +103,19 @@ export function PersonalizeMobile({
 
   // ── temas guardados (nome + definições atuais) ──
   const [themeName, setThemeName] = useState("");
+  const [withProfile, setWithProfile] = useState(true);
   const themes = savedThemes?.themes || [];
   const imgKey = (n) => `trackall_theme_${bgSeparateDevices ? "imgm" : "img"}_${n}`;
   const saveCurrentTheme = () => {
     const name = themeName.trim(); if (!name || !savedThemes?.save) return;
     const hasImg = d.bgMode === "image" && !!d.bgImage;
     try { if (hasImg) localStorage.setItem(imgKey(name), d.bgImage); } catch {}
-    const t = { name, accent: effAccent, bgColor: bgEff, panelBg: panelEff, panelOpacity: d.opacity, bgMode: d.bgMode, bgOverlay: `rgba(0,0,0,${d.ov / 100})`, bgBlur: d.blur, hasBgImage: hasImg && !bgSeparateDevices, hasBgImageMobile: hasImg && !!bgSeparateDevices };
+    const t = { name, accent: effAccent, bgColor: bgEff, panelBg: panelEff, panelOpacity: d.opacity, bgMode: d.bgMode, bgOverlay: `rgba(0,0,0,${d.ov / 100})`, bgBlur: d.blur, hasBgImage: hasImg && !bgSeparateDevices, hasBgImageMobile: hasImg && !!bgSeparateDevices, ...(withProfile && profile ? { banner: profile.banner || "", avatar: profile.avatar || "" } : {}) };
     savedThemes.save([...themes.filter((x) => x.name !== name), t]);
     setThemeName(""); flash(en ? "Theme saved" : "Tema guardado", () => savedThemes.save(themes));
   };
   const applySaved = (t) => {
+    if (onUpdateProfile && profile && (t.banner !== undefined || t.avatar !== undefined)) onUpdateProfile({ ...profile, ...(t.banner !== undefined ? { banner: t.banner } : {}), ...(t.avatar !== undefined ? { avatar: t.avatar } : {}) });
     let img = ""; try { img = (t.hasBgImage || t.hasBgImageMobile) ? (localStorage.getItem(`trackall_theme_${t.hasBgImageMobile ? "imgm" : "img"}_${t.name}`) || "") : ""; } catch {}
     setD((x) => ({ ...x, accent: t.accent || x.accent, bgColor: t.bgColor || x.bgColor, panel: t.panelBg ?? x.panel, opacity: t.panelOpacity ?? x.opacity,
       bgMode: img ? "image" : (t.bgMode === "accent" || t.bgMode === "color" ? t.bgMode : "color"), bgImage: img || "", ov: t.bgOverlay ? Math.round(overlayAlpha(t.bgOverlay) * 100) : x.ov, blur: t.bgBlur ?? x.blur,
@@ -413,6 +415,12 @@ export function PersonalizeMobile({
             <input value={themeName} onChange={(e) => setThemeName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveCurrentTheme()} placeholder={en ? "Theme name" : "Nome do tema"} style={{ flex: 1, minWidth: 0, height: 44, padding: "0 14px", borderRadius: 12, border: `1px solid ${line}`, background: darkMode ? "rgba(255,255,255,0.05)" : "rgba(15,23,42,0.04)", color: text, fontFamily: "inherit", fontSize: 15 }} />
             <button type="button" onClick={saveCurrentTheme} disabled={!themeName.trim()} style={{ padding: "0 16px", borderRadius: 12, border: "none", background: A, color: onAccentColor(A), fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer", opacity: themeName.trim() ? 1 : 0.4 }}>{en ? "Save" : "Guardar"}</button>
           </div>
+          {profile && (
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: muted, margin: "10px 0 0" }}>
+              <input type="checkbox" checked={withProfile} onChange={(e) => setWithProfile(e.target.checked)} style={{ accentColor: A, margin: 0, width: 16, height: 16 }} />
+              {en ? "Also save my banner and profile photo" : "Guardar também o meu banner e a foto de perfil"}
+            </label>
+          )}
           <div style={{ fontSize: 11.5, color: muted, margin: "6px 0 4px" }}>{en ? "Saves colour, background, transparency and wallpaper as they are in the draft." : "Guarda cor, fundo, transparência e wallpaper como estão agora no rascunho."}</div>
           {themes.map((t) => (
             <div key={t.name} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", borderRadius: 14, marginTop: 8, border: `1px solid ${line}` }}>
