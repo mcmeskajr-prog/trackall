@@ -305,7 +305,6 @@ export default function TrackAll() {
   const [logSearching, setLogSearching] = useState(false);
   const logInputRef = useRef(null);
   const [quickSearchType, setQuickSearchType] = useState(null);
-  const [logLockStatus, setLogLockStatus] = useState(null); // Log aberto a partir do detalhe: o estado já está escolhido
   const [logPendingItem, setLogPendingItem] = useState(null); // item awaiting rating after log
   const [favorites, setFavorites] = useState([]);
   const [recos, setRecos] = useState({});
@@ -2216,9 +2215,8 @@ export default function TrackAll() {
             isFavorite={(() => { const ids = new Set(mediaIdCandidates(logPendingItem.id, logPendingItem.type) || []); return activeFavorites.some(f => ids.has(f?.id)); })()}
             isHallOfFame={(() => { const ids = new Set(mediaIdCandidates(logPendingItem.id, logPendingItem.type)); return ((activeProfile && activeProfile.hallOfFame) || []).some(h => ids.has(h.id)); })()}
             canHallOfFame={((activeProfile && activeProfile.hallOfFame) || []).length < 10}
-            lockStatus={logLockStatus}
-            onClose={() => { setLogPendingItem(null); setLogLockStatus(null); }}
-            onSave={(ex) => { const pending = logPendingItem; setLogPendingItem(null); setLogLockStatus(null); saveLog(pending, ex); }}
+            onClose={() => setLogPendingItem(null)}
+            onSave={(ex) => { const pending = logPendingItem; setLogPendingItem(null); saveLog(pending, ex); }}
           />
         )}
 
@@ -2233,7 +2231,6 @@ export default function TrackAll() {
             onUpdateDuration={updateDuration}
             onUpdateTags={updateTags}
             onUpdateNote={updateNote}
-            onQuickLog={(it, st) => { setLogLockStatus(st || null); setLogPendingItem(it); }}
             user={user}
             onUpdateLastChapter={updateLastChapter}
             onUpdateRating={updateRating}
