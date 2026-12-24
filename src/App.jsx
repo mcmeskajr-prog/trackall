@@ -691,7 +691,8 @@ export default function TrackAll() {
     likingTierlistRef.current.add(tierlistId);
     try {
       const isLiked = await supa.toggleTierlistLike(user.id, tierlistId);
-      setUserLikes(prev => isLiked ? [...prev, tierlistId] : prev.filter(id => id !== tierlistId));
+      if (isLiked === null) { showNotif(lang === "en" ? "Couldn't save the like" : "Não foi possível guardar o like", "#ef4444"); return; }
+      setUserLikes(prev => isLiked ? [...prev, String(tierlistId)] : prev.filter(id => id !== String(tierlistId)));
       setUserTierlists(prev => prev.map(tl => tl.id === tierlistId ? { ...tl, likes_count: Math.max(0, (tl.likes_count || 0) + (isLiked ? 1 : -1)) } : tl));
       if (viewingTierlist?.id === tierlistId) {
         setViewingTierlist(prev => ({ ...prev, likes_count: Math.max(0, (prev.likes_count || 0) + (isLiked ? 1 : -1)) }));
@@ -724,8 +725,9 @@ export default function TrackAll() {
   const handleCollectionLike = async (collectionId) => {
     if (!user) return;
     const isLiked = await supa.toggleCollectionLike(user.id, collectionId);
-    setUserCollectionLikes(prev => isLiked ? [...prev, collectionId] : prev.filter(id => id !== collectionId));
-    setUserCollections(prev => prev.map(c => c.id === collectionId ? { ...c, likes_count: (c.likes_count || 0) + (isLiked ? 1 : -1) } : c));
+    if (isLiked === null) { showNotif(lang === "en" ? "Couldn't save the like" : "Não foi possível guardar o like", "#ef4444"); return; }
+    setUserCollectionLikes(prev => isLiked ? [...prev, String(collectionId)] : prev.filter(id => id !== String(collectionId)));
+    setUserCollections(prev => prev.map(c => c.id === collectionId ? { ...c, likes_count: Math.max(0, (c.likes_count || 0) + (isLiked ? 1 : -1)) } : c));
     if (viewingCollection?.id === collectionId) setViewingCollection(prev => ({ ...prev, likes_count: (prev.likes_count || 0) + (isLiked ? 1 : -1) }));
   };
 
@@ -2419,7 +2421,7 @@ export default function TrackAll() {
                 col={viewingCollection}
                 onClose={() => { const back = collectionReturnRef.current; collectionReturnRef.current = null; setViewingCollection(null); setView(back || "profile"); }}
                 onLike={handleCollectionLike}
-                liked={userCollectionLikes.includes(viewingCollection.id)}
+                liked={userCollectionLikes.includes(String(viewingCollection.id))}
                 currentUserId={user?.id}
                 workerUrl={workerUrl}
                 onEdit={(col) => { setEditingCollection(col); setShowCollectionEditor(true); }}
@@ -2441,7 +2443,7 @@ export default function TrackAll() {
             tl={viewingTierlist}
             onClose={() => setViewingTierlist(null)}
             onLike={handleTierlistLike}
-            liked={userLikes.includes(viewingTierlist.id)}
+            liked={userLikes.includes(String(viewingTierlist.id))}
             currentUserId={user?.id}
             onEdit={(tl) => { setViewingTierlist(null); setEditingTierlist(tl); setShowTierlistEditor(true); }}
             onOpenItem={(item) => { setTierReturn(viewingTierlist); setViewingTierlist(null); setSelectedItem(item); }}

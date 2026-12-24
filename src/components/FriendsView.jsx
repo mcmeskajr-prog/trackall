@@ -176,7 +176,7 @@ export function FriendsView({ user, library = {}, onOpenItem, onOpenList, openFr
     );
     return (
       <>
-        <FriendProfile info={selected.info} data={friendData} library={library} onBack={closeFriend} onRemove={removeFriend} onOpenItem={openItem} onOpenList={onOpenList} />
+        <FriendProfile meId={user.id} info={selected.info} data={friendData} library={library} onBack={closeFriend} onRemove={removeFriend} onOpenItem={openItem} onOpenList={onOpenList} />
         {toastEl}
       </>
     );

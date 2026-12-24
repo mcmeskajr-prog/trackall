@@ -317,6 +317,13 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
   const friendRows = useFriendsOnItem(user, currentItem, currentItem?.fromFriendId);
   const reviewCount = friendRows.length + (hasOwnText(libItem) ? 1 : 0);
   const hasReviews = reviewCount > 0;
+  // Nota / review: só grava ao carregar em Guardar (ou ao fechar / mudar de item com alterações por guardar)
+  const savedNoteText = (reviewOf(libItem) || libItem?.userNote || "").trim();
+  const noteDirty = noteInput.trim() !== savedNoteText || noteShared !== !!reviewOf(libItem);
+  const saveNote = () => { if (onUpdateNote && currentItem) onUpdateNote(currentItem.id, noteInput.trim(), noteShared); };
+  const noteSaveRef = useRef(null);
+  noteSaveRef.current = noteDirty && libItem ? { id: currentItem?.id, text: noteInput.trim(), shared: noteShared } : null;
+  useEffect(() => () => { const p = noteSaveRef.current; if (p && onUpdateNote) onUpdateNote(p.id, p.text, p.shared); }, [currentItem?.id]);
   useEffect(() => { if (modalTab === "reviews" && !hasReviews) setModalTab("info"); }, [modalTab, hasReviews]);
   const coverProg = libItem ? { ...libItem, type: libItem.type || currentItem.type, totalChapters: libItem.totalChapters || currentItem.chapters || currentItem.episodes || detailExtra?.chapters || detailExtra?.episodes || 0 } : null;
   const isChapterType = CHAPTER_TYPES.includes(currentItem.type);
@@ -799,7 +806,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
               {/* Tab: Cast / Personagens */}
               {modalTab === "reviews" && hasReviews && (
                 <div style={{ marginTop: 12 }}>
-                  <FriendsOnItem rows={friendRows} mine={libItem} user={user} accent={accent} darkMode={darkMode} lang={lang} />
+                  <FriendsOnItem rows={friendRows} mine={libItem} item={currentItem} user={user} accent={accent} darkMode={darkMode} lang={lang} />
                 </div>
               )}
 
@@ -938,27 +945,21 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                       <textarea
                         value={noteInput}
                         onChange={e => setNoteInput(noteShared ? e.target.value.slice(0, MAX_REVIEW) : e.target.value)}
-                        onBlur={() => { if (onUpdateNote) onUpdateNote(currentItem.id, noteInput.trim(), noteShared); }}
                         placeholder={lang === "en" ? "Write a note or a review…" : "Escreve uma nota ou uma review…"}
                         rows={2}
                         style={{ width: "100%", background: darkMode ? "rgba(255,255,255,0.05)" : "#f1f5f9", border: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "#e2e8f0"}`, borderRadius: 10, padding: "8px 10px", color: darkMode ? "#c9d1d9" : "#334155", fontSize: 13, fontFamily: "inherit", outline: "none", resize: "none", lineHeight: 1.5, boxSizing: "border-box" }}
                       />
-                      <button type="button" role="switch" aria-checked={noteShared}
-                        onClick={() => { const next = !noteShared; setNoteShared(next); if (onUpdateNote) onUpdateNote(currentItem.id, (next ? noteInput.slice(0, MAX_REVIEW) : noteInput).trim(), next); if (next) setNoteInput(v => v.slice(0, MAX_REVIEW)); }}
-                        style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", borderRadius: 12, background: "transparent", border: `1px solid ${noteShared ? accent : (darkMode ? "rgba(255,255,255,0.12)" : "#e2e8f0")}`, cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: darkMode ? "#e6edf3" : "#0f172a" }}>
-                        <span style={{ display: "flex", color: noteShared ? accent : "#8b949e" }}>
-                          {noteShared
-                            ? <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.4c1.7.8 3 2.7 3 5.6"/></svg>
-                            : <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>}
-                        </span>
-                        <span style={{ flex: 1, minWidth: 0 }}>
-                          <span style={{ display: "block", fontSize: 13, fontWeight: 700 }}>{lang === "en" ? "Share with friends" : "Partilhar com amigos"}</span>
-                          <span style={{ display: "block", fontSize: 11.5, color: "#8b949e", marginTop: 2 }}>{noteShared ? (lang === "en" ? "Friends see this text on your profile and in the feed." : "Os amigos veem este texto no teu perfil e no feed.") : (lang === "en" ? "Only you see it. Turn on to make it a review." : "Só tu vês. Liga para a tornares uma review.")}</span>
-                        </span>
-                        <span style={{ width: 38, height: 22, borderRadius: 7, background: noteShared ? accent : (darkMode ? "#2a323d" : "#cbd5e1"), position: "relative", flex: "none" }}>
-                          <span style={{ position: "absolute", top: 2, left: noteShared ? 18 : 2, width: 18, height: 18, borderRadius: 5, background: "#fff", transition: "left .15s" }} />
-                        </span>
-                      </button>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                        <button type="button" aria-pressed={noteShared} onClick={() => { const next = !noteShared; setNoteShared(next); if (next) setNoteInput(v => v.slice(0, MAX_REVIEW)); }}
+                          style={{ padding: "7px 12px", borderRadius: 6, fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", border: `1px solid ${noteShared ? (darkMode ? "#e6edf3" : "#0f172a") : (darkMode ? "rgba(255,255,255,0.14)" : "#cbd5e1")}`, background: noteShared ? (darkMode ? "#e6edf3" : "#0f172a") : "transparent", color: noteShared ? (darkMode ? "#0f172a" : "#fff") : (darkMode ? "#aab4c0" : "#475569") }}>
+                          {lang === "en" ? "Share with friends" : "Partilhar com amigos"}
+                        </button>
+                        <span style={{ fontSize: 11.5, color: "#8b949e", flex: 1, minWidth: 120 }}>{noteShared ? (lang === "en" ? "Friends see this on your profile and in the feed." : "Os amigos veem isto no teu perfil e no feed.") : (lang === "en" ? "Only you see it." : "Só tu vês.")}</span>
+                        <button type="button" onClick={saveNote} disabled={!noteDirty}
+                          style={{ padding: "7px 18px", borderRadius: 8, border: "none", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: noteDirty ? "pointer" : "default", background: noteDirty ? accent : (darkMode ? "rgba(255,255,255,0.07)" : "#e2e8f0"), color: noteDirty ? "#fff" : "#8b949e", transition: "background .15s, color .15s" }}>
+                          {noteDirty ? (lang === "en" ? "Save" : "Guardar") : (lang === "en" ? "Saved" : "Guardado")}
+                        </button>
+                      </div>
                       </div>
                       {isChapterType && libItem.userStatus === "assistindo" && (
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

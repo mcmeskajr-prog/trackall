@@ -2,15 +2,19 @@ import { useState, useMemo } from "react";
 import { gradientFor } from "../lib/utils";
 import { MEDIA_TYPES, mediaLabel } from "../config/constants";
 import { reviewsOf } from "../lib/reviews";
+import { useReviewLikes } from "../lib/useReviewLikes";
+import { ReviewLikeButton } from "./ReviewLikeButton";
 
 // ─── Separador «Reviews»: o item e o texto que a pessoa deixou, do mais recente para o mais antigo ───
 // isOwn: o teu perfil → inclui as notas privadas (marcadas) e tem o filtro Partilhadas / Privadas.
 // Perfil de amigo → só as reviews que ele partilhou (a nota privada nunca chega cá).
-export function ProfileTabReviews({ items, isOwn = false, accent, darkMode, isMobileDevice, lang, onOpen, name = "" }) {
+export function ProfileTabReviews({ items, isOwn = false, accent, darkMode, isMobileDevice, lang, onOpen, name = "", meId = null, ownerId = null }) {
   const en = lang === "en";
   const [filter, setFilter] = useState("all");
   const [open, setOpen] = useState({});
   const all = useMemo(() => reviewsOf(items, isOwn), [items, isOwn]);
+  const likeTargets = useMemo(() => all.filter(r => r.shared).map(r => ({ ownerId: ownerId || meId, mediaId: r.item.id })), [all, ownerId, meId]);
+  const likes = useReviewLikes(meId, likeTargets);
   const privCount = all.filter(r => !r.shared).length;
   const list = filter === "shared" ? all.filter(r => r.shared) : filter === "private" ? all.filter(r => !r.shared) : all;
 
@@ -61,6 +65,7 @@ export function ProfileTabReviews({ items, isOwn = false, accent, darkMode, isMo
                     : <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>}
                   {shared ? (en ? "Shared" : "Partilhada") : (en ? "Private" : "Privada")}
                 </span>}
+                {shared && <span style={{ marginLeft: "auto" }}><ReviewLikeButton count={likes.count(ownerId || meId, item.id)} liked={likes.liked(ownerId || meId, item.id)} onToggle={!isOwn && meId && ownerId && ownerId !== meId ? () => likes.toggle(ownerId, item.id) : null} accent={accent} darkMode={darkMode} lang={lang} /></span>}
               </div>
               <div style={{ marginTop: 10, padding: "10px 14px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 13.5, lineHeight: 1.6, color: fg, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
                 ...(long && !isOpen ? { display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" } : {}) }}>{text}</div>

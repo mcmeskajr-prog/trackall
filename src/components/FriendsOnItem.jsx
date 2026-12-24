@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { supa } from "../config/supabase";
 import { normalizeMediaId } from "../lib/mediaIds";
 import { FriendAvatar } from "./FriendAvatar";
 import { STATUS_OPTIONS, statusLabel } from "../config/constants";
+import { useReviewLikes } from "../lib/useReviewLikes";
+import { ReviewLikeButton } from "./ReviewLikeButton";
 
 // Cópia em memória dos amigos aceites (evita refazer o pedido a cada item aberto)
 let friendsCache = { uid: "", ts: 0, info: {} };
@@ -45,8 +47,11 @@ export function useFriendsOnItem(user, item, fromFriendId) {
 export const hasOwnText = (mine) => !!String(mine?.review || mine?.userNote || "").trim();
 
 // Conteúdo do separador «Reviews»: a tua review/nota primeiro, depois os amigos que têm o item
-export function FriendsOnItem({ rows = [], mine = null, user, accent, darkMode, lang }) {
+export function FriendsOnItem({ rows = [], mine = null, item = null, user, accent, darkMode, lang }) {
   const en = lang === "en";
+  const mediaId = item?.id ? normalizeMediaId(item.id, item.type) : "";
+  const likeTargets = useMemo(() => [...rows.filter(r => r.review).map(r => ({ ownerId: r.userId, mediaId })), ...(user?.id ? [{ ownerId: user.id, mediaId }] : [])], [rows, mediaId, user?.id]);
+  const likes = useReviewLikes(user?.id, likeTargets);
   const myText = String(mine?.review || mine?.userNote || "").trim();
   const myShared = !!String(mine?.review || "").trim();
   if (!rows.length && !myText) return null;
@@ -64,6 +69,7 @@ export function FriendsOnItem({ rows = [], mine = null, user, accent, darkMode, 
               {Number(mine?.userRating) > 0 && <span style={{ marginLeft: "auto", fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>★ {ratingText(Number(mine.userRating))}</span>}
             </div>
             <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{myText}</div>
+            {myShared && user?.id && <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 2 }}><ReviewLikeButton count={likes.count(user.id, mediaId)} accent={accent} darkMode={darkMode} lang={lang} /></div>}
           </div>
         </div>
       )}
@@ -77,6 +83,7 @@ export function FriendsOnItem({ rows = [], mine = null, user, accent, darkMode, 
               <span style={{ marginLeft: "auto", fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>{r.userRating ? `★ ${ratingText(r.userRating)}` : "—"}</span>
             </div>
             {r.review && <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.review}</div>}
+            {r.review && <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 2 }}><ReviewLikeButton count={likes.count(r.userId, mediaId)} liked={likes.liked(r.userId, mediaId)} onToggle={() => likes.toggle(r.userId, mediaId)} accent={accent} darkMode={darkMode} lang={lang} /></div>}
           </div>
         </div>
       ))}

@@ -86,7 +86,7 @@ function Section({ title, count, children, muted, accent, right }) {
   );
 }
 
-export function FriendProfile({ info, data, library, onBack, onRemove, onOpenItem, onOpenList }) {
+export function FriendProfile({ info, data, library, onBack, onRemove, onOpenItem, onOpenList, meId = null }) {
   const theme = useTheme();
   const { darkMode, isMobileDevice, panelBg } = theme;
   const { lang } = useLang();
@@ -484,7 +484,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
           <div style={isV2 ? { maxWidth: 1600, margin: "0 auto", padding: "0 32px", boxSizing: "border-box" } : undefined}><ProfileTabDiario items={libItems} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} /></div>
         )}
         {tab === "reviews" && (
-          <ProfileTabReviews items={libItems} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} name={name} />
+          <ProfileTabReviews items={libItems} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} name={name} meId={meId} ownerId={info?.id} />
         )}
       </div>
     </ThemeContext.Provider>

@@ -856,7 +856,7 @@ export function ProfileView(props) {
       )}
 
       {profileTab === "reviews" && (
-        <ProfileTabReviews items={items} isOwn accent={accent} darkMode={panelDM} isMobileDevice={isMobileDevice} lang={lang} onOpen={onOpen} />
+        <ProfileTabReviews items={items} isOwn meId={currentUserId} accent={accent} darkMode={panelDM} isMobileDevice={isMobileDevice} lang={lang} onOpen={onOpen} />
       )}
 
       {/* Tab Diário */}
@@ -888,7 +888,7 @@ export function ProfileView(props) {
                   key={tl.id} tl={tl}
                   onOpen={onViewTierlist}
                   onLike={onLikeTierlist}
-                  liked={userLikes.includes(tl.id)}
+                  liked={userLikes.includes(String(tl.id))}
                   currentUserId={currentUserId}
                   onDelete={onDeleteTierlist}
                 />
@@ -922,7 +922,7 @@ export function ProfileView(props) {
                   key={col.id} col={col}
                   onOpen={onViewCollection}
                   onLike={onLikeCollection}
-                  liked={(userCollectionLikes || []).includes(col.id)}
+                  liked={(userCollectionLikes || []).includes(String(col.id))}
                   currentUserId={currentUserId}
                   onDelete={onDeleteCollection}
                 />
