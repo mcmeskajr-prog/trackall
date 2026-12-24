@@ -15,7 +15,7 @@ import { ActionIcon } from "./ActionIcon";
 import { CompletedPanel } from "./CompletedPanel";
 import { resolveIgdbId } from "../api/igdbResolve";
 import { reviewOf, MAX_REVIEW } from "../lib/reviews";
-import { FriendsOnItem } from "./FriendsOnItem";
+import { FriendsOnItem, useFriendsOnItem, hasOwnText } from "./FriendsOnItem";
 
 export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, onUpdateRating, onUpdateDate, onRewatch, onChangeCover, onUpdateLastChapter, onClose, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onUpdateDuration, onUpdateTags, onUpdateNote, user = null, tmdbKey, workerUrl, showNotif = () => {}, setView = () => {}, setLibSearch = () => {} }) {
   const { accent, darkMode, isMobileDevice } = useTheme();
@@ -314,6 +314,10 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
   const matchedLib = findLibraryEntry(library, currentItem.id, currentItem.type);
   const inLib = !!matchedLib;
   const libItem = matchedLib?.item;
+  const friendRows = useFriendsOnItem(user, currentItem, currentItem?.fromFriendId);
+  const reviewCount = friendRows.length + (hasOwnText(libItem) ? 1 : 0);
+  const hasReviews = reviewCount > 0;
+  useEffect(() => { if (modalTab === "reviews" && !hasReviews) setModalTab("info"); }, [modalTab, hasReviews]);
   const coverProg = libItem ? { ...libItem, type: libItem.type || currentItem.type, totalChapters: libItem.totalChapters || currentItem.chapters || currentItem.episodes || detailExtra?.chapters || detailExtra?.episodes || 0 } : null;
   const isChapterType = CHAPTER_TYPES.includes(currentItem.type);
   const coverSrc = libItem?.customCover || currentItem.customCover || currentItem.cover;
@@ -485,11 +489,11 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
               </div>
 
               {/* Tabs */}
-              {(hasCast || hasRelations || hasMedia) && (
+              {(hasCast || hasRelations || hasMedia || hasReviews) && (
                 <div style={{ display: "flex", marginTop: 20, borderBottom: `1px solid ${darkMode ? "#21262d" : "#e2e8f0"}` }}>
-                  {["info", ...(hasCast ? ["cast"] : []), ...(hasRelations ? ["relacoes"] : []), ...(hasMedia ? ["media"] : [])].map(tab => (
+                  {["info", ...(hasReviews ? ["reviews"] : []), ...(hasCast ? ["cast"] : []), ...(hasRelations ? ["relacoes"] : []), ...(hasMedia ? ["media"] : [])].map(tab => (
                     <button key={tab} onClick={() => setModalTab(tab)} style={{ padding: isMobileDevice ? "8px 12px" : "8px 16px", background: "none", border: "none", borderBottom: `2px solid ${modalTab === tab ? accent : "transparent"}`, color: modalTab === tab ? accent : "#8b949e", cursor: "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit", transition: "color 0.15s", marginBottom: -1, whiteSpace: "nowrap", flexShrink: 1, minWidth: 0 }}>
-                      {tab === "info" ? "Info" : tab === "cast" ? (isAniList ? (lang === "en" ? "Characters" : "Personagens") : "Cast") : tab === "relacoes" ? (lang === "en" ? "Relations" : "Relações") : "Media"}
+                      {tab === "info" ? "Info" : tab === "reviews" ? `Reviews · ${reviewCount}` : tab === "cast" ? (isAniList ? (lang === "en" ? "Characters" : "Personagens") : "Cast") : tab === "relacoes" ? (lang === "en" ? "Relations" : "Relações") : "Media"}
                     </button>
                   ))}
                 </div>
@@ -684,7 +688,6 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                     </div>
                   )}
 
-                  <FriendsOnItem user={user} item={currentItem} mine={libItem} fromFriendId={currentItem?.fromFriendId} accent={accent} darkMode={darkMode} lang={lang} />
 
                   {/* Recomendações */}
                   {recommendations.length > 0 && (
@@ -794,6 +797,12 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
               )}
 
               {/* Tab: Cast / Personagens */}
+              {modalTab === "reviews" && hasReviews && (
+                <div style={{ marginTop: 12 }}>
+                  <FriendsOnItem rows={friendRows} mine={libItem} user={user} accent={accent} darkMode={darkMode} lang={lang} />
+                </div>
+              )}
+
               {modalTab === "cast" && (
                 <div style={{ marginTop: 16 }}>
                   {detailLoading ? (

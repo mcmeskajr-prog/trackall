@@ -17,16 +17,13 @@ async function friendInfoMap(userId) {
 
 const ratingText = (v) => { const n = v > 10 ? v / 10 : v; return Number.isInteger(n) ? String(n) : n.toFixed(1); };
 
-// Bloco «Amigos neste item» (separador Info do detalhe): estado, nota e review partilhada de cada amigo que o tem
-export function FriendsOnItem({ user, item, mine = null, fromFriendId, accent, darkMode, lang }) {
-  const en = lang === "en";
+// Amigos que têm este item (estado, nota, review partilhada). Devolve [] enquanto carrega ou se não houver.
+export function useFriendsOnItem(user, item, fromFriendId) {
   const [rows, setRows] = useState([]);
-  const [all, setAll] = useState(false);
   const mediaId = item?.id ? normalizeMediaId(item.id, item.type) : "";
-
   useEffect(() => {
     let dead = false;
-    setRows([]); setAll(false);
+    setRows([]);
     if (!user?.id || !mediaId) return;
     (async () => {
       try {
@@ -42,18 +39,21 @@ export function FriendsOnItem({ user, item, mine = null, fromFriendId, accent, d
     })();
     return () => { dead = true; };
   }, [user?.id, mediaId, fromFriendId]);
+  return rows;
+}
 
+export const hasOwnText = (mine) => !!String(mine?.review || mine?.userNote || "").trim();
+
+// Conteúdo do separador «Reviews»: a tua review/nota primeiro, depois os amigos que têm o item
+export function FriendsOnItem({ rows = [], mine = null, user, accent, darkMode, lang }) {
+  const en = lang === "en";
   const myText = String(mine?.review || mine?.userNote || "").trim();
   const myShared = !!String(mine?.review || "").trim();
   if (!rows.length && !myText) return null;
   const muted = "#8b949e", line = darkMode ? "rgba(255,255,255,0.08)" : "#e2e8f0", text = darkMode ? "#e6edf3" : "#0f172a";
-  const shown = all ? rows : rows.slice(0, 3);
+  const shown = rows;
   return (
-    <div style={{ marginTop: 22 }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 4 }}>
-        <h4 style={{ fontSize: 11, fontWeight: 800, color: muted, textTransform: "uppercase", letterSpacing: "0.1em", margin: 0 }}>{en ? "Reviews and friends" : "Reviews e amigos"} · {rows.length + (myText ? 1 : 0)}</h4>
-        {rows.length > 3 && <button onClick={() => setAll(v => !v)} style={{ background: "none", border: "none", color: accent, fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer", padding: 0 }}>{all ? (en ? "Show less" : "Ver menos") : (en ? "See all" : "Ver todos")}</button>}
-      </div>
+    <div style={{ marginTop: 6 }}>
       {myText && (
         <div style={{ display: "flex", gap: 12, padding: "12px 0", borderTop: `1px solid ${line}` }}>
           <FriendAvatar src={user?.avatar} name={en ? "You" : "Tu"} size={32} />
