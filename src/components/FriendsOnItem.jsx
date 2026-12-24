@@ -66,10 +66,12 @@ export function FriendsOnItem({ rows = [], mine = null, item = null, user, accen
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span style={{ fontSize: 13.5, fontWeight: 800, color: text }}>{en ? "You" : "Tu"}</span>
               <span style={{ fontSize: 12, color: muted }}>{myShared ? (en ? "Shared with friends" : "Partilhada com amigos") : (en ? "Private note · only you" : "Nota privada · só tu vês")}</span>
-              {Number(mine?.userRating) > 0 && <span style={{ marginLeft: "auto", fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>★ {ratingText(Number(mine.userRating))}</span>}
+              <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 12 }}>
+                {myShared && user?.id && <ReviewLikeButton count={likes.count(user.id, mediaId)} accent={accent} darkMode={darkMode} lang={lang} />}
+                {Number(mine?.userRating) > 0 && <span style={{ fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>★ {ratingText(Number(mine.userRating))}</span>}
+              </span>
             </div>
             <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{myText}</div>
-            {myShared && user?.id && <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 2 }}><ReviewLikeButton count={likes.count(user.id, mediaId)} accent={accent} darkMode={darkMode} lang={lang} /></div>}
           </div>
         </div>
       )}
@@ -80,10 +82,12 @@ export function FriendsOnItem({ rows = [], mine = null, item = null, user, accen
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <button type="button" onClick={() => onOpenFriend && onOpenFriend(r.userId, r.info)} className="friend-name-link" style={{ background: "none", border: "none", padding: 0, fontFamily: "inherit", fontSize: 13.5, fontWeight: 800, color: text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", cursor: onOpenFriend ? "pointer" : "default", textAlign: "left" }}>{r.info.name || "—"}</button>
               <span style={{ fontSize: 12, color: muted }}>{(() => { const o = STATUS_OPTIONS.find(x => x.id === r.userStatus); return o ? statusLabel(o, lang) : ""; })()}</span>
-              <span style={{ marginLeft: "auto", fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>{r.userRating ? `★ ${ratingText(r.userRating)}` : "—"}</span>
+              <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 12 }}>
+                {r.review && <ReviewLikeButton count={likes.count(r.userId, mediaId)} liked={likes.liked(r.userId, mediaId)} onToggle={() => likes.toggle(r.userId, mediaId)} accent={accent} darkMode={darkMode} lang={lang} />}
+                <span style={{ fontSize: 13.5, fontWeight: 800, color: "#f5c04a" }}>{r.userRating ? `★ ${ratingText(r.userRating)}` : "—"}</span>
+              </span>
             </div>
             {r.review && <div style={{ marginTop: 8, padding: "10px 12px", borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 13, lineHeight: 1.55, color: text, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.review}</div>}
-            {r.review && <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 2 }}><ReviewLikeButton count={likes.count(r.userId, mediaId)} liked={likes.liked(r.userId, mediaId)} onToggle={() => likes.toggle(r.userId, mediaId)} accent={accent} darkMode={darkMode} lang={lang} /></div>}
           </div>
         </div>
       ))}

@@ -396,35 +396,36 @@ const supa = {
     return out;
   },
 
-  // ─── Feed: likes dos amigos ───
-  // Likes recentes dos amigos já com o alvo resolvido (lista, tier list ou review). Alvos que não se conseguem ler são ignorados.
-  async getFriendsLikes(friendIds, limit = 30) {
-    const ids = [...new Set(friendIds || [])];
-    if (!ids.length) return [];
-    const { data: likes, error } = await supabase.from('likes').select('user_id, kind, target_id, owner_id, created_at')
-      .in('user_id', ids).order('created_at', { ascending: false }).limit(limit);
-    if (error) { console.warn('getFriendsLikes:', error.message); return []; }
+  // ─── Feed: quem gostou das TUAS listas, tier lists e reviews ───
+  // A regra da base de dados só deixa o dono ver estes likes. Devolve eventos com o alvo resolvido e o perfil de quem deu like.
+  async getLikesOnMine(userId, limit = 20) {
+    if (!userId) return [];
+    const { data: likes, error } = await supabase.from('likes').select('user_id, kind, target_id, created_at')
+      .neq('user_id', userId).order('created_at', { ascending: false }).limit(limit);
+    if (error) { console.warn('getLikesOnMine:', error.message); return []; }
     const rows = likes || [];
+    if (!rows.length) return [];
     const idsOf = (k) => [...new Set(rows.filter(r => r.kind === k).map(r => r.target_id))];
-    const reviews = rows.filter(r => r.kind === 'review').map(r => { const i = r.target_id.indexOf(':'); return { key: r.target_id, owner: r.target_id.slice(0, i), media: r.target_id.slice(i + 1) }; });
-    const [cols, tiers, revRows] = await Promise.all([
-      idsOf('collection').length ? supabase.from('collections').select('*').in('id', idsOf('collection')) : { data: [] },
-      idsOf('tierlist').length ? supabase.from('tierlists').select('*').in('id', idsOf('tierlist')) : { data: [] },
-      reviews.length ? supabase.from('library').select('user_id, media_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, rating:data->>userRating, review:data->>review')
-        .in('user_id', [...new Set(reviews.map(r => r.owner))]).in('media_id', [...new Set(reviews.map(r => r.media))]) : { data: [] },
+    const mediaIds = [...new Set(rows.filter(r => r.kind === 'review').map(r => r.target_id.slice(r.target_id.indexOf(':') + 1)))];
+    const [cols, tiers, revRows, profs] = await Promise.all([
+      idsOf('collection').length ? supabase.from('collections').select('*').in('id', idsOf('collection')).eq('user_id', userId) : { data: [] },
+      idsOf('tierlist').length ? supabase.from('tierlists').select('*').in('id', idsOf('tierlist')).eq('user_id', userId) : { data: [] },
+      mediaIds.length ? supabase.from('library').select('media_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, rating:data->>userRating, review:data->>review').eq('user_id', userId).in('media_id', mediaIds) : { data: [] },
+      supa._lightProfiles(rows.map(r => r.user_id)),
     ]);
     const colBy = Object.fromEntries((cols.data || []).map(r => [String(r.id), { ...r, kind: 'list' }]));
     const tierBy = Object.fromEntries((tiers.data || []).map(r => [String(r.id), { ...r, kind: 'tier' }]));
-    const revBy = Object.fromEntries((revRows.data || []).map(r => [`${r.user_id}:${r.media_id}`, r]));
+    const revBy = Object.fromEntries((revRows.data || []).map(r => [`${userId}:${r.media_id}`, r]));
     const out = [];
     rows.forEach(l => {
       const at = Date.parse(l.created_at) || 0;
-      if (l.kind === 'collection' && colBy[l.target_id]) out.push({ by: l.user_id, at, kind: 'list', row: colBy[l.target_id] });
-      else if (l.kind === 'tierlist' && tierBy[l.target_id]) out.push({ by: l.user_id, at, kind: 'tier', row: tierBy[l.target_id] });
+      const by = l.user_id, who = profs[by] || { id: by };
+      if (l.kind === 'collection' && colBy[l.target_id]) out.push({ by, who, at, kind: 'list', row: colBy[l.target_id] });
+      else if (l.kind === 'tierlist' && tierBy[l.target_id]) out.push({ by, who, at, kind: 'tier', row: tierBy[l.target_id] });
       else if (l.kind === 'review' && revBy[l.target_id]) {
         const r = revBy[l.target_id];
-        if (!String(r.review || '').trim()) return; // a review já não está partilhada
-        out.push({ by: l.user_id, at, kind: 'review', ownerId: r.user_id, item: { id: r.media_id, title: r.title || '', type: r.type || '', cover: r.cover || null, thumbnailUrl: r.thumb || null, customCover: r.customCover && !String(r.customCover).startsWith('data:') ? r.customCover : null } });
+        if (!String(r.review || '').trim()) return;
+        out.push({ by, who, at, kind: 'review', item: { id: r.media_id, title: r.title || '', type: r.type || '', cover: r.cover || null, thumbnailUrl: r.thumb || null, customCover: r.customCover && !String(r.customCover).startsWith('data:') ? r.customCover : null } });
       }
     });
     return out;

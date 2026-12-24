@@ -40,8 +40,8 @@ export function HomeFriendsActivity({ user, onOpenItem, onOpenList, onOpenFriend
         const infoById = {};
         fr.filter(f => f.status === "accepted").forEach(f => { const i = f.requester_id === user.id ? f.addressee : f.requester; if (i?.id) infoById[i.id] = i; });
         const ids = Object.keys(infoById);
-        if (!ids.length) { cache = { uid: user.id, ts: Date.now(), events: [], infoById }; if (!dead) setState(cache); return; }
-        const [act, likes] = await Promise.all([supa.getFriendsActivity(ids, 80), supa.getFriendsLikes(ids, 30)]);
+        const [act, likes] = await Promise.all([ids.length ? supa.getFriendsActivity(ids, 80) : [], supa.getLikesOnMine(user.id, 20)]);
+        likes.forEach(l => { if (l.who?.id && !infoById[l.who.id]) infoById[l.who.id] = l.who; });
         const events = buildActivityEvents(act.filter(i => i.review), likes);
         cache = { uid: user.id, ts: Date.now(), events, infoById };
         if (!dead) setState(cache);
@@ -57,20 +57,16 @@ export function HomeFriendsActivity({ user, onOpenItem, onOpenList, onOpenFriend
   const text = darkMode ? "#e6edf3" : "#0f172a";
   const line = darkMode ? "rgba(255,255,255,0.09)" : "rgba(15,23,42,0.12)";
   const nameOf = (id) => infoById[id]?.name || infoById[id]?.username || (id === user.id ? (en ? "you" : "ti") : "—");
-  const heart = <svg width="12" height="12" viewBox="0 0 24 24" fill={HEART_RED} stroke={HEART_RED} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: "-1px", marginRight: 5 }}><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" /></svg>;
+  const heart = <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={HEART_RED} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: "-1px", marginRight: 5 }}><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" /></svg>;
   const b = (s) => <strong style={{ color: text, fontWeight: 800 }}>{s}</strong>;
 
   const describe = (e) => {
     const who = b(nameOf(e.by));
     if (e.type === "review") return { head: <>{who} {en ? "wrote a review" : "escreveu uma review"}</>, item: e.item, rating: e.item.userRating, snippet: e.item.review, open: () => onOpenItem && onOpenItem(slim(e.item, e.by)) };
     const l = e.like;
-    if (l.kind === "review") {
-      const mine = l.ownerId === user.id;
-      return { head: <>{heart}{who} {en ? "liked" : "gostou d"}{en ? (mine ? " your review" : <> {b(nameOf(l.ownerId))}'s review</>) : (mine ? "a tua review" : <>a review de {b(nameOf(l.ownerId))}</>)}</>, item: l.item, open: () => onOpenItem && onOpenItem(slim(l.item, l.ownerId)) };
-    }
-    const noun = l.kind === "tier" ? (en ? "tier list" : "tier list") : (en ? "list" : "lista");
-    const mine = l.row.user_id === user.id;
-    return { head: <>{heart}{who} {en ? `liked ${mine ? "your" : "the"} ${noun}` : `gostou da ${mine ? "tua " : ""}${noun}`} <span style={{ color: text }}>«{l.row.title}»</span></>, open: () => onOpenList && onOpenList(l.row) };
+    if (l.kind === "review") return { like: true, head: <>{who} {en ? "liked your review" : "gostou da tua review"}</>, item: l.item, open: () => onOpenItem && onOpenItem(slim(l.item, null)) };
+    const noun = l.kind === "tier" ? "tier list" : (en ? "list" : "lista");
+    return { like: true, head: <>{who} {en ? `liked your ${noun}` : `gostou da tua ${noun}`} <span style={{ color: text }}>«{l.row.title}»</span></>, open: () => onOpenList && onOpenList(l.row) };
   };
   // Item sem dados pessoais do amigo (só o que identifica o título)
   const slim = (i, friendId) => ({ id: i.id, title: i.title, type: i.type, cover: i.cover, thumbnailUrl: i.thumbnailUrl, customCover: i.customCover, fromFriendId: friendId || null });
@@ -81,23 +77,26 @@ export function HomeFriendsActivity({ user, onOpenItem, onOpenList, onOpenFriend
         <div style={{ fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 800, color: muted, whiteSpace: "nowrap" }}>{en ? "Friends' activity" : "Atividade dos amigos"}</div>
         <span style={{ flex: 1, height: 1, background: line }} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(380px, 100%), 1fr))", gap: 10 }}>
+      <div style={{ maxWidth: 760 }}>
         {events.map((e, idx) => {
           const d = describe(e);
           const info = infoById[e.by] || {};
           const src = d.item && (d.item.customCover || d.item.cover || d.item.thumbnailUrl);
           return (
             <div key={`${e.type}-${e.by}-${e.at}-${idx}`} role="button" tabIndex={0} onClick={d.open} onKeyDown={(k) => { if (k.key === "Enter") d.open(); }}
-              style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: 12, borderRadius: 10, cursor: "pointer", border: `1px solid ${line}`, background: darkMode ? "rgba(255,255,255,0.025)" : "rgba(15,23,42,0.025)" }}>
-              <button type="button" onClick={(ev) => { ev.stopPropagation(); onOpenFriend && onOpenFriend(e.by, info); }} aria-label={info.name || ""} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", flexShrink: 0 }}>
-                <FriendAvatar src={info.avatar} name={info.name || info.username} size={32} />
+              style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 2px", cursor: "pointer", borderTop: idx ? `1px solid ${line}` : "none" }}>
+              <button type="button" onClick={(ev) => { ev.stopPropagation(); onOpenFriend && onOpenFriend(e.by, info); }} aria-label={info.name || ""} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", flexShrink: 0, alignSelf: "flex-start" }}>
+                <FriendAvatar src={info.avatar} name={info.name || info.username} size={30} />
               </button>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 13, color: muted, lineHeight: 1.45 }}>{d.head} <span style={{ fontSize: 11.5, whiteSpace: "nowrap" }}>· {timeAgo(e.at, en)}</span></div>
-                {d.item && <div style={{ marginTop: 3, fontSize: 13.5, fontWeight: 700, color: text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.item.title}{d.rating > 0 && <span style={{ marginLeft: 8, color: "#f5c04a", fontWeight: 800 }}>★ {ratingText(d.rating)}</span>}</div>}
-                {d.snippet && <div style={{ marginTop: 6, padding: "8px 10px", borderRadius: 8, background: darkMode ? "rgba(255,255,255,0.04)" : "#f1f5f9", fontSize: 12.5, lineHeight: 1.5, color: text, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{d.snippet}</div>}
+                <div style={{ fontSize: 13, color: muted, lineHeight: 1.4, display: "flex", gap: 8, alignItems: "baseline" }}>
+                  <span style={{ flex: 1, minWidth: 0 }}>{d.like && heart}{d.head}</span>
+                  <span style={{ fontSize: 11.5, whiteSpace: "nowrap", opacity: 0.8 }}>{timeAgo(e.at, en)}</span>
+                </div>
+                {d.item && <div style={{ marginTop: 2, fontSize: 13, fontWeight: 700, color: text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.item.title}{d.rating > 0 && <span style={{ marginLeft: 8, color: "#f5c04a", fontWeight: 800 }}>★ {ratingText(d.rating)}</span>}</div>}
+                {d.snippet && <div style={{ marginTop: 3, fontSize: 12.5, lineHeight: 1.5, color: muted, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{d.snippet}</div>}
               </div>
-              {src && <div style={{ width: 38, aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", flexShrink: 0, background: "rgba(255,255,255,0.06)" }}><CoverImg src={src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(ev) => { ev.currentTarget.style.display = "none"; }} /></div>}
+              {src && <div style={{ width: 32, aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", flexShrink: 0, background: "rgba(255,255,255,0.06)" }}><CoverImg src={src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(ev) => { ev.currentTarget.style.display = "none"; }} /></div>}
             </div>
           );
         })}
