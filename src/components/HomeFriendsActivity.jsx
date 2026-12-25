@@ -40,9 +40,9 @@ export function HomeFriendsActivity({ user, onOpenItem, onOpenList, onOpenFriend
         const infoById = {};
         fr.filter(f => f.status === "accepted").forEach(f => { const i = f.requester_id === user.id ? f.addressee : f.requester; if (i?.id) infoById[i.id] = i; });
         const ids = Object.keys(infoById);
-        const [act, likes] = await Promise.all([ids.length ? supa.getFriendsActivity(ids, 80) : [], supa.getLikesOnMine(user.id, 20)]);
+        const [act, likes] = await Promise.all([ids.length ? supa.getFriendsReviews(ids, 30) : [], supa.getLikesOnMine(user.id, 20)]);
         likes.forEach(l => { if (l.who?.id && !infoById[l.who.id]) infoById[l.who.id] = l.who; });
-        const events = buildActivityEvents(act.filter(i => i.review), likes);
+        const events = buildActivityEvents(act, likes);
         cache = { uid: user.id, ts: Date.now(), events, infoById };
         if (!dead) setState(cache);
       } catch (e) { console.warn("[TrackAll] atividade dos amigos:", e?.message || e); }
