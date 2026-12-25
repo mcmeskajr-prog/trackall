@@ -19,7 +19,7 @@ let feedCache = { key: "", ts: 0, items: [] };
 const DAY = 86400000;
 const startOfDay = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
-export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpenItem, onOpenList, onGoSearch }) {
+export function FeedTab({ user, accepted, getFriendInfo, library, onOpenFriend, onOpenItem, onOpenList, onGoSearch }) {
   const { accent, darkMode, isMobileDevice, panelBg } = useTheme();
   const { lang } = useLang();
   const en = lang === "en";
@@ -30,6 +30,8 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
   const [loading, setLoading] = useState(!(feedCache.key === key && feedCache.items.length));
   const [error, setError] = useState(false);
   const [listEvents, setListEvents] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [likes, setLikes] = useState([]);
   const [statusF, setStatusF] = useState("all");
   const [typeF, setTypeF] = useState("all");
 
@@ -58,11 +60,20 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
     return () => { dead = true; };
   }, [key]);
 
+  // Reviews dos amigos e likes nas TUAS listas, tier lists e reviews
+  useEffect(() => {
+    let dead = false;
+    if (!friendIds.length) { setReviews([]); } else supa.getFriendsReviews(friendIds, 30).then(r => { if (!dead) setReviews(r); }).catch(() => {});
+    if (user?.id) supa.getLikesOnMine(user.id, 30).then(l => { if (!dead) setLikes(l); }).catch(() => {});
+    return () => { dead = true; };
+  }, [key, user?.id]);
+
   const infoById = useMemo(() => {
     const m = {};
     accepted.forEach(f => { const i = getFriendInfo(f); if (i?.id) m[i.id] = i; });
+    likes.forEach(l => { if (l.who?.id && !m[l.who.id]) m[l.who.id] = l.who; });
     return m;
-  }, [accepted]);
+  }, [accepted, likes]);
 
   const typesPresent = useMemo(() => MEDIA_TYPES.slice(1).filter(t => items.some(i => i.type === t.id)), [items]);
   const filtered = useMemo(() => items.filter(i => (statusF === "all" || i.userStatus === statusF) && (typeF === "all" || i.type === typeF)), [items, statusF, typeF]);
@@ -84,20 +95,24 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
     const entries = [
       ...filtered.map(it => ({ it, at: it.addedAt })),
       ...(showLists ? listEvents.map(e => ({ e, at: Date.parse(e.at) || 0 })) : []),
+      ...(showLists ? reviews.map(rv => ({ rv, at: rv.reviewAt })) : []),
+      ...(showLists ? likes.map(lk => ({ lk, at: lk.at })) : []),
     ].filter(x => x.at).sort((x, y) => y.at - x.at);
     entries.forEach(en0 => {
       const lab = label(en0.at);
       let sec = secs[secs.length - 1];
       if (!sec || sec.label !== lab) { sec = { label: lab, groups: [] }; secs.push(sec); }
       if (en0.e) { sec.groups.push({ list: en0.e }); return; }
+      if (en0.rv) { sec.groups.push({ rv: en0.rv }); return; }
+      if (en0.lk) { sec.groups.push({ lk: en0.lk }); return; }
       const it = en0.it;
       const day = startOfDay(it.addedAt);
       const last = sec.groups[sec.groups.length - 1];
-      if (last && !last.list && last.userId === it.userId && last.day === day && last.status === it.userStatus) last.items.push(it);
+      if (last && !last.list && !last.rv && !last.lk && last.userId === it.userId && last.day === day && last.status === it.userStatus) last.items.push(it);
       else sec.groups.push({ userId: it.userId, day, status: it.userStatus, items: [it] });
     });
     return secs;
-  }, [filtered, listEvents, statusF, typeF, en]);
+  }, [filtered, listEvents, reviews, likes, statusF, typeF, en]);
 
   const timeAgo = (ts) => timeAgoAt(ts, en);
 
@@ -152,7 +167,49 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
     );
   };
 
+  const heartIcon = <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#ef4a5a" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: "-1px", marginRight: 5 }}><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" /></svg>;
+
+  // Review de um amigo, ou like de um amigo numa coisa TUA
+  const renderSocial = (g) => {
+    const isLike = !!g.lk;
+    const ev = g.lk || g.rv;
+    const uid = isLike ? ev.by : ev.userId;
+    const info = infoById[uid] || {};
+    const name = info.name || info.username || (en ? "User" : "Utilizador");
+    const at = isLike ? ev.at : ev.reviewAt;
+    const item = isLike ? (ev.kind === "review" ? ev.item : null) : ev;
+    const listRow = isLike && ev.kind !== "review" ? ev.row : null;
+    const noun = isLike ? (ev.kind === "review" ? (en ? "review" : "review") : ev.kind === "tier" ? "tier list" : (en ? "list" : "lista")) : "";
+    const what = isLike ? (en ? `liked your ${noun}` : `gostou da tua ${noun}`) : (en ? "wrote a review" : "escreveu uma review");
+    const open = () => { if (listRow) onOpenList && onOpenList(listRow); else if (item && onOpenItem) onOpenItem(item); };
+    return (
+      <div style={{ ...card, padding: 14 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+          <button onClick={() => onOpenFriend && onOpenFriend(uid, info)} aria-label={name} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", display: "flex" }}>
+            <FriendAvatar src={info.avatar} name={name} size={36} ring={info.accent || `${accent}66`} />
+          </button>
+          <div style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.35, color: muted }}>
+            <button onClick={() => onOpenFriend && onOpenFriend(uid, info)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 800, color: text }}>{name}</button>
+            {" "}{isLike && heartIcon}{what}
+          </div>
+          <span style={{ fontSize: 11, color: muted, flexShrink: 0 }}>{timeAgo(at)}</span>
+        </div>
+        {item && (
+          <div style={{ display: "flex", gap: 12, marginTop: 12 }}>
+            {cover(item, 48, 72, 8)}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div onClick={open} style={{ fontSize: 14, fontWeight: 800, color: text, lineHeight: 1.25, cursor: "pointer", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}{!isLike && item.userRating > 0 && <span style={{ marginLeft: 8 }}><Rating v={item.userRating} /></span>}</div>
+              {!isLike && <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.5, color: muted, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{item.review}</div>}
+            </div>
+          </div>
+        )}
+        {listRow && <div onClick={open} style={{ marginTop: 10, fontSize: 14, fontWeight: 800, color: text, cursor: "pointer" }}>«{listRow.title}»</div>}
+      </div>
+    );
+  };
+
   const renderGroup = (g) => {
+    if (g.rv || g.lk) return renderSocial(g);
     const info = infoById[g.userId] || {};
     const name = info.name || info.username || (en ? "User" : "Utilizador");
     const first = g.items[0];
@@ -242,7 +299,7 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
         </div>
       ) : error && items.length === 0 ? (
         empty(en ? "Couldn't load the feed" : "Não foi possível carregar o feed", en ? "Check your connection and try again." : "Verifica a ligação e tenta outra vez.", ctaBtn(en ? "Try again" : "Tentar de novo", () => load(true)))
-      ) : filtered.length === 0 ? (
+      ) : sections.length === 0 ? (
         empty(items.length ? (en ? "Nothing matches these filters" : "Nada com estes filtros") : (en ? "No recent activity yet" : "Ainda sem atividade recente"), items.length ? null : (en ? "When your friends complete or start something, it shows up here." : "Quando os teus amigos completarem ou começarem algo, aparece aqui."))
       ) : (
         <div style={{ padding: "0 16px", display: "flex", flexDirection: "column", gap: 22 }}>
@@ -255,7 +312,7 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 {sec.groups.map((g, i) => g.list
                   ? <div key={`${g.list.kind}-${g.list.row.id}-${i}`}><ListEventCard e={g.list} info={infoById[g.list.row.user_id] || {}} width="auto" onOpenList={onOpenList} onOpenFriend={onOpenFriend} /></div>
-                  : <div key={`${g.userId}-${g.day}-${g.status}-${i}`}>{renderGroup(g)}</div>)}
+                  : <div key={`${g.userId || (g.rv || g.lk).id || i}-${g.day}-${g.status}-${i}`}>{renderGroup(g)}</div>)}
               </div>
             </section>
           ))}

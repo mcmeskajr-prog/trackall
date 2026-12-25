@@ -239,7 +239,7 @@ export function FriendsView({ user, library = {}, onOpenItem, onOpenList, openFr
 
       {tab === "feed" && (
         loading ? <div style={{ padding: `0 ${side}px` }}><Skeleton height={88} radius={16} light={!darkMode} style={{ marginBottom: 10 }} /><Skeleton height={88} radius={16} light={!darkMode} /></div>
-        : <FeedTab accepted={accepted} getFriendInfo={getFriendInfo} library={library} onOpenFriend={openFriend} onOpenItem={openItem} onOpenList={onOpenList} onGoSearch={() => setTab("search")} />
+        : <FeedTab user={user} accepted={accepted} getFriendInfo={getFriendInfo} library={library} onOpenFriend={openFriend} onOpenItem={openItem} onOpenList={onOpenList} onGoSearch={() => setTab("search")} />
       )}
 
       {tab === "friends" && (

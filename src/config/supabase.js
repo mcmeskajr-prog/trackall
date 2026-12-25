@@ -297,6 +297,30 @@ const supa = {
     return (data || []).map(clean).filter(i => i.addedAt && i.title).sort((a, b) => b.addedAt - a.addedAt).slice(0, limit);
   },
 
+  // Reviews partilhadas dos amigos (de qualquer estado), mais recentes primeiro
+  async getFriendsReviews(friendIds, limit = 40) {
+    const ids = [...new Set(friendIds || [])];
+    if (!ids.length) return [];
+    const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userRating:data->>userRating, addedAt:data->>addedAt, review:data->>review, reviewAt:data->>reviewAt";
+    let { data, error } = await supabase.from('library').select(cols).in('user_id', ids)
+      .not('media_id', 'like', '\\_\\_%').not('data->>review', 'is', null).neq('data->>review', '')
+      .order('data->>reviewAt', { ascending: false, nullsFirst: false }).limit(limit);
+    if (error) {
+      console.warn('getFriendsReviews: consulta otimizada falhou, a usar fallback —', error.message);
+      const res = await supabase.from('library').select(cols).in('user_id', ids).limit(1500);
+      if (res.error) { console.warn('getFriendsReviews:', res.error.message); return []; }
+      data = (res.data || []).filter(r => r.review && String(r.review).trim() && !String(r.media_id).startsWith('__'));
+    }
+    return (data || []).map(r => ({
+      id: r.media_id, userId: r.user_id, title: r.title || '', type: r.type || '',
+      cover: r.cover || null, thumbnailUrl: r.thumb || null,
+      customCover: r.customCover && !String(r.customCover).startsWith('data:') ? r.customCover : null,
+      userRating: num(r.userRating), addedAt: num(r.addedAt),
+      review: String(r.review || '').trim().slice(0, 600), reviewAt: num(r.reviewAt) || num(r.addedAt),
+    })).filter(i => i.title && i.review && i.reviewAt).sort((a, b) => b.reviewAt - a.reviewAt).slice(0, limit);
+  },
+
   // Amigos que têm este item: estado, nota e review partilhada (nunca a nota privada). Uma só consulta.
   async getFriendsItemInfo(friendIds, mediaId) {
     const ids = [...new Set(friendIds || [])];
