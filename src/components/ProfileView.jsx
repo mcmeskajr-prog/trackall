@@ -378,8 +378,8 @@ export function ProfileView(props) {
   const pageBg = (bgSeparateDevices ? bgColorMobile : bgColor) || bgColor || "#0d1117";
   const flatProfile = isMobileDevice && !editing && !!profile.banner && !profile.hideBannerMobile; // perfil sem moldura (banner a toda a largura)
   const cardProps = {
-    profile, avatar: currentAvatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit: isMobileDevice ? openEditModal : startEditing,
-    onPersonalize: isMobileDevice ? () => setPersonalizing(true) : null, onSettings: isMobileDevice ? () => setProfileTab("definicoes") : null, onSignOut,
+    profile, avatar: currentAvatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit: isMobileDevice ? () => setPersonalizing(true) : startEditing,
+    onPersonalize: null, onSettings: isMobileDevice ? () => setProfileTab("definicoes") : null, onSignOut,
     onPickFeatured: onSetFeatured ? () => setShowFeaturedPicker(true) : null, onFilter: onOpenLibrary,
     onSaveNote: onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null,
   };
@@ -449,10 +449,10 @@ export function ProfileView(props) {
   return (
     <>
     {isMobileDevice && personalizing && createPortal(
-      <div style={{ position: "fixed", inset: 0, zIndex: 800, background: pageBg, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: 170 }}>
+      <div style={{ position: "fixed", inset: 0, zIndex: 800, background: pageBg, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: 24 }}>
         <div style={{ position: "sticky", top: 0, zIndex: 2, display: "flex", alignItems: "center", gap: 10, padding: "calc(10px + env(safe-area-inset-top)) 12px 10px", background: pageBg }}>
           <button type="button" onClick={() => setPersonalizing(false)} aria-label={lang === "en" ? "Back" : "Voltar"} style={{ width: 40, height: 40, borderRadius: 12, border: "none", background: darkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.07)", color: darkMode ? "#e6edf3" : "#0f172a", fontSize: 20, cursor: "pointer" }}>←</button>
-          <div style={{ fontSize: 18, fontWeight: 800, color: darkMode ? "#e6edf3" : "#0f172a" }}>{lang === "en" ? "Customise" : "Personalizar"}</div>
+          <div style={{ fontSize: 18, fontWeight: 800, color: darkMode ? "#e6edf3" : "#0f172a" }}>{lang === "en" ? "Edit profile" : "Editar perfil"}</div>
         </div>
         <div style={{ padding: "0 16px", maxWidth: 600, margin: "0 auto" }}><PersonalizeMobile {...personalizeProps} /></div>
       </div>, document.body)}
@@ -549,7 +549,7 @@ export function ProfileView(props) {
       {/* Layout novo do PC: banner + identidade (em todos os separadores, menos Definições, que mantém o cabeçalho antigo) */}
       {v2 && profileTab !== "definicoes" && (
         <ProfileHeaderPC profile={profile} avatar={currentAvatar} items={items} userEmail={userEmail} hideEmail={hideEmail}
-          onEdit={openEditModal} onSettings={() => setProfileTab("definicoes")} onFilter={onOpenLibrary} panelBg={panelBg ? computedPanelBg : null} />
+          onEdit={() => setPersonalizing(true)} onSettings={() => setProfileTab("definicoes")} onFilter={onOpenLibrary} panelBg={panelBg ? computedPanelBg : null} />
       )}
 
       {/* Perfil sem moldura: banner a toda a largura, depois os separadores */}
@@ -601,8 +601,8 @@ export function ProfileView(props) {
             userEmail={userEmail}
             hideEmail={hideEmail}
             onOpen={onOpen}
-            onEdit={startEditing}
-            onPersonalize={isMobileDevice ? () => setPersonalizing(true) : null}
+            onEdit={isMobileDevice ? () => setPersonalizing(true) : startEditing}
+            onPersonalize={null}
             onSettings={isMobileDevice ? () => setProfileTab("definicoes") : null}
             onSignOut={onSignOut}
             onPickFeatured={onSetFeatured ? () => setShowFeaturedPicker(true) : null}

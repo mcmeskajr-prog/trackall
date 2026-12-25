@@ -42,7 +42,8 @@ export function PersonalizeMobile({
     url: saved.url, style: saved.style, hide: !!profile.hideBannerMobile, accent, bgMode: saved.url && saved.style.g !== 0 ? "auto" : (curImg ? "image" : ((curBg || "").toLowerCase() === tintFrom(accent).bg ? "accent" : "color")),
     bgColor: curBg, bgImage: curImg || "", panel: panelBg, opacity: panelOpacity,
     ov: Math.round(overlayAlpha(bgOverlay) * 100), blur: bgBlur || 0, legible: !!legiblePanels,
-  }), [profile.banner, accent, curBg, curImg, panelBg, panelOpacity, bgOverlay, bgBlur, legiblePanels]); // eslint-disable-line
+    name: profile.name || "", bio: profile.bio || "", hideEmail: !!profile.hideEmail,
+  }), [profile.banner, profile.name, profile.bio, profile.hideEmail, accent, curBg, curImg, panelBg, panelOpacity, bgOverlay, bgBlur, legiblePanels]); // eslint-disable-line
   const [d, setD] = useState(initial);
   const [sheet, setSheet] = useState(null); // "banner" | "color" | "bg" | "picker"
   const [crop, setCrop] = useState(null);   // { src, type }
@@ -66,7 +67,7 @@ export function PersonalizeMobile({
   const followChanged = d.style.a !== initial.style.a, urlChanged = d.url !== initial.url;
   // a cor do banner só entra quando o banner (ou a opção "acompanha") muda; senão mantém-se a cor da app
   const effAccent = follow && d.url && bannerAcc && (urlChanged || followChanged) ? bannerAcc : d.accent;
-  const pick4 = (x) => JSON.stringify({ u: x.url, h: x.hide, s: x.style, m: x.bgMode, c: x.bgColor, i: x.bgImage, p: x.panel, o: x.opacity, v: x.ov, l: x.blur, g: x.legible });
+  const pick4 = (x) => JSON.stringify({ u: x.url, h: x.hide, s: x.style, m: x.bgMode, c: x.bgColor, i: x.bgImage, p: x.panel, o: x.opacity, v: x.ov, l: x.blur, g: x.legible, n: x.name, b: x.bio, e: x.hideEmail });
   const dirty = pick4(d) !== pick4(initial) || effAccent !== accent;
   const tint = tintFrom(effAccent);
   const bgEff = d.bgMode === "accent" ? tint.bg : d.bgColor;
@@ -134,7 +135,8 @@ export function PersonalizeMobile({
     const before = { ...initial, accent };
     const bannerStr = joinBanner(d.url, { ...d.style, g: d.bgMode === "auto" ? 1 : 0 });
     const toColor = d.bgMode === "color" || d.bgMode === "accent";
-    if (bannerStr !== (profile.banner || "") || !!d.hide !== !!profile.hideBannerMobile) await onUpdateProfile({ ...profile, banner: bannerStr, hideBannerMobile: !!d.hide });
+    const profChanged = d.name !== initial.name || d.bio !== initial.bio || !!d.hideEmail !== !!initial.hideEmail;
+    if (bannerStr !== (profile.banner || "") || !!d.hide !== !!profile.hideBannerMobile || profChanged) await onUpdateProfile({ ...profile, banner: bannerStr, hideBannerMobile: !!d.hide, name: d.name.trim() || profile.name, bio: d.bio, hideEmail: !!d.hideEmail });
     if (effAccent !== accent) onAccentChange(effAccent);
     if (toColor) { bgSeparateDevices ? onBgColorMobile(bgEff) : onBgChange(bgEff); }
     if (toColor || d.bgMode === "auto") { bgSeparateDevices ? onBgImageMobile("") : onBgImage(""); }
@@ -180,129 +182,151 @@ export function PersonalizeMobile({
     <button key={key || c} type="button" aria-label={c} onClick={onClick} style={{ width: 44, height: 44, borderRadius: "50%", flexShrink: 0, cursor: "pointer", padding: 0, background: c, border: `3px solid ${on ? "#fff" : (darkMode ? "rgba(255,255,255,0.12)" : "rgba(15,23,42,0.12)")}`, boxShadow: on ? `0 0 0 3px ${c}55` : "none" }} />
   );
 
+  const bgKind = d.bgMode === "image" ? "image" : (d.bgMode === "color" ? "color" : "auto");
+  const setBgKind = (k) => {
+    if (k === "auto") set({ bgMode: d.url && follow ? "auto" : "accent", bgImage: "" });
+    else if (k === "color") set({ bgMode: "color", bgColor: d.bgColor || bgEff, bgImage: "" });
+    else if (d.bgImage) set({ bgMode: "image" });
+    else bgFileRef.current?.click();
+  };
+  const [saveOpen, setSaveOpen] = useState(false);
+  const miniBtn = { padding: "7px 11px", borderRadius: 7, border: "none", background: "rgba(8,10,14,0.78)", color: "#fff", fontFamily: "inherit", fontSize: 12, fontWeight: 800, cursor: "pointer" };
+  const fieldLbl = { fontSize: 12, fontWeight: 700, color: muted, marginBottom: 6 };
+  const inputSt = { width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: 9, border: `1px solid ${line}`, background: darkMode ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.04)", color: text, fontFamily: "inherit", fontSize: 15, outline: "none" };
+  const secH = (t) => <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: muted, margin: "28px 0 12px" }}>{t}</div>;
+  const dot = (c, on, onClick, key, label) => (
+    <button key={key} type="button" aria-label={label || String(key)} title={label} onClick={onClick} style={{ width: 36, height: 36, borderRadius: 9, flexShrink: 0, cursor: "pointer", padding: 0, background: c, border: "none", outline: on ? `2px solid ${darkMode ? "#fff" : "#0f172a"}` : `1px solid ${line}`, outlineOffset: on ? 2 : 0 }} />
+  );
+
   return (
     <ThemeContext.Provider value={prevTheme}>
-      <div style={{ paddingBottom: dirty ? 96 : 12 }}>
-        {/* Pré-visualização ao vivo */}
-        <BannerHero urlOverride={d.url} styleOverride={{ ...d.style, g: 1 }} height={120} style={{ marginBottom: 6 }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-            <div style={{ width: 72, height: 72, borderRadius: "50%", overflow: "hidden", background: `linear-gradient(135deg, ${A}, ${A}88)`, boxShadow: `0 0 0 3px ${darkMode ? "#0b0d12" : "#fff"}, 0 0 0 5px ${A}`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 28, color: "#fff", opacity: busy === "avatar" ? 0.5 : 1 }}>
-              {profile.avatar ? <img src={profile.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (profile.name || "?").charAt(0).toUpperCase()}
-            </div>
-            <div style={{ fontSize: 21, fontWeight: 800, marginTop: 10 }}>{profile.name || (en ? "User" : "Utilizador")}</div>
-            <div style={{ marginTop: 10, width: "100%", height: 38, borderRadius: 12, border: `1.5px solid ${A}`, background: `${A}14`, color: A, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 700 }}>{en ? "Edit profile" : "Editar perfil"}</div>
-          </div>
-          {busy === "banner" && <div style={{ position: "absolute", left: 18, right: 18, top: 14 }}><div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6, color: "#fff", textShadow: "0 1px 6px rgba(0,0,0,0.6)" }}>{en ? "Uploading banner…" : "A enviar o banner…"}</div><div style={{ height: 4, borderRadius: 3, background: "rgba(255,255,255,0.25)", overflow: "hidden" }}><div style={{ width: "40%", height: "100%", background: A, animation: "tbar 1.1s ease-in-out infinite alternate" }} /></div></div>}
-        </BannerHero>
+      <div style={{ paddingBottom: 96 }}>
         <style>{`@keyframes tbar{from{margin-left:0}to{margin-left:60%}}`}</style>
-        {err && <div role="alert" style={{ margin: "10px 0", padding: "10px 12px", borderRadius: 12, background: "#ef444418", border: "1px solid #ef444455", fontSize: 13, color: "#f87171" }}>{err}</div>}
-
-        {/* Três linhas */}
+        {err && <div role="alert" style={{ margin: "0 0 10px", padding: "10px 12px", borderRadius: 9, background: "#ef444418", border: "1px solid #ef444455", fontSize: 13, color: "#f87171" }}>{err}</div>}
         <input type="file" accept="image/*" ref={fileRef} onChange={pick("banner")} style={{ display: "none" }} />
         <input type="file" accept="image/*" ref={avatarRef} onChange={pick("avatar")} style={{ display: "none" }} />
         <input type="file" accept="image/*" ref={bgFileRef} onChange={onBgFile} style={{ display: "none" }} />
-        <div style={{ marginTop: 14, borderTop: `1px solid ${line}` }}>
-          <Row title="Banner" sub={d.url ? (en ? "Change or remove" : "Trocar ou remover") : (en ? "Add a top image" : "Adicionar imagem do topo")} onClick={() => setSheet("banner")}>
-            {d.url ? <div style={{ width: 56, height: 32, borderRadius: 8, overflow: "hidden" }}><img src={d.url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></div> : <div style={{ width: 56, height: 32, borderRadius: 8, border: `1.5px dashed ${muted}`, display: "flex", alignItems: "center", justifyContent: "center", color: muted }}>+</div>}
-          </Row>
-          <Row title={en ? "Photo" : "Foto"} sub={en ? "Your profile photo" : "A tua foto de perfil"} onClick={() => avatarRef.current?.click()}>
-            <div style={{ width: 34, height: 34, borderRadius: "50%", overflow: "hidden", background: `linear-gradient(135deg, ${A}, #222)`, boxShadow: `0 0 0 2px ${A}` }}>{profile.avatar && <img src={profile.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}</div>
-          </Row>
-          <div style={{ padding: "14px 0", borderBottom: `1px solid ${line}` }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <div style={{ fontSize: 15, fontWeight: 800 }}>{en ? "Colour" : "Cor"}</div>
-              <div style={{ fontSize: 11.5, color: muted }}>{en ? "Accent and background follow it" : "Destaque e fundo acompanham"}</div>
+
+        {/* Perfil: banner, foto, nome, bio */}
+        <div style={{ position: "relative", filter: busy === "banner" ? "blur(2px)" : "none", transition: "filter .3s" }}>
+          <BannerHero urlOverride={d.url} styleOverride={{ ...d.style, g: 1 }} height={150} style={{ borderRadius: 12, overflow: "hidden" }}>
+            <div style={{ position: "absolute", right: 10, bottom: 10, display: "flex", gap: 8 }}>
+              <button type="button" onClick={() => fileRef.current?.click()} style={miniBtn}>{d.url ? (en ? "Change banner" : "Trocar banner") : (en ? "Add banner" : "Adicionar banner")}</button>
+              {d.url && <button type="button" onClick={() => setSheet("banner")} style={miniBtn}>{en ? "Frame" : "Enquadrar"}</button>}
             </div>
-            <div style={{ display: "flex", gap: 12, overflowX: "auto", scrollbarWidth: "none", margin: "12px -16px 0", padding: "2px 16px 4px" }}>
-              {d.url && bannerSwatch && (
-                <div onClick={pickBanner} style={swBtn}>
-                  {circle(bannerSwatch, d.bgMode === "auto" && follow, pickBanner, "ban")}
-                  <span style={swLbl(d.bgMode === "auto" && follow)}>✦ {en ? "Banner" : "Banner"}</span>
-                </div>
-              )}
-              {STYLE_PRESETS.map((p) => {
-                const on = themeOn(p);
-                return (
-                  <div key={p.id} onClick={() => applyPreset(p)} style={swBtn}>
-                    {circle(isLight(p.bg) ? `linear-gradient(135deg, ${p.bg} 50%, ${p.accent} 50%)` : p.accent, on, () => applyPreset(p), p.id)}
-                    <span style={swLbl(on)}>{colorName(p.name, lang)}</span>
-                  </div>
-                );
-              })}
-              <div onClick={() => setSheet("picker")} style={swBtn}>
-                <span style={{ width: 44, height: 44, borderRadius: "50%", border: `2px dashed ${muted}`, display: "flex", alignItems: "center", justifyContent: "center", color: muted, fontSize: 20 }}>+</span>
-                <span style={swLbl(false)}>{en ? "Other" : "Outra"}</span>
-              </div>
-            </div>
-          </div>
-          <div style={{ padding: "14px 0", borderBottom: `1px solid ${line}` }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <div style={{ fontSize: 15, fontWeight: 800 }}>{en ? "Background colour" : "Cor de fundo"}</div>
-              <div style={{ fontSize: 11.5, color: muted }}>{d.bgMode === "image" ? (en ? "Wallpaper in use" : "A usar wallpaper") : ""}</div>
-            </div>
-            <div style={{ display: "flex", gap: 12, overflowX: "auto", scrollbarWidth: "none", margin: "12px -16px 0", padding: "2px 16px 4px" }}>
-              <div onClick={() => set({ bgMode: d.url && follow ? "auto" : "accent", bgImage: "" })} style={swBtn}>
-                {circle(tint.bg, d.bgMode === "accent" || d.bgMode === "auto", () => set({ bgMode: d.url && follow ? "auto" : "accent", bgImage: "" }), "bg-auto")}
-                <span style={swLbl(d.bgMode === "accent" || d.bgMode === "auto")}>{en ? "Auto" : "Automático"}</span>
-              </div>
-              {BG_PRESETS.map((p) => {
-                const on = d.bgMode === "color" && (d.bgColor || "").toLowerCase() === p.value.toLowerCase();
-                return (
-                  <div key={p.name} onClick={() => set({ bgMode: "color", bgColor: p.value, bgImage: "" })} style={swBtn}>
-                    {circle(p.value, on, () => set({ bgMode: "color", bgColor: p.value, bgImage: "" }), `bg-${p.name}`)}
-                    <span style={swLbl(on)}>{colorName(p.name, lang)}</span>
-                  </div>
-                );
-              })}
-              <div onClick={() => setSheet("bgpicker")} style={swBtn}>
-                <span style={{ width: 44, height: 44, borderRadius: "50%", border: `2px dashed ${muted}`, display: "flex", alignItems: "center", justifyContent: "center", color: muted, fontSize: 20 }}>+</span>
-                <span style={swLbl(false)}>{en ? "Other" : "Outra"}</span>
-              </div>
-            </div>
-          </div>
-          <div style={{ padding: "14px 0", borderBottom: `1px solid ${line}` }}>
-            <div style={{ fontSize: 15, fontWeight: 800 }}>{en ? "Accent at the top" : "Cor de destaque no topo"}</div>
-            <div style={{ fontSize: 11.5, color: muted, marginTop: 2 }}>{en ? "The coloured glow at the top of every page" : "O brilho colorido no topo de todas as páginas"}</div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
-              {[["all", en ? "Glow at the top" : "Brilho no topo"], ["none", en ? "Never" : "Nunca"]].map(([v, l]) => {
-                const on = v === "none" ? topAcc === "none" : topAcc !== "none";
-                return <button key={v} type="button" onClick={() => setTopAcc(v)} style={{ padding: "10px 16px", borderRadius: 12, fontFamily: "inherit", fontSize: 13.5, fontWeight: 700, cursor: "pointer", border: `1.5px solid ${on ? A : line}`, background: on ? `${A}22` : "transparent", color: on ? A : text }}>{l}</button>;
-              })}
-            </div>
-          </div>
-          <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 0", background: "none", border: "none", borderBottom: more ? "none" : `1px solid ${line}`, color: text, fontFamily: "inherit", cursor: "pointer" }}>
-            <span style={{ fontSize: 15, fontWeight: 800 }}>{en ? "More options" : "Mais opções"}</span>
-            <span style={{ color: muted, fontSize: 16, transform: more ? "rotate(90deg)" : "none", transition: "transform .2s" }}>›</span>
+          </BannerHero>
+          {busy === "banner" && <div style={{ position: "absolute", left: 14, right: 14, top: 12 }}><div style={{ height: 4, borderRadius: 3, background: "rgba(255,255,255,0.25)", overflow: "hidden" }}><div style={{ width: "40%", height: "100%", background: "#fff", animation: "tbar 1s ease-in-out infinite alternate" }} /></div></div>}
+        </div>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: 14, margin: "-34px 0 18px 14px", position: "relative" }}>
+          <button type="button" onClick={() => avatarRef.current?.click()} aria-label={en ? "Change photo" : "Trocar foto"} style={{ position: "relative", width: 76, height: 76, borderRadius: "50%", padding: 0, border: `3px solid ${darkMode ? "#0b0d12" : "#fff"}`, background: `linear-gradient(135deg, ${A}, ${A}88)`, cursor: "pointer", flex: "none", color: "#fff", fontWeight: 800, fontSize: 28 }}>
+            <span style={{ position: "absolute", inset: 0, borderRadius: "50%", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              {profile.avatar ? <img src={profile.avatar} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (d.name || "?").charAt(0).toUpperCase()}
+            </span>
+            <span style={{ position: "absolute", right: -4, bottom: -2, width: 26, height: 26, borderRadius: 8, background: darkMode ? "#262e3a" : "#e2e8f0", color: darkMode ? "#fff" : "#0f172a", display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${darkMode ? "#0b0d12" : "#fff"}` }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+            </span>
           </button>
-          {more && (
-            <div style={{ paddingBottom: 14, borderBottom: `1px solid ${line}` }}>
-              {/* Wallpaper */}
-              <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>Wallpaper</div>
-              {d.bgMode === "image" && d.bgImage ? (<>
-                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                  <div style={{ width: 56, height: 56, borderRadius: 12, background: `center/cover url(${d.bgImage})`, border: `1px solid ${line}`, flexShrink: 0 }} />
-                  <button type="button" onClick={() => bgFileRef.current?.click()} style={linkBtn}>{en ? "Change" : "Trocar"}</button>
-                  <button type="button" onClick={() => set({ bgImage: "", bgMode: d.url && follow ? "auto" : "accent" })} style={{ ...linkBtn, color: "#f87171" }}>{en ? "Remove" : "Remover"}</button>
-                </div>
-                {[[en ? "Darken" : "Escurecer", "ov", 0, 90], [en ? "Blur" : "Desfoque", "blur", 0, 20]].map(([l, k, mn, mx]) => (
-                  <div key={k} style={{ marginTop: 10 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 800 }}><span>{l}</span><span style={{ color: muted }}>{d[k]}{k === "ov" ? "%" : "px"}</span></div>
-                    <input type="range" min={mn} max={mx} step={1} value={d[k]} onChange={(e) => set({ [k]: parseInt(e.target.value, 10) })} style={{ width: "100%", accentColor: A }} />
-                  </div>))}
-              </>) : (
-                <button type="button" onClick={() => bgFileRef.current?.click()} style={{ width: "100%", height: 44, borderRadius: 12, border: `1.5px dashed ${muted}`, background: "transparent", color: text, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>+ {en ? "Choose a wallpaper" : "Escolher wallpaper"}</button>
-              )}
-              {/* Transparência */}
-              <div style={{ marginTop: 18 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 800, marginBottom: 6 }}>
-                  <span>{en ? "Panel transparency" : "Transparência dos painéis"}</span><span style={{ color: muted }}>{Math.round(100 - d.opacity)}%</span>
-                </div>
-                <input type="range" min={35} max={100} step={1} value={d.opacity} onChange={(e) => set({ opacity: parseInt(e.target.value, 10) })} style={{ width: "100%", accentColor: A }} aria-label={en ? "Panel transparency" : "Transparência dos painéis"} />
-                <div style={{ fontSize: 11.5, color: muted, marginTop: 2 }}>{en ? "Text colour adjusts automatically." : "A cor do texto ajusta-se automaticamente."}</div>
+          <span style={{ fontSize: 12, color: muted, paddingBottom: 6 }}>{en ? "Tap to change your photo" : "Toca para trocar a foto"}</span>
+        </div>
+        <label style={{ display: "block", marginBottom: 12 }}>
+          <div style={fieldLbl}>{en ? "Name" : "Nome"}</div>
+          <input value={d.name} maxLength={40} onChange={(e) => set({ name: e.target.value })} style={inputSt} />
+        </label>
+        <label style={{ display: "block", marginBottom: 12 }}>
+          <div style={fieldLbl}>Bio</div>
+          <textarea value={d.bio} maxLength={200} rows={3} onChange={(e) => set({ bio: e.target.value })} style={{ ...inputSt, resize: "none", lineHeight: 1.45 }} />
+        </label>
+        <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: muted, cursor: "pointer" }}>
+          <input type="checkbox" checked={!!d.hideEmail} onChange={(e) => set({ hideEmail: e.target.checked })} style={{ accentColor: A, margin: 0, width: 16, height: 16 }} />
+          {en ? "Hide my email on the profile" : "Esconder o meu email no perfil"}
+        </label>
+
+        {/* Aparência */}
+        {secH(en ? "Appearance" : "Aparência")}
+        <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>{en ? "Accent colour" : "Cor de destaque"}</div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          {d.url && bannerSwatch && dot(bannerSwatch, d.bgMode === "auto" && follow, pickBanner, "ban", en ? "From the banner" : "Do banner")}
+          {STYLE_PRESETS.map((pr) => dot(isLight(pr.bg) ? `linear-gradient(135deg, ${pr.bg} 50%, ${pr.accent} 50%)` : pr.accent, themeOn(pr), () => applyPreset(pr), pr.id, colorName(pr.name, lang)))}
+          <button type="button" onClick={() => setSheet("picker")} aria-label={en ? "Another colour" : "Outra cor"} style={{ width: 36, height: 36, borderRadius: 9, border: `1.5px dashed ${muted}`, background: "transparent", color: muted, fontSize: 18, cursor: "pointer", fontFamily: "inherit" }}>+</button>
+        </div>
+
+        <div style={{ fontSize: 13, fontWeight: 700, margin: "20px 0 8px" }}>{en ? "Background" : "Fundo"}</div>
+        <div style={{ display: "flex", gap: 4, padding: 4, borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)", border: `1px solid ${line}` }}>
+          {[["auto", en ? "Automatic" : "Automático"], ["color", en ? "Colour" : "Cor"], ["image", "Wallpaper"]].map(([k, l]) => {
+            const on = bgKind === k;
+            return <button key={k} type="button" onClick={() => setBgKind(k)} style={{ flex: 1, height: 36, borderRadius: 7, border: "none", fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer", background: on ? (darkMode ? "rgba(255,255,255,0.14)" : "#fff") : "transparent", color: on ? text : muted }}>{l}</button>;
+          })}
+        </div>
+        {bgKind === "auto" && <div style={{ fontSize: 11.5, color: muted, margin: "6px 0 0" }}>{d.url && follow ? (en ? "Follows the banner colour." : "Segue a cor do banner.") : (en ? "Follows the accent colour." : "Segue a cor de destaque.")}</div>}
+        {bgKind === "color" && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
+            {BG_PRESETS.map((pr) => dot(pr.value, d.bgMode === "color" && (d.bgColor || "").toLowerCase() === pr.value.toLowerCase(), () => set({ bgMode: "color", bgColor: pr.value, bgImage: "" }), `bg-${pr.name}`, colorName(pr.name, lang)))}
+            <button type="button" onClick={() => setSheet("bgpicker")} aria-label={en ? "Another colour" : "Outra cor"} style={{ width: 36, height: 36, borderRadius: 9, border: `1.5px dashed ${muted}`, background: "transparent", color: muted, fontSize: 18, cursor: "pointer", fontFamily: "inherit" }}>+</button>
+          </div>
+        )}
+        {bgKind === "image" && (
+          <div style={{ marginTop: 12 }}>
+            {d.bgImage ? (<>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{ width: 56, height: 56, borderRadius: 9, background: `center/cover url(${d.bgImage})`, border: `1px solid ${line}`, flexShrink: 0 }} />
+                <button type="button" onClick={() => bgFileRef.current?.click()} style={linkBtn}>{en ? "Change" : "Trocar"}</button>
+                <button type="button" onClick={() => set({ bgImage: "", bgMode: d.url && follow ? "auto" : "accent" })} style={{ ...linkBtn, color: "#f87171" }}>{en ? "Remove" : "Remover"}</button>
               </div>
+              {[[en ? "Darken" : "Escurecer", "ov", 0, 90], [en ? "Blur" : "Desfoque", "blur", 0, 20]].map(([l, k, mn, mx]) => (
+                <div key={k} style={{ marginTop: 12 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 700 }}><span>{l}</span><span style={{ color: muted }}>{d[k]}{k === "ov" ? "%" : "px"}</span></div>
+                  <input type="range" min={mn} max={mx} step={1} value={d[k]} onChange={(e) => set({ [k]: parseInt(e.target.value, 10) })} style={{ width: "100%", accentColor: A }} />
+                </div>))}
+            </>) : (
+              <button type="button" onClick={() => bgFileRef.current?.click()} style={{ width: "100%", height: 46, borderRadius: 9, border: `1.5px dashed ${muted}`, background: "transparent", color: text, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{en ? "+ Choose a wallpaper" : "+ Escolher wallpaper"}</button>
+            )}
+          </div>
+        )}
+        <div style={{ marginTop: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 700, marginBottom: 6 }}>
+            <span>{en ? "Panel transparency" : "Transparência dos painéis"}</span><span style={{ color: muted }}>{Math.round(100 - d.opacity)}%</span>
+          </div>
+          <input type="range" min={35} max={100} step={1} value={d.opacity} onChange={(e) => set({ opacity: parseInt(e.target.value, 10) })} style={{ width: "100%", accentColor: A }} aria-label={en ? "Panel transparency" : "Transparência dos painéis"} />
+        </div>
+
+        {/* Temas */}
+        {secH(en ? "Themes" : "Temas")}
+        <div style={{ fontSize: 12, color: muted, margin: "-6px 0 12px" }}>{en ? "Save the current look and come back to it. Hold a theme to delete it." : "Guarda o aspeto atual e volta a ele quando quiseres. Mantém o dedo num tema para o apagar."}</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
+          {themes.map((t) => (
+            <button key={t.name} type="button" onClick={() => applySaved(t)}
+              onPointerDown={() => { const id = setTimeout(() => { if (window.confirm(en ? `Delete the theme “${t.name}”?` : `Apagar o tema «${t.name}»?`)) delTheme(t); }, 650); window.__tkThemeLP = id; }}
+              onPointerUp={() => clearTimeout(window.__tkThemeLP)} onPointerLeave={() => clearTimeout(window.__tkThemeLP)} onContextMenu={(e) => e.preventDefault()}
+              style={{ padding: 8, borderRadius: 9, border: `1px solid ${line}`, background: "transparent", color: text, fontFamily: "inherit", cursor: "pointer", textAlign: "left", minWidth: 0 }}>
+              <div style={{ height: 30, borderRadius: 6, background: `linear-gradient(135deg, ${t.bgColor || "#111"} 45%, ${t.accent || A} 45%)`, border: `1px solid ${line}` }} />
+              <div style={{ fontSize: 12, fontWeight: 800, marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</div>
+            </button>
+          ))}
+          <button type="button" onClick={() => setSaveOpen((o) => !o)} style={{ padding: 8, minHeight: 66, borderRadius: 9, border: `1.5px dashed ${line}`, background: "transparent", color: muted, fontFamily: "inherit", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{en ? "Save current look" : "Guardar o aspeto atual"}</button>
+        </div>
+        {saveOpen && (
+          <div style={{ marginTop: 12 }}>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input value={themeName} onChange={(e) => setThemeName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveCurrentTheme()} placeholder={en ? "Theme name" : "Nome do tema"} style={{ ...inputSt, flex: 1, minWidth: 0 }} />
+              <button type="button" onClick={() => { saveCurrentTheme(); setSaveOpen(false); }} disabled={!themeName.trim()} style={{ padding: "0 16px", borderRadius: 9, border: "none", background: A, color: onAccentColor(A), fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer", opacity: themeName.trim() ? 1 : 0.4 }}>{en ? "Save" : "Guardar"}</button>
+            </div>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: muted, margin: "10px 0 0" }}>
+              <input type="checkbox" checked={withProfile} onChange={(e) => setWithProfile(e.target.checked)} style={{ accentColor: A, margin: 0, width: 16, height: 16 }} />
+              {en ? "Also save my banner and profile photo" : "Guardar também o banner e a foto de perfil"}
+            </label>
+          </div>
+        )}
+
+        {/* Avançado (fechado por defeito) */}
+        <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 0", marginTop: 26, background: "none", border: "none", borderTop: `1px solid ${line}`, borderBottom: more ? "none" : `1px solid ${line}`, color: text, fontFamily: "inherit", cursor: "pointer" }}>
+          <span style={{ fontSize: 15, fontWeight: 800 }}>{en ? "Advanced" : "Avançado"}</span>
+          <span style={{ color: muted, fontSize: 16, transform: more ? "rotate(90deg)" : "none", transition: "transform .2s" }}>›</span>
+        </button>
+        {more && (
+          <div style={{ paddingBottom: 14, borderBottom: `1px solid ${line}` }}>
               {/* Leitura garantida */}
               {onLegiblePanels && d.bgMode === "image" && d.bgImage && (
-                <div style={{ marginTop: 18 }}>
+                <div style={{ marginTop: 20 }}>
                   <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 2 }}>{en ? "Guarantee readability" : "Garantir leitura"}</div>
                   <div style={{ fontSize: 11.5, color: muted, marginBottom: 8, lineHeight: 1.45 }}>{en ? "Dark glass panels and light text over any wallpaper. Darkens to at least 70% when turned on." : "Painéis em vidro escuro e texto claro sobre qualquer wallpaper. Ao ligar, escurece para pelo menos 70%."}</div>
                   <div style={{ display: "flex", gap: 6, padding: 4, borderRadius: 14, background: darkMode ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)" }}>
@@ -314,7 +338,7 @@ export function PersonalizeMobile({
               )}
               {/* Sincronização */}
               {onBgSeparateDevices && (
-                <div style={{ marginTop: 18 }}>
+                <div style={{ marginTop: 20 }}>
                   <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>{en ? "Apply background to" : "Aplicar o fundo a"}</div>
                   <div style={{ display: "flex", gap: 6, padding: 4, borderRadius: 14, background: darkMode ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)" }}>
                     {[[false, en ? "PC and phone" : "PC e telemóvel"], [true, en ? "Only this device" : "Só este dispositivo"]].map(([v, l]) => (
@@ -325,7 +349,7 @@ export function PersonalizeMobile({
                 </div>
               )}
               {/* Cor dos painéis */}
-              <div style={{ marginTop: 18 }}>
+              <div style={{ marginTop: 20 }}>
                 <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>{en ? "Panel colour" : "Cor dos painéis"}</div>
                 {d.bgMode === "accent" ? (
                   <div style={{ fontSize: 11.5, color: muted }}>{en ? "Follows the accent colour while the background is set to it." : "Acompanha a cor de destaque enquanto o fundo a seguir."}</div>
@@ -340,7 +364,7 @@ export function PersonalizeMobile({
               </div>
               {/* Contraste do texto (aplica logo) */}
               {(bgSeparateDevices ? onTextContrastMobile : onTextContrast) && (
-                <div style={{ marginTop: 18 }}>
+                <div style={{ marginTop: 20 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, fontWeight: 800, marginBottom: 6 }}>
                     <span>{en ? "Text contrast" : "Contraste do texto"}</span><span style={{ color: muted }}>{tcVal}%</span>
                   </div>
@@ -349,7 +373,7 @@ export function PersonalizeMobile({
                 </div>
               )}
               {/* Avaliação (aplica logo) */}
-              <div style={{ marginTop: 18 }}>
+              <div style={{ marginTop: 20 }}>
                 <div style={{ fontSize: 13, fontWeight: 800, marginBottom: 8 }}>{en ? "Rating control" : "Avaliação"}</div>
                 <div style={{ display: "flex", gap: 6, padding: 4, borderRadius: 14, background: darkMode ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)" }}>
                   {[["stars", en ? "Stars" : "Estrelas"], ["bar", en ? "Bar" : "Barra"]].map(([v, l]) => (
@@ -357,21 +381,26 @@ export function PersonalizeMobile({
                   ))}
                 </div>
               </div>
-              {/* Temas */}
-              <button type="button" onClick={() => setSheet("themes")} style={{ width: "100%", marginTop: 18, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 14px", borderRadius: 14, border: `1px solid ${line}`, background: "transparent", color: text, fontFamily: "inherit", cursor: "pointer" }}>
-                <span style={{ fontSize: 14, fontWeight: 800 }}>{en ? "My themes" : "Os meus temas"}</span>
-                <span style={{ fontSize: 12, color: muted }}>{themes.length ? (en ? `${themes.length} saved` : `${themes.length} guardados`) : (en ? "Save the current look" : "Guardar o aspeto atual")} ›</span>
-              </button>
-            </div>
-          )}
-        </div>
+              {/* Brilho no topo */}
+              <div style={{ marginTop: 20 }}>
+                <div style={{ fontSize: 13, fontWeight: 800 }}>{en ? "Glow at the top" : "Brilho no topo"}</div>
+                <div style={{ fontSize: 11.5, color: muted, marginTop: 2 }}>{en ? "The coloured glow at the top of every page" : "O brilho colorido no topo de todas as páginas"}</div>
+                <div style={{ display: "flex", gap: 6, padding: 4, borderRadius: 10, background: darkMode ? "rgba(255,255,255,0.06)" : "rgba(15,23,42,0.06)", marginTop: 8 }}>
+                  {[["all", en ? "On" : "Ligado"], ["none", en ? "Off" : "Desligado"]].map(([v, l]) => {
+                    const on = v === "none" ? topAcc === "none" : topAcc !== "none";
+                    return <button key={v} type="button" onClick={() => setTopAcc(v)} style={{ flex: 1, height: 36, borderRadius: 7, border: "none", fontFamily: "inherit", fontSize: 12.5, fontWeight: 800, cursor: "pointer", background: on ? (darkMode ? "rgba(255,255,255,0.14)" : "#fff") : "transparent", color: on ? text : muted }}>{l}</button>;
+                  })}
+                </div>
+              </div>
+          </div>
+        )}
       </div>
 
-      {/* Guardar / Cancelar (só quando há alterações) */}
-      {dirty && createPortal(
-        <div style={{ position: "fixed", left: 16, right: 16, bottom: "calc(84px + env(safe-area-inset-bottom))", zIndex: 900, display: "flex", gap: 10, padding: 10, borderRadius: 18, background: darkMode ? "rgba(20,16,22,0.94)" : "rgba(255,255,255,0.96)", border: `1px solid ${line}`, backdropFilter: "blur(10px)", boxShadow: "0 10px 30px rgba(0,0,0,0.4)" }}>
-          <button type="button" onClick={() => setD(initial)} style={{ flex: 1, height: 44, borderRadius: 12, border: `1px solid ${line}`, background: "transparent", color: text, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{en ? "Cancel" : "Cancelar"}</button>
-          <button type="button" onClick={commit} disabled={!!busy} style={{ flex: 1.5, height: 44, borderRadius: 12, border: "none", background: A, color: onAccentColor(A), fontFamily: "inherit", fontSize: 14, fontWeight: 800, cursor: "pointer", opacity: busy ? 0.6 : 1 }}>{en ? "Save" : "Guardar"}</button>
+      {/* Guardar: fixo em baixo */}
+      {createPortal(
+        <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 900, padding: "12px 16px calc(14px + env(safe-area-inset-bottom))", background: darkMode ? "rgba(14,16,22,0.96)" : "rgba(255,255,255,0.97)", borderTop: `1px solid ${line}`, backdropFilter: "blur(10px)", display: "flex", gap: 10 }}>
+          {dirty && <button type="button" onClick={() => setD(initial)} style={{ flex: 1, height: 46, borderRadius: 9, border: `1px solid ${line}`, background: "transparent", color: text, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{en ? "Cancel" : "Cancelar"}</button>}
+          <button type="button" onClick={commit} disabled={!dirty || !!busy} style={{ flex: 2, height: 46, borderRadius: 9, border: "none", background: dirty ? A : (darkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.08)"), color: dirty ? onAccentColor(A) : muted, fontFamily: "inherit", fontSize: 14, fontWeight: 800, cursor: dirty ? "pointer" : "default", opacity: busy ? 0.6 : 1 }}>{dirty ? (en ? "Save changes" : "Guardar alterações") : (en ? "Saved" : "Guardado")}</button>
         </div>, document.body)}
 
       {/* Aviso curto com Desfazer */}

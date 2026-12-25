@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { exportAllData } from "../lib/exportData";
 import { supabase } from "../config/supabase";
 import { AppearanceSettings } from "./AppearanceSettings";
@@ -32,11 +32,13 @@ export function ProfileSettings(props) {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
+  useEffect(() => { if (isMobileDevice && settingsSection === "aparencia") setSettingsSection("importar"); }, [isMobileDevice, settingsSection, setSettingsSection]);
+
   return (
       <div style={{ padding: isMobileDevice ? "16px 16px 40px" : "24px 32px 48px", display: "flex", flexDirection: isMobileDevice ? "column" : "row", gap: isMobileDevice ? 16 : 32, alignItems: "flex-start" }}>
         <nav aria-label={lang === "en" ? "Settings sections" : "Secções das definições"} style={isMobileDevice ? { display: "flex", gap: 8, overflowX: "auto", scrollbarWidth: "none", width: "100%" } : { width: 220, flexShrink: 0, display: "flex", flexDirection: "column", gap: 4, position: "sticky", top: 16 }}>
           {[
-            { id: "aparencia", label: lang === "en" ? "Appearance" : "Aparência" },
+            ...(isMobileDevice ? [] : [{ id: "aparencia", label: lang === "en" ? "Appearance" : "Aparência" }]),
             { id: "importar", label: lang === "en" ? "Import" : "Importar" },
             { id: "apis", label: "APIs" },
             ...(autoState ? [{ id: "auto", label: lang === "en" ? "Auto tracking" : "Track automático" }] : []),
