@@ -111,7 +111,11 @@ export function FeedTab({ user, accepted, getFriendInfo, library, onOpenFriend, 
       if (last && !last.list && !last.rv && !last.lk && last.userId === it.userId && last.day === day && last.status === it.userStatus) last.items.push(it);
       else sec.groups.push({ userId: it.userId, day, status: it.userStatus, items: [it] });
     });
-    return secs;
+    // Review escrita ao completar: fica dentro do cartão do item (só quando o cartão tem um único título)
+    const merged = new Set();
+    secs.forEach(sec => sec.groups.forEach(g => { if (g.items && g.items.length === 1 && g.items[0].review) merged.add(`${g.userId}|${g.items[0].id}`); }));
+    if (merged.size) secs.forEach(sec => { sec.groups = sec.groups.filter(g => !(g.rv && merged.has(`${g.rv.userId}|${g.rv.id}`))); });
+    return secs.filter(sec => sec.groups.length);
   }, [filtered, listEvents, reviews, likes, statusF, typeF, en]);
 
   const timeAgo = (ts) => timeAgoAt(ts, en);
@@ -241,6 +245,7 @@ export function FeedTab({ user, accepted, getFriendInfo, library, onOpenFriend, 
                 {mt && <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 700, color: muted }}><TypeIcon id={mt.id} />{mediaLabel(mt, lang)}</span>}
                 <Rating v={first.userRating} />
               </div>
+              {first.review && <div style={{ fontSize: 13, lineHeight: 1.5, color: muted, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{first.review}</div>}
               {m && (
                 <span style={{ alignSelf: "flex-start", fontSize: 11, fontWeight: 700, color: accent, background: `${accent}1c`, border: `1px solid ${accent}40`, borderRadius: 8, padding: "2px 8px" }}>
                   {m.userStatus === "completo" ? (en ? "You completed it too" : "Também completaste") : (en ? "In your library" : "Na tua biblioteca")}{m.userRating > 0 ? ` · ★ ${m.userRating}` : ""}
