@@ -6,7 +6,7 @@ import { BannerEditor } from "./BannerEditor";
 // «Editar perfil» no PC (layout novo): só a foto e o banner (com zoom e posição). Nome, bio e e-mail ficam numa secção recolhida.
 // Portal para o body: o ProfileView vive dentro de um ancestral com transform (ver DEV_GUIDE).
 export function EditProfileModal({ lang, avatar, onAvatarFile, uploadingImage, uploadError, bannerUrl, bannerStyle, onBannerStyle, onBannerFile, onBannerRemove,
-  hideBannerMobile, onHideBannerMobile, name, onName, bio, onBio, hideEmail, onHideEmail, saving, onSave, onClose }) {
+  hideBannerMobile, onHideBannerMobile, name, onName, bio, onBio, saving, onSave, onClose }) {
   const { accent, darkMode } = useTheme();
   const en = lang === "en";
   const fileRef = useRef(null);
@@ -48,10 +48,6 @@ export function EditProfileModal({ lang, avatar, onAvatarFile, uploadingImage, u
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 12 }}>
               <input value={name} onChange={(e) => onName(e.target.value)} placeholder={en ? "Your name" : "O teu nome"} style={{ padding: "10px 14px", fontSize: 15, fontWeight: 700 }} />
               <input value={bio} onChange={(e) => onBio(e.target.value)} placeholder={en ? "A short bio" : "Uma bio curta"} style={{ padding: "10px 14px", fontSize: 13 }} />
-              <label style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }}>
-                <input type="checkbox" checked={!!hideEmail} onChange={(e) => onHideEmail(e.target.checked)} style={{ width: 16, height: 16, accentColor: accent }} />
-                <span style={{ fontSize: 13, color: muted }}>{en ? "Hide my email on my profile" : "Esconder o meu e-mail no perfil"}</span>
-              </label>
             </div>
           </details>
           {uploadError && <div style={{ fontSize: 12.5, color: "#f87171" }}>{uploadError}</div>}
