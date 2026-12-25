@@ -79,17 +79,25 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
       return en ? "Earlier" : "Mais antigo";
     };
     const secs = [];
-    filtered.forEach(it => {
-      const lab = label(it.addedAt);
+    // Tudo numa só linha do tempo, do mais recente para o mais antigo: itens e listas/tier lists misturados
+    const showLists = statusF === "all" && typeF === "all";
+    const entries = [
+      ...filtered.map(it => ({ it, at: it.addedAt })),
+      ...(showLists ? listEvents.map(e => ({ e, at: Date.parse(e.at) || 0 })) : []),
+    ].filter(x => x.at).sort((x, y) => y.at - x.at);
+    entries.forEach(en0 => {
+      const lab = label(en0.at);
       let sec = secs[secs.length - 1];
       if (!sec || sec.label !== lab) { sec = { label: lab, groups: [] }; secs.push(sec); }
+      if (en0.e) { sec.groups.push({ list: en0.e }); return; }
+      const it = en0.it;
       const day = startOfDay(it.addedAt);
       const last = sec.groups[sec.groups.length - 1];
-      if (last && last.userId === it.userId && last.day === day && last.status === it.userStatus) last.items.push(it);
+      if (last && !last.list && last.userId === it.userId && last.day === day && last.status === it.userStatus) last.items.push(it);
       else sec.groups.push({ userId: it.userId, day, status: it.userStatus, items: [it] });
     });
     return secs;
-  }, [filtered, en]);
+  }, [filtered, listEvents, statusF, typeF, en]);
 
   const timeAgo = (ts) => timeAgoAt(ts, en);
 
@@ -238,14 +246,6 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
         empty(items.length ? (en ? "Nothing matches these filters" : "Nada com estes filtros") : (en ? "No recent activity yet" : "Ainda sem atividade recente"), items.length ? null : (en ? "When your friends complete or start something, it shows up here." : "Quando os teus amigos completarem ou começarem algo, aparece aqui."))
       ) : (
         <div style={{ padding: "0 16px", display: "flex", flexDirection: "column", gap: 22 }}>
-          {statusF === "all" && typeF === "all" && listEvents.length > 0 && (
-            <section>
-              <div style={{ fontSize: 11, letterSpacing: "0.16em", textTransform: "uppercase", fontWeight: 800, color: muted, marginBottom: 10 }}>{en ? "Lists and tier lists" : "Listas e tier lists"}</div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(340px, 100%), 1fr))", gap: 12 }}>
-                {listEvents.map(e => <ListEventCard key={`${e.kind}-${e.row.id}`} e={e} info={infoById[e.row.user_id] || {}} width="auto" onOpenList={onOpenList} onOpenFriend={onOpenFriend} />)}
-              </div>
-            </section>
-          )}
           {sections.map(sec => (
             <section key={sec.label}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
@@ -253,7 +253,9 @@ export function FeedTab({ accepted, getFriendInfo, library, onOpenFriend, onOpen
                 <div style={{ flex: 1, height: 1, background: `linear-gradient(90deg, ${darkMode ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.14)"}, transparent)` }} />
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                {sec.groups.map((g, i) => <div key={`${g.userId}-${g.day}-${g.status}-${i}`}>{renderGroup(g)}</div>)}
+                {sec.groups.map((g, i) => g.list
+                  ? <div key={`${g.list.kind}-${g.list.row.id}-${i}`}><ListEventCard e={g.list} info={infoById[g.list.row.user_id] || {}} width="auto" onOpenList={onOpenList} onOpenFriend={onOpenFriend} /></div>
+                  : <div key={`${g.userId}-${g.day}-${g.status}-${i}`}>{renderGroup(g)}</div>)}
               </div>
             </section>
           ))}

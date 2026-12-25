@@ -372,13 +372,14 @@ export function ProfileView(props) {
   const personalizeProps = {
     profile, currentUserId, onUpdateProfile, lang, savedThemes: onSavedThemes,
     accent, bgColor, bgColorMobile, bgSeparateDevices, bgImage, bgImageMobile, panelBg, panelOpacity, bgOverlay, bgBlur, legiblePanels,
+    textContrast: props.textContrast, textContrastMobile: props.textContrastMobile, onTextContrast: props.onTextContrast, onTextContrastMobile: props.onTextContrastMobile,
     onLegiblePanels, onAccentChange, onBgChange, onBgColorMobile, onBgImage, onBgImageMobile, onPanelBg, onPanelOpacity, onBgOverlay, onBgBlur, onBgSeparateDevices,
   };
   const pageBg = (bgSeparateDevices ? bgColorMobile : bgColor) || bgColor || "#0d1117";
   const flatProfile = isMobileDevice && !editing && !!profile.banner && !profile.hideBannerMobile; // perfil sem moldura (banner a toda a largura)
   const cardProps = {
-    profile, avatar: currentAvatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit: isMobileDevice ? openEditModal : startEditing,
-    onPersonalize: isMobileDevice ? () => setPersonalizing(true) : null, onSignOut,
+    profile, avatar: currentAvatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit: isMobileDevice ? () => setPersonalizing(true) : startEditing,
+    onPersonalize: null, onSettings: isMobileDevice ? () => setProfileTab("definicoes") : null, onSignOut,
     onPickFeatured: onSetFeatured ? () => setShowFeaturedPicker(true) : null, onFilter: onOpenLibrary,
     onSaveNote: onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null,
   };
@@ -448,10 +449,10 @@ export function ProfileView(props) {
   return (
     <>
     {isMobileDevice && personalizing && createPortal(
-      <div style={{ position: "fixed", inset: 0, zIndex: 800, background: pageBg, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: 170 }}>
+      <div style={{ position: "fixed", inset: 0, zIndex: 800, background: pageBg, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: 24 }}>
         <div style={{ position: "sticky", top: 0, zIndex: 2, display: "flex", alignItems: "center", gap: 10, padding: "calc(10px + env(safe-area-inset-top)) 12px 10px", background: pageBg }}>
           <button type="button" onClick={() => setPersonalizing(false)} aria-label={lang === "en" ? "Back" : "Voltar"} style={{ width: 40, height: 40, borderRadius: 12, border: "none", background: darkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.07)", color: darkMode ? "#e6edf3" : "#0f172a", fontSize: 20, cursor: "pointer" }}>←</button>
-          <div style={{ fontSize: 18, fontWeight: 800, color: darkMode ? "#e6edf3" : "#0f172a" }}>{lang === "en" ? "Customise" : "Personalizar"}</div>
+          <div style={{ fontSize: 18, fontWeight: 800, color: darkMode ? "#e6edf3" : "#0f172a" }}>{lang === "en" ? "Edit profile" : "Editar perfil"}</div>
         </div>
         <div style={{ padding: "0 16px", maxWidth: 600, margin: "0 auto" }}><PersonalizeMobile {...personalizeProps} /></div>
       </div>, document.body)}
@@ -548,20 +549,20 @@ export function ProfileView(props) {
       {/* Layout novo do PC: banner + identidade (em todos os separadores, menos Definições, que mantém o cabeçalho antigo) */}
       {v2 && profileTab !== "definicoes" && (
         <ProfileHeaderPC profile={profile} avatar={currentAvatar} items={items} userEmail={userEmail} hideEmail={hideEmail}
-          onEdit={openEditModal} onSettings={() => setProfileTab("definicoes")} onFilter={onOpenLibrary} panelBg={panelBg ? computedPanelBg : null} />
+          onEdit={() => setPersonalizing(true)} onSettings={() => setProfileTab("definicoes")} onFilter={onOpenLibrary} panelBg={panelBg ? computedPanelBg : null} />
       )}
 
       {/* Perfil sem moldura: banner a toda a largura, depois os separadores */}
       {flatProfile && profileTab === "perfil" && <ProfileCard {...cardProps} />}
       <div ref={tabsSentinel} aria-hidden="true" style={{ height: 1, marginBottom: -1 }} />
       {/* ── Profile Tabs ── */}
-      <div style={{ display: "flex", gap: isMobileDevice ? 18 : 28, padding: isMobileDevice ? (tabsStuck ? "calc(8px + env(safe-area-inset-top)) 16px 0" : "8px 16px 0") : "16px 32px 0", margin: isMobileDevice ? "0 0 4px" : "0 0 8px", borderBottom: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.1)"}`, overflowX: "auto", scrollbarWidth: "none",
+      <div style={{ display: "flex", gap: isMobileDevice ? 4 : 28, padding: isMobileDevice ? (tabsStuck ? "calc(8px + env(safe-area-inset-top)) 12px 0" : "8px 12px 0") : "16px 32px 0", margin: isMobileDevice ? "0 0 4px" : "0 0 8px", borderBottom: `1px solid ${darkMode ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.1)"}`, overflowX: isMobileDevice ? "hidden" : "auto", scrollbarWidth: "none",
         ...(tabsGlass ? { background: tabsGlass.bg, backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderRadius: 16, padding: "12px 24px 0", margin: "0 0 14px", borderBottom: "none" } : {}),
         ...(v2 ? { maxWidth: 1600, marginLeft: "auto", marginRight: "auto", boxSizing: "border-box" } : {}),
         ...(isMobileDevice ? { justifyContent: "space-between", position: "sticky", top: 0, zIndex: 30, transition: "background-color .25s ease",
           background: tabsStuck ? (darkMode ? `color-mix(in srgb, ${pageBg} 72%, transparent)` : "rgba(255,255,255,0.78)") : "transparent",
           backdropFilter: tabsStuck ? "blur(16px)" : "none", WebkitBackdropFilter: tabsStuck ? "blur(16px)" : "none" } : {}) }}>
-        {(isMobileDevice ? ["perfil","completos","diario","listas","tierlists", ...(hasReviews ? ["reviews"] : [])] : ["perfil","completos","tierlists","listas","diario", ...(hasReviews ? ["reviews"] : []), "definicoes"]).map(tab => {
+        {(isMobileDevice ? ["perfil","diario","listas","tierlists", ...(hasReviews ? ["reviews"] : [])] : ["perfil","tierlists","listas","diario", ...(hasReviews ? ["reviews"] : []), "definicoes"]).map(tab => {
           const isMore = tab === "mais";
           const active = isMore ? (profileTab === "tierlists" || profileTab === "definicoes") : profileTab === tab;
           return (
@@ -574,7 +575,7 @@ export function ProfileView(props) {
             fontSize: isMobileDevice ? 13 : 14,
             fontWeight: active ? 700 : 500,
             marginBottom: -1, whiteSpace: "nowrap",
-            ...(isMobileDevice ? { flex: 1 } : {}),
+            ...(isMobileDevice ? { flex: "1 1 0", minWidth: 0, padding: "0 0 14px", fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" } : {}),
           }}>
             {isMore ? "⋯" : renderTabLabel(tab)}
           </button>
@@ -600,8 +601,9 @@ export function ProfileView(props) {
             userEmail={userEmail}
             hideEmail={hideEmail}
             onOpen={onOpen}
-            onEdit={startEditing}
-            onPersonalize={isMobileDevice ? () => setPersonalizing(true) : null}
+            onEdit={isMobileDevice ? () => setPersonalizing(true) : startEditing}
+            onPersonalize={null}
+            onSettings={isMobileDevice ? () => setProfileTab("definicoes") : null}
             onSignOut={onSignOut}
             onPickFeatured={onSetFeatured ? () => setShowFeaturedPicker(true) : null}
             onSaveNote={onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null}
@@ -762,6 +764,12 @@ export function ProfileView(props) {
           </div>
         );
       })()}
+
+      {profileTab === "perfil" && !editing && items.some(i => i.userStatus === "completo") && (
+        <div style={{ maxWidth: v2 ? 1600 : undefined, margin: "0 auto", padding: isMobileDevice ? "8px 16px 28px" : "8px 32px 40px", boxSizing: "border-box" }}>
+          <ProfileTabCompletos collapsible items={items} library={library} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={onOpen} />
+        </div>
+      )}
 
       {/* Telemóvel: menu «⋯» (Tier Lists e Definições) */}
       {isMobileDevice && moreOpen && createPortal(

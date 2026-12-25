@@ -280,8 +280,9 @@ const supa = {
       customCover: r.customCover && !String(r.customCover).startsWith('data:') ? r.customCover : null,
       userStatus: r.userStatus || '', userRating: num(r.userRating), addedAt: num(r.addedAt),
       hasReview: !!(r.review && String(r.review).trim()),
+      review: String(r.review || '').trim().slice(0, 600), reviewAt: num(r.reviewAt),
     });
-    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userStatus:data->>userStatus, userRating:data->>userRating, addedAt:data->>addedAt, review:data->>review";
+    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userStatus:data->>userStatus, userRating:data->>userRating, addedAt:data->>addedAt, review:data->>review, reviewAt:data->>reviewAt";
     let { data, error } = await supabase.from('library').select(cols)
       .in('user_id', ids).neq('media_id', '__hall_of_fame__')
       .in('data->>userStatus', ['completo', 'assistindo'])
@@ -392,6 +393,41 @@ const supa = {
     if (error) { console.warn('getLikeCounts:', error.message); return {}; }
     const out = {};
     (data || []).forEach(r => { out[r.target_id] = Number(r.n) || 0; });
+    return out;
+  },
+
+  // ─── Feed: quem gostou das TUAS listas, tier lists e reviews ───
+  // A regra da base de dados só deixa o dono ver estes likes. Devolve eventos com o alvo resolvido e o perfil de quem deu like.
+  async getLikesOnMine(userId, limit = 20) {
+    if (!userId) return [];
+    const { data: likes, error } = await supabase.from('likes').select('user_id, kind, target_id, created_at')
+      .neq('user_id', userId).order('created_at', { ascending: false }).limit(limit);
+    if (error) { console.warn('getLikesOnMine:', error.message); return []; }
+    const rows = likes || [];
+    if (!rows.length) return [];
+    const idsOf = (k) => [...new Set(rows.filter(r => r.kind === k).map(r => r.target_id))];
+    const mediaIds = [...new Set(rows.filter(r => r.kind === 'review').map(r => r.target_id.slice(r.target_id.indexOf(':') + 1)))];
+    const [cols, tiers, revRows, profs] = await Promise.all([
+      idsOf('collection').length ? supabase.from('collections').select('*').in('id', idsOf('collection')).eq('user_id', userId) : { data: [] },
+      idsOf('tierlist').length ? supabase.from('tierlists').select('*').in('id', idsOf('tierlist')).eq('user_id', userId) : { data: [] },
+      mediaIds.length ? supabase.from('library').select('media_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, rating:data->>userRating, review:data->>review').eq('user_id', userId).in('media_id', mediaIds) : { data: [] },
+      supa._lightProfiles(rows.map(r => r.user_id)),
+    ]);
+    const colBy = Object.fromEntries((cols.data || []).map(r => [String(r.id), { ...r, kind: 'list' }]));
+    const tierBy = Object.fromEntries((tiers.data || []).map(r => [String(r.id), { ...r, kind: 'tier' }]));
+    const revBy = Object.fromEntries((revRows.data || []).map(r => [`${userId}:${r.media_id}`, r]));
+    const out = [];
+    rows.forEach(l => {
+      const at = Date.parse(l.created_at) || 0;
+      const by = l.user_id, who = profs[by] || { id: by };
+      if (l.kind === 'collection' && colBy[l.target_id]) out.push({ by, who, at, kind: 'list', row: colBy[l.target_id] });
+      else if (l.kind === 'tierlist' && tierBy[l.target_id]) out.push({ by, who, at, kind: 'tier', row: tierBy[l.target_id] });
+      else if (l.kind === 'review' && revBy[l.target_id]) {
+        const r = revBy[l.target_id];
+        if (!String(r.review || '').trim()) return;
+        out.push({ by, who, at, kind: 'review', item: { id: r.media_id, title: r.title || '', type: r.type || '', cover: r.cover || null, thumbnailUrl: r.thumb || null, customCover: r.customCover && !String(r.customCover).startsWith('data:') ? r.customCover : null } });
+      }
+    });
     return out;
   },
 

@@ -2256,7 +2256,8 @@ export default function TrackAll() {
             onUpdateDuration={updateDuration}
             onUpdateTags={updateTags}
             onUpdateNote={updateNote}
-            user={user}
+            user={user ? { ...user, avatar: profile.avatar || user.avatar, name: profile.name || user.name } : user}
+            onOpenFriend={(id, info) => { setOpenFriendRequest({ id, info }); setView("friends"); }}
             onUpdateLastChapter={updateLastChapter}
             onUpdateRating={updateRating}
             onUpdateDate={updateDate}

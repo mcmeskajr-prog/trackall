@@ -17,7 +17,7 @@ import { resolveIgdbId } from "../api/igdbResolve";
 import { reviewOf, MAX_REVIEW } from "../lib/reviews";
 import { FriendsOnItem, useFriendsOnItem, hasOwnText } from "./FriendsOnItem";
 
-export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, onUpdateRating, onUpdateDate, onRewatch, onChangeCover, onUpdateLastChapter, onClose, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onUpdateDuration, onUpdateTags, onUpdateNote, user = null, tmdbKey, workerUrl, showNotif = () => {}, setView = () => {}, setLibSearch = () => {} }) {
+export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, onUpdateRating, onUpdateDate, onRewatch, onChangeCover, onUpdateLastChapter, onClose, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onUpdateDuration, onUpdateTags, onUpdateNote, user = null, onOpenFriend = null, tmdbKey, workerUrl, showNotif = () => {}, setView = () => {}, setLibSearch = () => {} }) {
   const { accent, darkMode, isMobileDevice } = useTheme();
   const { lang, useT } = useLang();
   const modalScrollRef = useRef(null);
@@ -806,7 +806,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
               {/* Tab: Cast / Personagens */}
               {modalTab === "reviews" && hasReviews && (
                 <div style={{ marginTop: 12 }}>
-                  <FriendsOnItem rows={friendRows} mine={libItem} item={currentItem} user={user} accent={accent} darkMode={darkMode} lang={lang} />
+                  <FriendsOnItem rows={friendRows} mine={libItem} item={currentItem} user={user} accent={accent} darkMode={darkMode} lang={lang} onOpenFriend={onOpenFriend ? (id, info) => { onClose(); onOpenFriend(id, info); } : null} />
                 </div>
               )}
 

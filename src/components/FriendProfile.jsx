@@ -170,7 +170,6 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
   const friendReviews = reviewsOf(libItems, false);
   const tabs = [
     { id: "perfil", label: en ? "Profile" : "Perfil" },
-    { id: "completos", label: en ? "Completed" : "Completos" },
     { id: "diario", label: en ? "Diary" : "Diário" },
     ...(friendReviews.length ? [{ id: "reviews", label: "Reviews" }] : []),
     ...(friendLists.collections.length ? [{ id: "listas", label: en ? "Lists" : "Listas" }] : []),
@@ -411,7 +410,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
         {/* Separadores */}
         <div style={{ display: "flex", gap: 4, margin: `0 ${pad}px 20px`, borderBottom: `1px solid ${line}`, ...(isV2 ? { maxWidth: 1600, marginLeft: "auto", marginRight: "auto", padding: "16px 32px 0", boxSizing: "border-box" } : {}) }}>
           {tabs.map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: isMobileDevice ? "10px 14px" : "11px 20px", background: "none", border: "none", borderBottom: `2px solid ${tab === t.id ? accent : "transparent"}`, marginBottom: -1, color: tab === t.id ? accent : muted, fontFamily: "inherit", fontSize: 13, fontWeight: tab === t.id ? 800 : 600, cursor: "pointer" }}>{t.label}</button>
+            <button key={t.id} onClick={() => setTab(t.id)} style={{ padding: isMobileDevice ? "10px 0" : "11px 20px", ...(isMobileDevice ? { flex: "1 1 0", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } : {}), background: "none", border: "none", borderBottom: `2px solid ${tab === t.id ? accent : "transparent"}`, marginBottom: -1, color: tab === t.id ? accent : muted, fontFamily: "inherit", fontSize: 13, fontWeight: tab === t.id ? 800 : 600, cursor: "pointer" }}>{t.label}</button>
           ))}
         </div>
 
@@ -472,8 +471,10 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
             )}
           </div>
         )}
-        {tab === "completos" && (
-          <div style={isV2 ? { maxWidth: 1600, margin: "0 auto", padding: "0 32px", boxSizing: "border-box" } : undefined}><ProfileTabCompletos items={libItems} library={data.library} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} /></div>
+        {tab === "perfil" && libItems.some(i => i.userStatus === "completo") && (
+          <div style={{ maxWidth: isV2 ? 1600 : undefined, margin: "0 auto", padding: isV2 ? "12px 32px 40px" : `12px ${pad}px 28px`, boxSizing: "border-box" }}>
+            <ProfileTabCompletos collapsible items={libItems} library={data.library} accent={accent} darkMode={darkMode} isMobileDevice={isMobileDevice} lang={lang} onOpen={openItem} />
+          </div>
         )}
         {(tab === "listas" || tab === "tiers") && (
           <div style={isV2 ? { maxWidth: 1600, margin: "0 auto", padding: "0 32px", boxSizing: "border-box" } : { padding: `0 ${pad}px` }}>
