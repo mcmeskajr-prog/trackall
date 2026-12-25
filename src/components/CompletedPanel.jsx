@@ -7,7 +7,7 @@ const iso = (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${Strin
 const fromIso = (v) => { const [y, m, d] = String(v).split("-").map(Number); return y && m && d ? dayStamp(y, m - 1, d) : null; };
 
 // Registo rápido de um título completo: data de conclusão + «Completar outra vez» (revisões no Diário)
-export function CompletedPanel({ libItem, accent, darkMode, lang, onUpdateDate, onRewatch }) {
+export function CompletedPanel({ compact, libItem, accent, darkMode, lang, onUpdateDate, onRewatch }) {
   const en = lang === "en";
   const [editDate, setEditDate] = useState(false);
   const [again, setAgain] = useState(false);
@@ -36,7 +36,9 @@ export function CompletedPanel({ libItem, accent, darkMode, lang, onUpdateDate, 
           <span aria-hidden="true">✎</span>
         </button>
         <button type="button" onClick={() => { setAgain(v => !v); setAt(Date.now()); setRating(libItem.userRating || 0); }}
-          style={{ padding: "6px 12px", borderRadius: 10, fontFamily: "inherit", fontSize: 12.5, fontWeight: 800, cursor: "pointer", border: `1.5px solid ${accent}`, background: again ? `${accent}26` : `${accent}12`, color: accent }}>
+          style={compact
+            ? { padding: 0, background: "none", border: "none", fontFamily: "inherit", fontSize: 12.5, fontWeight: 800, cursor: "pointer", color: accent }
+            : { padding: "6px 12px", borderRadius: 10, fontFamily: "inherit", fontSize: 12.5, fontWeight: 800, cursor: "pointer", border: `1.5px solid ${accent}`, background: again ? `${accent}26` : `${accent}12`, color: accent }}>
           ↺ {en ? "Complete again" : "Completar outra vez"}{revs.length > 0 ? ` · ${revs.length}×` : ""}
         </button>
       </div>

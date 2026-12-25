@@ -13,6 +13,7 @@ import { CoverEditModal } from "./CoverEditModal";
 import { TypeIcon } from "./TypeIcon";
 import { ActionIcon } from "./ActionIcon";
 import { CompletedPanel } from "./CompletedPanel";
+import { NoteEditorMobile } from "./NoteEditorMobile";
 import { resolveIgdbId } from "../api/igdbResolve";
 import { reviewOf, MAX_REVIEW } from "../lib/reviews";
 import { FriendsOnItem, useFriendsOnItem, hasOwnText } from "./FriendsOnItem";
@@ -937,6 +938,13 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                 <>
                   {barExtras && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingBottom: 4 }}>
+                      {isMobileDevice ? (
+                        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "#8b949e", textTransform: "uppercase" }}>{lang === "en" ? "Note / review" : "Nota / review"}</span>
+                          <NoteEditorMobile title={currentItem.title} text={noteInput} shared={noteShared} dirty={noteDirty} onText={setNoteInput}
+                            onShared={(next) => { setNoteShared(next); if (next) setNoteInput(v => v.slice(0, MAX_REVIEW)); }} onSave={saveNote} onDiscard={() => { setNoteInput(savedNoteText); setNoteShared(!!reviewOf(libItem)); }} accent={accent} darkMode={darkMode} lang={lang} />
+                        </div>
+                      ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                         <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.1em", color: "#8b949e", textTransform: "uppercase" }}>{lang === "en" ? "Note / review" : "Nota / review"}</span>
@@ -964,6 +972,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                         </button>
                       </div>
                       </div>
+                      )}
                       {isChapterType && libItem.userStatus === "assistindo" && (
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                           <span style={{ fontSize: 12, color: "#8b949e", whiteSpace: "nowrap" }}>{lang === "en" ? "📖 Chapter:" : "📖 Capítulo:"}</span>
@@ -986,7 +995,7 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
                     })}
                   </div>}
                   {libItem.userStatus === "completo" && (onUpdateDate || onRewatch) && (
-                    <CompletedPanel libItem={libItem} accent={accent} darkMode={darkMode} lang={lang} onUpdateDate={onUpdateDate} onRewatch={onRewatch} />
+                    <CompletedPanel compact={isMobileDevice} libItem={libItem} accent={accent} darkMode={darkMode} lang={lang} onUpdateDate={onUpdateDate} onRewatch={onRewatch} />
                   )}
                   {/* Nota + ações */}
                   {isMobileDevice ? (
