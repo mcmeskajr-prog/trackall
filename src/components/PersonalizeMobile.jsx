@@ -25,7 +25,7 @@ export function PersonalizeMobile({
   profile, currentUserId, onUpdateProfile, lang, savedThemes,
   accent, bgColor, bgColorMobile, bgSeparateDevices, bgImage, bgImageMobile, panelBg, panelOpacity, bgOverlay, bgBlur,
   onAccentChange, onBgChange, onBgColorMobile, onBgImage, onBgImageMobile, onPanelBg, onPanelOpacity, onBgSeparateDevices, onBgOverlay, onBgBlur, legiblePanels = false, onLegiblePanels,
-  textContrast = 100, textContrastMobile = 100, onTextContrast, onTextContrastMobile,
+  textContrast = 100, textContrastMobile = 100, onTextContrast, onTextContrastMobile, onDirty,
 }) {
   const { darkMode } = useTheme();
   const theme = useTheme();
@@ -69,6 +69,7 @@ export function PersonalizeMobile({
   const effAccent = follow && d.url && bannerAcc && (urlChanged || followChanged) ? bannerAcc : d.accent;
   const pick4 = (x) => JSON.stringify({ u: x.url, h: x.hide, s: x.style, m: x.bgMode, c: x.bgColor, i: x.bgImage, p: x.panel, o: x.opacity, v: x.ov, l: x.blur, g: x.legible, n: x.name, b: x.bio, e: x.hideEmail });
   const dirty = pick4(d) !== pick4(initial) || effAccent !== accent;
+  useEffect(() => { onDirty && onDirty(dirty); return () => { onDirty && onDirty(false); }; }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
   const tint = tintFrom(effAccent);
   const bgEff = d.bgMode === "accent" ? tint.bg : d.bgColor;
   const panelEff = d.bgMode === "accent" ? tint.panel : d.panel;
