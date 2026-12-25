@@ -42,8 +42,8 @@ export function PersonalizeMobile({
     url: saved.url, style: saved.style, hide: !!profile.hideBannerMobile, accent, bgMode: saved.url && saved.style.g !== 0 ? "auto" : (curImg ? "image" : ((curBg || "").toLowerCase() === tintFrom(accent).bg ? "accent" : "color")),
     bgColor: curBg, bgImage: curImg || "", panel: panelBg, opacity: panelOpacity,
     ov: Math.round(overlayAlpha(bgOverlay) * 100), blur: bgBlur || 0, legible: !!legiblePanels,
-    name: profile.name || "", bio: profile.bio || "", hideEmail: !!profile.hideEmail,
-  }), [profile.banner, profile.name, profile.bio, profile.hideEmail, accent, curBg, curImg, panelBg, panelOpacity, bgOverlay, bgBlur, legiblePanels]); // eslint-disable-line
+    name: profile.name || "", bio: profile.bio || "",
+  }), [profile.banner, profile.name, profile.bio, accent, curBg, curImg, panelBg, panelOpacity, bgOverlay, bgBlur, legiblePanels]); // eslint-disable-line
   const [d, setD] = useState(initial);
   const [sheet, setSheet] = useState(null); // "banner" | "color" | "bg" | "picker"
   const [crop, setCrop] = useState(null);   // { src, type }
@@ -67,7 +67,7 @@ export function PersonalizeMobile({
   const followChanged = d.style.a !== initial.style.a, urlChanged = d.url !== initial.url;
   // a cor do banner só entra quando o banner (ou a opção "acompanha") muda; senão mantém-se a cor da app
   const effAccent = follow && d.url && bannerAcc && (urlChanged || followChanged) ? bannerAcc : d.accent;
-  const pick4 = (x) => JSON.stringify({ u: x.url, h: x.hide, s: x.style, m: x.bgMode, c: x.bgColor, i: x.bgImage, p: x.panel, o: x.opacity, v: x.ov, l: x.blur, g: x.legible, n: x.name, b: x.bio, e: x.hideEmail });
+  const pick4 = (x) => JSON.stringify({ u: x.url, h: x.hide, s: x.style, m: x.bgMode, c: x.bgColor, i: x.bgImage, p: x.panel, o: x.opacity, v: x.ov, l: x.blur, g: x.legible, n: x.name, b: x.bio });
   const dirty = pick4(d) !== pick4(initial) || effAccent !== accent;
   useEffect(() => { onDirty && onDirty(dirty); return () => { onDirty && onDirty(false); }; }, [dirty]); // eslint-disable-line react-hooks/exhaustive-deps
   const tint = tintFrom(effAccent);
@@ -136,8 +136,8 @@ export function PersonalizeMobile({
     const before = { ...initial, accent };
     const bannerStr = joinBanner(d.url, { ...d.style, g: d.bgMode === "auto" ? 1 : 0 });
     const toColor = d.bgMode === "color" || d.bgMode === "accent";
-    const profChanged = d.name !== initial.name || d.bio !== initial.bio || !!d.hideEmail !== !!initial.hideEmail;
-    if (bannerStr !== (profile.banner || "") || !!d.hide !== !!profile.hideBannerMobile || profChanged) await onUpdateProfile({ ...profile, banner: bannerStr, hideBannerMobile: !!d.hide, name: d.name.trim() || profile.name, bio: d.bio, hideEmail: !!d.hideEmail });
+    const profChanged = d.name !== initial.name || d.bio !== initial.bio;
+    if (bannerStr !== (profile.banner || "") || !!d.hide !== !!profile.hideBannerMobile || profChanged) await onUpdateProfile({ ...profile, banner: bannerStr, hideBannerMobile: !!d.hide, name: d.name.trim() || profile.name, bio: d.bio });
     if (effAccent !== accent) onAccentChange(effAccent);
     if (toColor) { bgSeparateDevices ? onBgColorMobile(bgEff) : onBgChange(bgEff); }
     if (toColor || d.bgMode === "auto") { bgSeparateDevices ? onBgImageMobile("") : onBgImage(""); }
@@ -236,10 +236,6 @@ export function PersonalizeMobile({
         <label style={{ display: "block", marginBottom: 12 }}>
           <div style={fieldLbl}>Bio</div>
           <textarea value={d.bio} maxLength={200} rows={3} onChange={(e) => set({ bio: e.target.value })} style={{ ...inputSt, resize: "none", lineHeight: 1.45 }} />
-        </label>
-        <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: muted, cursor: "pointer" }}>
-          <input type="checkbox" checked={!!d.hideEmail} onChange={(e) => set({ hideEmail: e.target.checked })} style={{ accentColor: A, margin: 0, width: 16, height: 16 }} />
-          {en ? "Hide my email on the profile" : "Esconder o meu email no perfil"}
         </label>
 
         {/* Aparência */}
@@ -425,10 +421,18 @@ export function PersonalizeMobile({
           ) : (
             <button type="button" onClick={() => fileRef.current?.click()} style={{ width: "100%", height: 116, borderRadius: 16, border: `1.5px dashed ${muted}`, background: "transparent", color: muted, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{en ? "+ Choose an image" : "+ Escolher imagem"}</button>
           )}
-          <div style={{ marginTop: 14, display: "flex", gap: 10, alignItems: "center", padding: "12px 14px", borderRadius: 14, background: "rgba(52,211,153,0.1)", border: "1px solid #34d39944" }}>
-            <span style={{ color: "#34d399", fontSize: 16 }}>✦</span>
-            <div style={{ fontSize: 13, lineHeight: 1.4, color: darkMode ? "#cfe9dd" : "#14532d" }}>{en ? "Colour and background adjust to the banner by themselves." : "A cor e o fundo ajustam-se sozinhos ao banner. Não tens de fazer mais nada."}</div>
-          </div>
+          {d.url && (
+            <button type="button" role="checkbox" aria-checked={follow} onClick={() => { if (follow) { setStyle({ a: 0 }); if (d.bgMode === "auto") set({ bgMode: "accent" }); } else setStyle({ a: 1 }); }}
+              style={{ marginTop: 14, width: "100%", display: "flex", gap: 12, alignItems: "center", textAlign: "left", padding: "12px 14px", borderRadius: 10, border: `1px solid ${follow ? A : line}`, background: follow ? `${A}14` : "transparent", color: "inherit", fontFamily: "inherit", cursor: "pointer" }}>
+              <span aria-hidden style={{ width: 20, height: 20, borderRadius: 5, boxSizing: "border-box", flex: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", border: `1.5px solid ${follow ? A : muted}`, background: follow ? A : "transparent" }}>
+                {follow && <svg width="12" height="12" viewBox="0 0 10 10" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 5.2l2 2L8 3" /></svg>}
+              </span>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: 13.5, fontWeight: 800 }}>{en ? "Follow the banner colours" : "Seguir as cores do banner"}</span>
+                <span style={{ display: "block", fontSize: 12, color: muted, marginTop: 2, lineHeight: 1.4 }}>{follow ? (en ? "Accent colour and background adjust to the banner." : "A cor de destaque e o fundo ajustam-se ao banner.") : (en ? "Colours stay as you chose them." : "As cores ficam as que escolheste.")}</span>
+              </span>
+            </button>
+          )}
           {d.url && (
             <label style={{ display: "block", marginTop: 14 }}>
               <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, fontWeight: 700 }}><span>{en ? "Darken" : "Escurecer"}</span><span style={{ color: A }}>{d.style.d}%</span></div>

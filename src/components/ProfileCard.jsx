@@ -14,7 +14,7 @@ import higanLine from "../assets/higan-line.webp";
 // ─── Cartão de perfil (Fase 1 do redesign) ───
 // Cartão de vidro com o item em destaque (tilt + brilho que segue o rato), nome, bio e ações.
 // Só aparece em modo de visualização; a edição continua no cabeçalho do ProfileView.
-export function ProfileCard({ profile, avatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit, onPersonalize, onSettings, onSignOut, onPickFeatured, onSaveNote, onFilter }) {
+export function ProfileCard({ profile, avatar, items, library, featuredItem, onOpen, onEdit, onPersonalize, onSettings, onSignOut, onPickFeatured, onSaveNote, onFilter }) {
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
   const lp = useRef({ t: null, x: 0, y: 0, fired: false });
@@ -256,7 +256,6 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, use
         </div>
       )}
 
-      {userEmail && !hideEmail && <p style={{ fontSize: 12, color: darkMode ? "#6e7681" : "#64748b", margin: "0 0 10px", overflowWrap: "anywhere", textAlign: "center" }}>✉ {userEmail}</p>}
 
       {/* Ações */}
       {(onEdit || onSignOut) && <div style={{ display: "flex", gap: 10, marginTop: 0 }}>

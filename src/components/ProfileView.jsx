@@ -92,7 +92,6 @@ export function ProfileView(props) {
   const [moreOpen, setMoreOpen] = useState(false); // telemóvel: menu «⋯» dos separadores
   const [name, setName] = useState(profile.name || "");
   const [bio, setBio] = useState(profile.bio || "");
-  const [hideEmail, setHideEmail] = useState(profile.hideEmail || false);
   const [hideBannerMobile, setHideBannerMobile] = useState(profile.hideBannerMobile || false);
   const [settingsSection, setSettingsSection] = useState("aparencia");
   const [personalizing, setPersonalizing] = useState(false);
@@ -199,7 +198,7 @@ export function ProfileView(props) {
   };
   const handleSave = async () => {
     const prev = profile, prevAccent = accent;
-    await onUpdateProfile({ ...profile, name, bio, avatar: avatarPreview, banner: joinBanner(bannerUrl, bannerStyle), hideEmail, hideBannerMobile });
+    await onUpdateProfile({ ...profile, name, bio, avatar: avatarPreview, banner: joinBanner(bannerUrl, bannerStyle), hideBannerMobile });
     setEditing(false); setShowEditModal(false);
     let accentChanged = false;
     // Uma só cor para tudo: a cor do banner passa a ser a cor de destaque da app (e fica guardada no perfil)
@@ -209,7 +208,7 @@ export function ProfileView(props) {
     setUndoSave({ prev, prevAccent, accentChanged });
   };
 
-  const openEditModal = () => { setName(profile.name||""); setBio(profile.bio||""); setHideEmail(profile.hideEmail || false); setAvatarPreview(profile.avatar||""); resetBanner(); setShowEditModal(true); };
+  const openEditModal = () => { setName(profile.name||""); setBio(profile.bio||""); setAvatarPreview(profile.avatar||""); resetBanner(); setShowEditModal(true); };
   const closeEditModal = () => { setShowEditModal(false); resetBanner(); setAvatarPreview(profile.avatar||""); };
   const startEditing = () => { setName(profile.name||""); setBio(profile.bio||""); setAvatarPreview(profile.avatar||""); resetBanner(); setEditing(true); };
   // Na vista normal do separador Perfil, a identidade vive no ProfileCard; o cabeçalho antigo só aparece a editar ou noutros separadores.
@@ -383,7 +382,7 @@ export function ProfileView(props) {
   const pageBg = (bgSeparateDevices ? bgColorMobile : bgColor) || bgColor || "#0d1117";
   const flatProfile = isMobileDevice && !editing && !!profile.banner && !profile.hideBannerMobile; // perfil sem moldura (banner a toda a largura)
   const cardProps = {
-    profile, avatar: currentAvatar, items, library, featuredItem, userEmail, hideEmail, onOpen, onEdit: isMobileDevice ? () => setPersonalizing(true) : startEditing,
+    profile, avatar: currentAvatar, items, library, featuredItem, onOpen, onEdit: isMobileDevice ? () => setPersonalizing(true) : startEditing,
     onPersonalize: null, onSettings: isMobileDevice ? () => setProfileTab("definicoes") : null, onSignOut,
     onPickFeatured: onSetFeatured ? () => setShowFeaturedPicker(true) : null, onFilter: onOpenLibrary,
     onSaveNote: onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null,
@@ -511,10 +510,6 @@ export function ProfileView(props) {
             )}
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder={useT("namePlaceholder")} style={{ padding: "10px 14px", textAlign: "center", fontSize: 16, fontWeight: 700 }} />
             <input value={bio} onChange={(e) => setBio(e.target.value)} placeholder={useT("bioPlaceholder")} style={{ padding: "10px 14px", fontSize: 13 }} />
-            <label style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 12px", background: darkMode ? "#0d1117" : "#f8fafc", borderRadius: 10, border: `1px solid ${darkMode ? "#30363d" : "#e2e8f0"}`, cursor: "pointer" }}>
-              <input type="checkbox" checked={!!hideEmail} onChange={e => setHideEmail(e.target.checked)} style={{ width: 16, height: 16, accentColor: accent }} />
-              <span style={{ fontSize: 13, color: darkMode ? "#8b949e" : "#64748b" }}>{useT("hideEmail")}</span>
-            </label>
             <div style={{ display: "flex", gap: 8 }}>
               <button className="btn-accent" style={{ flex: 1, padding: "10px", opacity: uploadingImage ? 0.6 : 1 }} onClick={handleSave} disabled={!!uploadingImage}>{uploadingImage ? (lang === "en" ? "Uploading image..." : "A enviar imagem...") : useT("saveProfile")}</button>
               <button onClick={() => { setEditing(false); resetBanner(); setAvatarPreview(profile.avatar||""); }} style={{ flex: 1, padding: "10px", background: "#21262d", border: "none", borderRadius: 10, color: "#e6edf3", cursor: "pointer", fontFamily: "inherit" }}>{lang === "en" ? "Cancel" : "Cancelar"}</button>
@@ -524,7 +519,6 @@ export function ProfileView(props) {
           <>
             <h2 style={{ fontSize: 22, fontWeight: 800, backgroundImage: `linear-gradient(90deg, ${accent}, #e6edf3)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" }}>{profile.name || "Utilizador"}</h2>
             {profile.bio && <p style={{ color: "#8b949e", fontSize: 14, marginTop: 4 }}>{profile.bio}</p>}
-            {userEmail && !hideEmail && <p style={{ color: "#484f58", fontSize: 12, marginTop: 4 }}>✉ {userEmail}</p>}
             <p style={{ color: "#6b7280", fontSize: 12, marginTop: 4 }}>TrackAll · {items.length} {useT("inLibraryCount")}</p>
             <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 14, alignItems: "center" }}>
               <button onClick={() => { setName(profile.name||""); setBio(profile.bio||""); setAvatarPreview(profile.avatar||""); resetBanner(); setEditing(true); }} style={{
@@ -553,7 +547,7 @@ export function ProfileView(props) {
 
       {/* Layout novo do PC: banner + identidade (em todos os separadores, menos Definições, que mantém o cabeçalho antigo) */}
       {v2 && profileTab !== "definicoes" && (
-        <ProfileHeaderPC profile={profile} avatar={currentAvatar} items={items} userEmail={userEmail} hideEmail={hideEmail}
+        <ProfileHeaderPC profile={profile} avatar={currentAvatar} items={items}
           onEdit={() => setPersonalizing(true)} onSettings={() => setProfileTab("definicoes")} onFilter={onOpenLibrary} panelBg={panelBg ? computedPanelBg : null} />
       )}
 
@@ -603,8 +597,6 @@ export function ProfileView(props) {
             items={items}
             library={library}
             featuredItem={featuredItem}
-            userEmail={userEmail}
-            hideEmail={hideEmail}
             onOpen={onOpen}
             onEdit={isMobileDevice ? () => setPersonalizing(true) : startEditing}
             onPersonalize={null}
@@ -960,7 +952,7 @@ export function ProfileView(props) {
       <EditProfileModal lang={lang} avatar={avatarPreview} onAvatarFile={handleAvatarFile} uploadingImage={uploadingImage} uploadError={uploadError}
         bannerUrl={bannerPreview} bannerStyle={bannerStyle} onBannerStyle={setBannerStyle} onBannerFile={handleBannerFile}
         onBannerRemove={() => { setBannerPreview(""); setBannerUrl(""); }} hideBannerMobile={hideBannerMobile} onHideBannerMobile={setHideBannerMobile}
-        name={name} onName={setName} bio={bio} onBio={setBio} hideEmail={hideEmail} onHideEmail={setHideEmail}
+        name={name} onName={setName} bio={bio} onBio={setBio}
         onSave={handleSave} onClose={closeEditModal} />
     )}
     {undoSave && createPortal(

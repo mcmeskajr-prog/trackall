@@ -470,7 +470,7 @@ export default function TrackAll() {
         if (!fromCache && !_rowErr && _hallData.length > (_rowHall?.hall?.length || 0)) {
           supa.upsertLibraryItem(userId, "__hall_of_fame__", { hall: _hallData, featured: _featuredData || null, layout: hallRef.current.layout || null }).catch(() => {});
         }
-        setProfile({ name: prof.name || "", bio: prof.bio || "", avatar: prof.avatar || "", banner: prof.banner || "", hideEmail: prof.hide_email || false, hideBannerMobile: prof.hide_banner_mobile || false, hallOfFame: _hallData, featuredItem: _featuredData });
+        setProfile({ name: prof.name || "", bio: prof.bio || "", avatar: prof.avatar || "", banner: prof.banner || "", hideBannerMobile: prof.hide_banner_mobile || false, hallOfFame: _hallData, featuredItem: _featuredData });
         if (prof.accent) setAccent(prof.accent);
         if (prof.panel_bg !== undefined) setPanelBg(prof.panel_bg || "");
         if (prof.panel_opacity !== undefined) setPanelOpacity(prof.panel_opacity ?? 100);
@@ -902,7 +902,6 @@ export default function TrackAll() {
           bio: p.bio || "",
           avatar: p.avatar || "",
           banner: p.banner || "",
-          hide_email: p.hideEmail || false,
           hide_banner_mobile: p.hideBannerMobile || false,
         });
       } catch (err) {
