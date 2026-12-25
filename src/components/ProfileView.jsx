@@ -96,6 +96,11 @@ export function ProfileView(props) {
   const [hideBannerMobile, setHideBannerMobile] = useState(profile.hideBannerMobile || false);
   const [settingsSection, setSettingsSection] = useState("aparencia");
   const [personalizing, setPersonalizing] = useState(false);
+  const personalizeDirty = useRef(false);
+  const leavePersonalize = () => {
+    if (personalizeDirty.current && !window.confirm(lang === "en" ? "Leave without saving your changes?" : "Sair sem guardar as alterações?")) return;
+    setPersonalizing(false);
+  };
   // Separadores colantes (telemóvel): ficam em vidro quando chegam ao topo ao deslizar
   const tabsSentinel = useRef(null);
   const [tabsStuck, setTabsStuck] = useState(false);
@@ -451,10 +456,10 @@ export function ProfileView(props) {
     {isMobileDevice && personalizing && createPortal(
       <div style={{ position: "fixed", inset: 0, zIndex: 800, background: pageBg, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: 24 }}>
         <div style={{ position: "sticky", top: 0, zIndex: 2, display: "flex", alignItems: "center", gap: 10, padding: "calc(10px + env(safe-area-inset-top)) 12px 10px", background: pageBg }}>
-          <button type="button" onClick={() => setPersonalizing(false)} aria-label={lang === "en" ? "Back" : "Voltar"} style={{ width: 40, height: 40, borderRadius: 12, border: "none", background: darkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.07)", color: darkMode ? "#e6edf3" : "#0f172a", fontSize: 20, cursor: "pointer" }}>←</button>
+          <button type="button" onClick={leavePersonalize} aria-label={lang === "en" ? "Back" : "Voltar"} style={{ width: 40, height: 40, borderRadius: 12, border: "none", background: darkMode ? "rgba(255,255,255,0.08)" : "rgba(15,23,42,0.07)", color: darkMode ? "#e6edf3" : "#0f172a", fontSize: 20, cursor: "pointer" }}>←</button>
           <div style={{ fontSize: 18, fontWeight: 800, color: darkMode ? "#e6edf3" : "#0f172a" }}>{lang === "en" ? "Edit profile" : "Editar perfil"}</div>
         </div>
-        <div style={{ padding: "0 16px", maxWidth: 600, margin: "0 auto" }}><PersonalizeMobile {...personalizeProps} /></div>
+        <div style={{ padding: "0 16px", maxWidth: 600, margin: "0 auto" }}><PersonalizeMobile {...personalizeProps} onDirty={(v) => { personalizeDirty.current = v; }} /></div>
       </div>, document.body)}
     <div style={{ paddingBottom: 32, maxWidth: isMobileDevice ? 600 : "100%", margin: "0 auto", position: "relative", isolation: "isolate" }}>
       {isMobileDevice && !editing && profile.banner && !profile.hideBannerMobile && <BannerPageTint banner={profile.banner} />}
