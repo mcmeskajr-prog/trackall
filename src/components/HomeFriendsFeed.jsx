@@ -8,17 +8,13 @@ import { CoverImg } from "./CoverImg";
 import { FriendAvatar } from "./FriendAvatar";
 import { TypeIcon } from "./TypeIcon";
 import { MEDIA_TYPES, mediaLabel } from "../config/constants";
+import { stripPersonal } from "../lib/friendItem";
 
 const ratingText = (v) => { const n = v > 10 ? v / 10 : v; return Number.isInteger(n) ? String(n) : n.toFixed(1); };
 
 // Cópia em memória (voltar à Home não refaz os pedidos durante 2 min)
 let cache = { uid: "", ts: 0, rows: [], infoById: {}, hi: { fav: new Set(), hall: new Set() } };
 
-// Ao abrir um título de um amigo, tirar os dados PESSOAIS dele (como no FriendsView)
-const stripPersonal = (it) => {
-  const { userStatus, userRating, addedAt, userNote, note, notes, lastChapter, chaptersRead, totalChapters, ...rest } = it || {};
-  return rest;
-};
 
 // Faixa «Amigos acabaram de completar» da Home: capas com nota, quem, quando, e etiquetas ♥ / 🌸
 export function HomeFriendsFeed({ user, onOpenItem, onOpenFriend, onSeeAll }) {
