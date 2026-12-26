@@ -156,6 +156,15 @@ export function FeedTab({ user, accepted, getFriendInfo, library, onOpenFriend, 
 
   const mine = (it) => findLibraryEntry(library || {}, it.id, it.type)?.item;
 
+  // «Completar outra vez»: marca pequena ao lado do verbo (só o ícone de repetir; o texto fica no tooltip)
+  const againIcon = (s = 11) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4" /><path d="M3 11V9a3 3 0 0 1 3-3h15" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v2a3 3 0 0 1-3 3H3" /></svg>;
+  const againTag = (n) => (
+    <span title={en ? `Completed again (${n}×)` : `Completou outra vez (${n}.ª vez)`} aria-label={en ? "Completed again" : "Completou outra vez"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginLeft: 6, width: 20, height: 18, borderRadius: 6, verticalAlign: "1px", color: muted, border: `1px solid ${darkMode ? "rgba(255,255,255,0.18)" : "rgba(15,23,42,0.18)"}` }}>
+      {againIcon(11)}
+    </span>
+  );
+
+
   const cover = (it, w, h, radius = 10) => {
     const src = it.customCover || it.cover || it.thumbnailUrl;
     return (
@@ -225,7 +234,7 @@ export function FeedTab({ user, accepted, getFriendInfo, library, onOpenFriend, 
         </button>
         <div style={{ flex: 1, minWidth: 0, fontSize: 13, lineHeight: 1.35, color: muted }}>
           <button onClick={() => onOpenFriend && onOpenFriend(g.userId, info)} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 800, color: text }}>{name}</button>
-          {" "}{verb(g.status, g.items.length)}{g.items.length > 1 ? ` ${g.items.length} ${en ? "titles" : "títulos"}` : ""}
+          {" "}{verb(g.status, g.items.length)}{g.items.length > 1 ? ` ${g.items.length} ${en ? "titles" : "títulos"}` : ""}{g.items.length === 1 && g.items[0].again ? againTag(g.items[0].again) : null}
         </div>
         <span style={{ fontSize: 11, color: muted, flexShrink: 0 }}>{timeAgo(first.addedAt)}</span>
       </div>
@@ -263,9 +272,10 @@ export function FeedTab({ user, accepted, getFriendInfo, library, onOpenFriend, 
         {header}
         <div style={{ display: "grid", gridTemplateColumns: `repeat(${isMobileDevice ? 4 : 6}, minmax(0, 1fr))`, gap: 8, marginTop: 12 }}>
           {shown.map((it, i) => (
-            <div key={it.id} style={{ minWidth: 0 }}>
+            <div key={`${it.id}#${it.again || 1}`} style={{ minWidth: 0 }}>
               <div style={{ position: "relative", aspectRatio: "2/3", borderRadius: 10, overflow: "hidden" }}>
                 {cover(it, "100%", "100%")}
+                {it.again > 0 && <div title={en ? "Completed again" : "Completou outra vez"} style={{ position: "absolute", right: 4, top: 4, width: 20, height: 20, borderRadius: 6, background: "rgba(0,0,0,0.72)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>{againIcon(11)}</div>}
                 {it.userRating > 0 && <div style={{ position: "absolute", left: 4, bottom: 4, padding: "1px 6px", borderRadius: 7, background: "rgba(0,0,0,0.72)", pointerEvents: "none" }}><Rating v={it.userRating} /></div>}
                 {i === shown.length - 1 && g.items.length > shown.length && (
                   <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 800, fontSize: 15, pointerEvents: "none" }}>+{g.items.length - shown.length + 1}</div>

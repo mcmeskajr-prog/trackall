@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { withoutPrivateNote } from '../lib/reviews';
+import { expandFriendRevisions } from '../lib/revisions';
 import { tr } from '../translations';
 
 // ─── Supabase Config ─────────────────────────────────────────────────────────
@@ -281,8 +282,9 @@ const supa = {
       userStatus: r.userStatus || '', userRating: num(r.userRating), addedAt: num(r.addedAt),
       hasReview: !!(r.review && String(r.review).trim()),
       review: String(r.review || '').trim().slice(0, 600), reviewAt: num(r.reviewAt),
+      revisions: Array.isArray(r.revisions) ? r.revisions : [],
     });
-    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userStatus:data->>userStatus, userRating:data->>userRating, addedAt:data->>addedAt, review:data->>review, reviewAt:data->>reviewAt";
+    const cols = "media_id, user_id, title:data->>title, type:data->>type, cover:data->>cover, thumb:data->>thumbnailUrl, customCover:data->>customCover, userStatus:data->>userStatus, userRating:data->>userRating, addedAt:data->>addedAt, review:data->>review, reviewAt:data->>reviewAt, revisions:data->revisions";
     let { data, error } = await supabase.from('library').select(cols)
       .in('user_id', ids).neq('media_id', '__hall_of_fame__')
       .in('data->>userStatus', ['completo', 'assistindo'])
@@ -294,7 +296,16 @@ const supa = {
       if (res.error) throw new Error(res.error.message);
       data = (res.data || []).filter(r => r.userStatus === 'completo' || r.userStatus === 'assistindo');
     }
-    return (data || []).map(clean).filter(i => i.addedAt && i.title).sort((a, b) => b.addedAt - a.addedAt).slice(0, limit);
+    // «Completar outra vez»: um título antigo que um amigo voltou a completar não está entre os mais recentes por addedAt, por isso vai-se buscar à parte
+    let again = [];
+    if (!error) {
+      const rv = await supabase.from('library').select(cols).in('user_id', ids).neq('media_id', '__hall_of_fame__')
+        .eq('data->>userStatus', 'completo').not('data->revisions', 'is', null).limit(100);
+      if (!rv.error) again = rv.data || [];
+    }
+    const seen = new Set();
+    const rows = [...(data || []), ...again].filter(r => { const k = r.user_id + '|' + r.media_id; return seen.has(k) ? false : (seen.add(k), true); });
+    return expandFriendRevisions(rows.map(clean).filter(i => i.addedAt && i.title)).sort((a, b) => b.addedAt - a.addedAt).slice(0, limit);
   },
 
   // Reviews partilhadas dos amigos (de qualquer estado), mais recentes primeiro

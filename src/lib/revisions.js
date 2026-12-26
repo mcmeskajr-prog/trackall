@@ -36,3 +36,20 @@ export function expandDiary(items) {
   });
   return out.sort((a, b) => b.addedAt - a.addedAt);
 }
+
+// Para o feed dos amigos: cada «completar outra vez» vira um evento próprio (again = 2, 3, …), no dia em que aconteceu.
+// `row` é a linha leve do feed ({ id, userId, userStatus, addedAt, userRating, review, reviewAt, hasReview, revisions }).
+// A review é do item (uma só): fica no evento mais recente que não seja posterior ao dia em que foi escrita; sem data de review, no original.
+export function expandFriendRevisions(rows, dayMs = 86400000) {
+  const out = [];
+  (rows || []).forEach(row => {
+    const revs = row.userStatus === "completo" ? revisionsOf({ revisions: row.revisions }) : [];
+    const { revisions, ...base } = row;
+    if (!revs.length) { out.push(base); return; }
+    const events = [{ ...base, again: 0 }, ...revs.map((r, i) => ({ ...base, addedAt: r.at, userRating: r.rating || base.userRating, again: i + 2 }))];
+    let owner = 0;
+    if (base.review && base.reviewAt > 0) events.forEach((e, i) => { if (e.addedAt <= base.reviewAt + dayMs) owner = i; });
+    events.forEach((e, i) => out.push(i === owner ? e : { ...e, review: "", hasReview: false, reviewAt: 0 }));
+  });
+  return out;
+}
