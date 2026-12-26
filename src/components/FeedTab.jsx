@@ -156,13 +156,14 @@ export function FeedTab({ user, accepted, getFriendInfo, library, onOpenFriend, 
 
   const mine = (it) => findLibraryEntry(library || {}, it.id, it.type)?.item;
 
-  // «Completar outra vez»: marca pequena ao lado do verbo (ícone de repetir + «outra vez»)
+  // «Completar outra vez»: marca pequena ao lado do verbo (só o ícone de repetir; o texto fica no tooltip)
   const againIcon = (s = 11) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4" /><path d="M3 11V9a3 3 0 0 1 3-3h15" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v2a3 3 0 0 1-3 3H3" /></svg>;
   const againTag = (n) => (
-    <span title={en ? `Completed again (${n}×)` : `Completou outra vez (${n}.ª vez)`} style={{ display: "inline-flex", alignItems: "center", gap: 4, marginLeft: 6, padding: "0 6px", height: 18, borderRadius: 6, verticalAlign: "1px", fontSize: 10.5, fontWeight: 700, color: muted, border: `1px solid ${darkMode ? "rgba(255,255,255,0.18)" : "rgba(15,23,42,0.18)"}` }}>
-      {againIcon(10)}{en ? "again" : "outra vez"}
+    <span title={en ? `Completed again (${n}×)` : `Completou outra vez (${n}.ª vez)`} aria-label={en ? "Completed again" : "Completou outra vez"} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", marginLeft: 6, width: 20, height: 18, borderRadius: 6, verticalAlign: "1px", color: muted, border: `1px solid ${darkMode ? "rgba(255,255,255,0.18)" : "rgba(15,23,42,0.18)"}` }}>
+      {againIcon(11)}
     </span>
   );
+
 
   const cover = (it, w, h, radius = 10) => {
     const src = it.customCover || it.cover || it.thumbnailUrl;
