@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { WallpaperFramer } from "./WallpaperFramer";
 import { imageStats, needsLegibility } from "../lib/contrast";
 import { pickImage } from "../lib/imageCheck";
 import { ACCENT_PRESETS, BG_PRESETS, colorName } from "../config/theme";
@@ -180,13 +181,15 @@ export function AppearanceSettings({
       </label>
     </div>
   );
+  const [framerFor, setFramerFor] = useState(null);
   const imgPicker = (img, onSet, w, h, q, icon, label, color) => (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: "center" }}>
       <label style={{ width: 64, height: 64, borderRadius: 12, border: img ? `2px solid ${color}` : `2px dashed ${line}`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 22, background: img ? `url(${img}) center/cover` : "transparent", overflow: "hidden", gap: 2 }}>
         {!img && <><span>{icon}</span><span style={{ fontSize: 10, color: sub }}>{label}</span></>}
         <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const f = pickImage(e); if (!f) return; const c = await compressImage(f, w, h, q); if (c) onSet(await persistImage(c)); }} />
       </label>
-      {img && <button type="button" onClick={() => onSet("")} style={{ fontSize: 11, padding: "2px 10px", background: "#ef444422", border: "1px solid #ef444455", borderRadius: 6, color: "#ef4444", cursor: "pointer", fontFamily: "inherit" }}>✕</button>}
+      {img && <div style={{ display: "flex", gap: 6 }}><button type="button" onClick={() => setFramerFor(label)} style={{ fontSize: 11, padding: "2px 10px", background: "transparent", border: `1px solid ${color}`, borderRadius: 6, color, cursor: "pointer", fontFamily: "inherit", fontWeight: 700 }}>{en ? "Frame" : "Enquadrar"}</button><button type="button" onClick={() => onSet("")} style={{ fontSize: 11, padding: "2px 10px", background: "#ef444422", border: "1px solid #ef444455", borderRadius: 6, color: "#ef4444", cursor: "pointer", fontFamily: "inherit" }}>✕</button></div>}
+      {img && framerFor === label && <WallpaperFramer src={img} lang={lang} accent={color} darkMode={darkMode} onClose={() => setFramerFor(null)} onDone={(v) => { onSet(v); setFramerFor(null); }} />}
     </div>
   );
 
