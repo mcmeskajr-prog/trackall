@@ -12,7 +12,7 @@ const CropModal = lazyNamed(() => import("./CropModal"), "CropModal");
 import { ColorPicker, PICKER_SUGGESTIONS } from "./ColorPicker";
 import { BannerHero } from "./BannerHero";
 import { BannerFraming } from "./BannerFraming";
-import { splitBanner, joinBanner, useBannerPalette, bannerAccentHex, rgbToHsl, hslToHex } from "../lib/bannerColors";
+import { splitBanner, joinBanner, useBannerPalette, bannerAccentHex, rgbToHsl, hslToHex, tintFromAccent } from "../lib/bannerColors";
 import { useUiPref } from "../lib/uiPrefs";
 import { hexRgb, hexLum, overlayAlpha, onAccent as onAccentColor } from "../lib/contrast";
 import { WallpaperFramer } from "./WallpaperFramer";
