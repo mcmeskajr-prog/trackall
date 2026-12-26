@@ -66,6 +66,7 @@ import { DesktopSidebar } from './components/DesktopSidebar';
 import { LogSheet } from './components/LogSheet';
 import { BottomNav } from './components/BottomNav';
 import { TopNav } from './components/TopNav';
+import { stripPersonal } from './lib/friendItem';
 
 // ─── Configurações padrão ────────────────────────────────────────────────────
 const DEFAULT_TMDB_KEY = ""; // Chave movida para o Cloudflare Worker (variável TMDB_KEY)
@@ -1281,7 +1282,8 @@ export default function TrackAll() {
   };
 
   const addToLibrary = useCallback((item, status, rating = 0) => {
-    const { fromFriendId: _from, ...cleanItem } = item || {}; // (marca interna de quem abriu o item a partir do perfil de um amigo)
+    const { fromFriendId: _from, ...rawItem } = item || {}; // (marca interna de quem abriu o item a partir do perfil de um amigo)
+    const cleanItem = _from ? stripPersonal(rawItem) : rawItem; // vindo de um amigo: nada do que é pessoal dele (capa, review, datas…) entra na tua biblioteca
     const normalizedItem = normalizeMediaItem(cleanItem);
     const existing = findLibraryEntry(library, normalizedItem.id, normalizedItem.type);
     const canonicalId = normalizeMediaId(normalizedItem.id, normalizedItem.type);
@@ -2449,7 +2451,7 @@ export default function TrackAll() {
             liked={userLikes.includes(String(viewingTierlist.id))}
             currentUserId={user?.id}
             onEdit={(tl) => { setViewingTierlist(null); setEditingTierlist(tl); setShowTierlistEditor(true); }}
-            onOpenItem={(item) => { setTierReturn(viewingTierlist); setViewingTierlist(null); setSelectedItem(item); }}
+            onOpenItem={(item) => { const foreign = viewingTierlist.user_id && viewingTierlist.user_id !== user?.id; setTierReturn(viewingTierlist); setViewingTierlist(null); setSelectedItem(foreign ? stripPersonal(item) : item); }} // tier list de outra pessoa: a capa personalizada dela não vem contigo
           /></Suspense>
         )}
 

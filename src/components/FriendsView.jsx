@@ -6,12 +6,8 @@ import { FeedTab } from "./FeedTab";
 import { FriendProfile } from "./FriendProfile";
 import { FriendAvatar } from "./FriendAvatar";
 import { Skeleton, SkeletonStyles } from "./Skeleton";
+import { stripPersonal } from "../lib/friendItem";
 
-// Ao abrir um título de um amigo, tirar os dados PESSOAIS dele (estado, nota, data…) para o modal não os mostrar como se fossem teus
-const stripPersonal = (it) => {
-  const { userStatus, userRating, addedAt, userNote, note, notes, lastChapter, chaptersRead, totalChapters, ...rest } = it || {};
-  return rest;
-};
 
 const Icon = ({ name, size = 16 }) => {
   const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true };

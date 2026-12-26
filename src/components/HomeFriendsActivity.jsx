@@ -69,7 +69,7 @@ export function HomeFriendsActivity({ user, onOpenItem, onOpenList, onOpenFriend
     return { like: true, head: <>{who} {en ? `liked your ${noun}` : `gostou da tua ${noun}`} <span style={{ color: text }}>«{l.row.title}»</span></>, open: () => onOpenList && onOpenList(l.row) };
   };
   // Item sem dados pessoais do amigo (só o que identifica o título)
-  const slim = (i, friendId) => ({ id: i.id, title: i.title, type: i.type, cover: i.cover, thumbnailUrl: i.thumbnailUrl, customCover: i.customCover, fromFriendId: friendId || null });
+  const slim = (i, friendId) => ({ id: i.id, title: i.title, type: i.type, cover: i.cover, thumbnailUrl: i.thumbnailUrl, fromFriendId: friendId || null }); // sem customCover: a capa personalizada é do amigo
 
   return (
     <div>
