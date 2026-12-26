@@ -76,8 +76,8 @@ export function PersonalizeMobile({
   const bgEff = d.bgMode === "accent" ? tint.bg : d.bgColor;
   const panelEff = d.bgMode === "accent" ? tint.panel : d.panel;
   const [more, setMore] = useState(false);
-  const pickAccent = (hex) => setD((x) => ({ ...x, accent: `#${hex}`, ...(x.bgMode === "image" ? { bgColor: tintFrom(`#${hex}`).bg, panel: tintFrom(`#${hex}`).panel } : {}), bgMode: x.bgMode === "image" ? "image" : "accent", style: { ...x.style, a: 0, g: 0 } }));
-  const pickBanner = () => setD((x) => ({ ...x, accent: bannerSwatch || x.accent, bgMode: x.bgImage && x.bgMode === "image" ? "image" : "auto", style: { ...x.style, a: 1, g: 1 } }));
+  const pickAccent = (hex) => setD((x) => ({ ...x, accent: `#${hex}`, ...(x.bgMode === "image" ? { bgColor: tintFrom(`#${hex}`).bg, panel: tintFrom(`#${hex}`).panel } : {}), bgMode: x.bgMode === "image" || x.bgMode === "color" ? x.bgMode : "accent", style: { ...x.style, a: 0, g: 0 } }));
+  const pickBanner = () => setD((x) => ({ ...x, accent: bannerSwatch || x.accent, bgMode: (x.bgImage && x.bgMode === "image") || x.bgMode === "color" ? x.bgMode : "auto", style: { ...x.style, a: 1, g: 1 } }));
   const set = (patch) => setD((p) => ({ ...p, ...patch }));
   const setStyle = (patch) => setD((p) => ({ ...p, style: { ...p.style, ...patch } }));
 
