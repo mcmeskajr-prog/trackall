@@ -1,5 +1,6 @@
 // ─── Parsers de importação (Mihon, Paperback, Letterboxd) ────────────────────
 // Lógica pura, sem dependências de React — usados pelos 3 modais de importação.
+import { parseCSV } from './goodreadsImport';
 
 export async function parseMihonBackup(file) {
   const ab = await file.arrayBuffer();
@@ -201,48 +202,42 @@ export async function parsePaperbackBackup(file) {
 }
 
 // ─── Letterboxd CSV Parser ────────────────────────────────────────────────────
+// Letterboxd: diary.csv (Date = dia do registo, Watched Date = dia em que viste), watched.csv/ratings.csv (Date = dia da marcação).
+// A data do filme é SÓ a "Watched Date"; sem essa coluna (ou vazia) o filme entra sem data, nunca com a do registo/marcação.
+// Repetidos (Rewatch / vários registos do mesmo filme) ficam num só, com a data mais recente e a nota dessa visita (ou a última que tenha nota).
 export function parseLetterboxdCSV(text) {
-  const lines = text.trim().split('\n');
-  if (lines.length < 2) return [];
-  // Parse header
-  const header = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-  const nameIdx   = header.findIndex(h => h === 'Name');
-  const yearIdx   = header.findIndex(h => h === 'Year');
-  const ratingIdx = header.findIndex(h => h === 'Rating');
-  const dateIdx   = header.findIndex(h => h === 'Watched Date' || h === 'Date');
+  const rows = parseCSV(text);
+  if (rows.length < 2) return [];
+  const header = rows[0].map(h => h.trim());
+  const col = (name) => header.indexOf(name);
+  const nameIdx = col('Name'), yearIdx = col('Year'), ratingIdx = col('Rating'), watchedIdx = col('Watched Date');
   if (nameIdx === -1) return [];
 
-  const parseRow = (line) => {
-    // Handle quoted fields with commas
-    const fields = [];
-    let cur = '', inQ = false;
-    for (const ch of line) {
-      if (ch === '"') { inQ = !inQ; }
-      else if (ch === ',' && !inQ) { fields.push(cur.trim()); cur = ''; }
-      else cur += ch;
-    }
-    fields.push(cur.trim());
-    return fields;
+  const toMs = (s) => {
+    const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s || '').trim());
+    if (!m) return 0;
+    const t = new Date(+m[1], +m[2] - 1, +m[3], 12).getTime();
+    return Number.isFinite(t) ? t : 0;
   };
 
-  const results = [];
-  for (let i = 1; i < lines.length; i++) {
-    if (!lines[i].trim()) continue;
-    try {
-      const fields = parseRow(lines[i]);
-      const title = fields[nameIdx]?.replace(/^"|"$/g, '') || ''; if (!title) continue;
-      const year  = fields[yearIdx]?.replace(/^"|"$/g, '') || '';
-      const ratingRaw = parseFloat(fields[ratingIdx] || '0');
-      const rating = isNaN(ratingRaw) ? 0 : Math.round(ratingRaw * 2); // 0.5–5 → 1–10
-      const dateStr = fields[dateIdx]?.replace(/^"|"$/g, '') || '';
-      const addedAt = dateStr ? new Date(dateStr).getTime() || Date.now() : Date.now();
-      results.push({
-        id: `lb-${title.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${year}`,
-        title, year: parseInt(year) || undefined,
-        type: 'filmes', userStatus: 'completo',
-        userRating: rating, addedAt, source: 'Letterboxd',
-      });
-    } catch {}
+  const byId = new Map();
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const title = (r[nameIdx] || '').trim(); if (!title) continue;
+    const year = (yearIdx === -1 ? '' : r[yearIdx] || '').trim();
+    const ratingRaw = parseFloat(ratingIdx === -1 ? '' : r[ratingIdx]);
+    const rating = isNaN(ratingRaw) ? 0 : Math.round(ratingRaw * 2); // 0.5–5 → 1–10
+    const at = watchedIdx === -1 ? 0 : toMs(r[watchedIdx]);
+    const id = `lb-${title.toLowerCase().replace(/[^a-z0-9]/g, '-')}-${year}`;
+    const prev = byId.get(id);
+    if (!prev) {
+      byId.set(id, { id, title, year: parseInt(year) || undefined, type: 'filmes', userStatus: 'completo', userRating: rating, source: 'Letterboxd', ...(at ? { addedAt: at } : {}) });
+      continue;
+    }
+    // mesmo filme outra vez: fica a data mais recente; a nota é a da visita mais recente que tenha nota
+    const newer = at > (prev.addedAt || 0);
+    if (newer) prev.addedAt = at;
+    if (rating && (newer || !prev.userRating)) prev.userRating = rating;
   }
-  return results;
+  return [...byId.values()];
 }

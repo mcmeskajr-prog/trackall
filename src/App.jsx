@@ -1381,7 +1381,10 @@ export default function TrackAll() {
       const found = findLibraryEntry(lib, item.id, item.type);
       const existingId = found?.key || existingByTitle[(item.title || "").toLowerCase().trim()];
       if (existingId && lib[existingId]) {
-        lib[existingId] = { ...lib[existingId], userStatus: 'completo', userRating: item.userRating || lib[existingId].userRating };
+        const ex = lib[existingId];
+        // Reimportar o diary.csv corrige a data dos filmes que já vieram do Letterboxd (antes entravam com o dia do registo); datas que mexeste à mão ficam
+        const fromLb = ex.importedFrom === 'letterboxd' || ex.source === 'Letterboxd' || isLetterboxdStub(ex);
+        lib[existingId] = { ...ex, userStatus: 'completo', userRating: item.userRating || ex.userRating, ...(item.addedAt && (fromLb || !ex.addedAt) ? { addedAt: item.addedAt } : {}) };
         updated++;
       } else {
         lib[item.id] = { ...item };
@@ -1415,7 +1418,7 @@ export default function TrackAll() {
 
   // AniList: grava o que a pré-visualização aprovou. Os itens já vêm no formato da pesquisa (ids al-anime-N / al-manga-N), por isso
   // ficam ligados às APIs (banner, descrição, personagens). Sem data de conclusão → sem addedAt (fora do Diário, nunca "hoje").
-  const importAniList = (alItems, { withDates = true, skipExisting = true, username = "", source = "anilist" } = {}) => {
+  const importAniList = (alItems, { withDates = true, withRatings = true, skipExisting = true, username = "", source = "anilist" } = {}) => {
     const before = libraryRef.current || library;
     const lib = { ...before };
     let added = 0, updated = 0;
@@ -1425,10 +1428,10 @@ export default function TrackAll() {
       const existing = findLibraryEntry(lib, item.id, item.type);
       if (existing?.key) {
         if (skipExisting) return;
-        lib[existing.key] = { ...existing.item, userStatus: item.userStatus, userRating: item.userRating || existing.item.userRating || 0, ...date };
+        lib[existing.key] = { ...existing.item, userStatus: item.userStatus, userRating: (withRatings && item.userRating) || existing.item.userRating || 0, ...date };
         updated++;
       } else {
-        lib[item.id] = { ...rest, userRating: item.userRating || 0, ...date, importedFrom: `${source}:${username}`, importedAt: Date.now() }; // marca o lote (permite desfazer/limpar mais tarde)
+        lib[item.id] = { ...rest, userRating: withRatings ? (item.userRating || 0) : 0, ...date, importedFrom: `${source}:${username}`, importedAt: Date.now() }; // marca o lote (permite desfazer/limpar mais tarde)
         added++;
       }
     });

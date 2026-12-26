@@ -22,6 +22,7 @@ export function GoodreadsImportModal({ onClose, onImport, library, workerUrl }) 
   const [results, setResults] = useState([]);
   const [inc, setInc] = useState({});            // índice → incluir (true/false); em falta = regra por defeito
   const [withDates, setWithDates] = useState(true);
+  const [withRatings, setWithRatings] = useState(true);
   const stopRef = useRef(false);
   const fileRef = useRef(null);
   useEffect(() => () => { stopRef.current = true; }, []);
@@ -56,20 +57,20 @@ export function GoodreadsImportModal({ onClose, onImport, library, workerUrl }) 
   };
 
   const info = useMemo(() => {
-    let ok = 0, ask = 0, none = 0, have = 0, go = 0, dated = 0;
+    let ok = 0, ask = 0, none = 0, have = 0, go = 0, dated = 0, rated = 0;
     results.forEach((r, i) => {
       if (r.state === "ok") ok++; else if (r.state === "ask") ask++; else none++;
       const c = shownBook(r);
       if (c && owned(c)) have++;
-      if (included(r, i)) { go++; if (r.entry.readAt) dated++; }
+      if (included(r, i)) { go++; if (r.entry.readAt) dated++; if (r.entry.rating > 0) rated++; }
     });
-    return { ok, ask, none, have, go, dated };
+    return { ok, ask, none, have, go, dated, rated };
     // eslint-disable-next-line
   }, [results, inc, library]);
 
   const doImport = () => {
     const out = [];
-    results.forEach((r, i) => { if (included(r, i)) out.push(toLibraryItem(r, shownBook(r), withDates)); });
+    results.forEach((r, i) => { if (included(r, i)) out.push(toLibraryItem(r, shownBook(r), withDates, withRatings)); });
     onImport(out);
   };
 
@@ -138,6 +139,9 @@ export function GoodreadsImportModal({ onClose, onImport, library, workerUrl }) 
             </div>
             <div style={{ marginTop: 18 }}>
               {toggle(withDates, setWithDates, en ? "Import read dates" : "Importar datas de leitura", en ? `${info.dated} books with a date show up in the Diary, in the right month.` : `${info.dated} livros com data aparecem no Diário, no mês certo.`)}
+              <div style={{ marginTop: 14 }}>
+                {toggle(withRatings, setWithRatings, en ? "Import my ratings" : "Importar as minhas notas", en ? `${info.rated} books with a rating. Converted from 1–5 stars to 1–10.` : `${info.rated} livros com nota. Convertidas de 1–5 estrelas para 1–10.`)}
+              </div>
             </div>
             <div style={{ marginTop: 14, padding: "10px 14px", borderRadius: 12, background: "rgba(96,165,250,0.08)", border: "1px solid rgba(96,165,250,0.28)", fontSize: 12.5, lineHeight: 1.5 }}>
               {en ? <>Books <b>unsure</b> or <b>not found</b> are left out by default, so you don't get the wrong cover. You can tick the unsure ones if the match looks right. Books without a read date stay <b>out of the Diary</b>.</> : <>Os livros <b>incertos</b> ou <b>não encontrados</b> ficam de fora por defeito, para não entrar uma capa errada. Podes marcar os incertos se a correspondência parecer certa. Livros sem data de leitura ficam <b>fora do Diário</b>.</>}

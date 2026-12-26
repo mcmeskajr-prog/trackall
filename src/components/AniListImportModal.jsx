@@ -21,6 +21,7 @@ export function AniListImportModal({ onClose, onImport, library, workerUrl }) {
   const [error, setError] = useState("");
   const [items, setItems] = useState([]);
   const [withDates, setWithDates] = useState(true);
+  const [withRatings, setWithRatings] = useState(true);
   const [skipExisting, setSkipExisting] = useState(true);
   const [typeFilter, setTypeFilter] = useState("all");
   const inputRef = useRef(null);
@@ -38,7 +39,7 @@ export function AniListImportModal({ onClose, onImport, library, workerUrl }) {
   const info = useMemo(() => {
     const owned = items.filter(have).length;
     const done = items.filter(i => i.userStatus === "completo");
-    return { total: items.length, owned, withDate: done.filter(i => i.addedAt).length, noDate: done.filter(i => !i.addedAt).length };
+    return { total: items.length, owned, rated: items.filter(i => i.userRating > 0).length, withDate: done.filter(i => i.addedAt).length, noDate: done.filter(i => !i.addedAt).length };
     // eslint-disable-next-line
   }, [items, library]);
 
@@ -54,7 +55,7 @@ export function AniListImportModal({ onClose, onImport, library, workerUrl }) {
     } catch (e) { setError(e.message || String(e)); setStep("input"); }
   };
 
-  const doImport = () => { onImport(toImport, { withDates, skipExisting, username: user.trim().replace(/^@/, "") }); };
+  const doImport = () => { onImport(toImport, { withDates, withRatings, skipExisting, username: user.trim().replace(/^@/, "") }); };
 
   const toggle = (on, set, title, desc) => (
     <button type="button" onClick={() => set(!on)} style={{ display: "flex", gap: 12, alignItems: "flex-start", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: text, padding: 0 }}>
@@ -110,6 +111,7 @@ export function AniListImportModal({ onClose, onImport, library, workerUrl }) {
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 18 }}>
               {toggle(withDates, setWithDates, en ? "Import completion dates" : "Importar datas de conclusão", en ? "Titles with a date show up in the Diary, in the right month." : "Os títulos com data aparecem no Diário, no mês certo.")}
+              {toggle(withRatings, setWithRatings, en ? "Import my ratings" : "Importar as minhas notas", en ? `${info.rated} titles with a rating. Converted to the 1–10 scale.` : `${info.rated} títulos com nota. Convertidas para a escala 1–10.`)}
               {toggle(skipExisting, setSkipExisting, en ? "Skip what I already have" : "Ignorar o que já tenho", en ? "Doesn't duplicate or change your current items." : "Não duplica nem altera os teus itens atuais.")}
             </div>
             <div style={{ marginTop: 14, padding: "10px 14px", borderRadius: 12, background: "rgba(96,165,250,0.08)", border: "1px solid rgba(96,165,250,0.28)", fontSize: 12.5, lineHeight: 1.5 }}>
@@ -134,7 +136,7 @@ export function AniListImportModal({ onClose, onImport, library, workerUrl }) {
                       <div style={{ fontSize: 11.5, color: muted }}>{it.type === "anime" ? "Anime" : "Manga"}{it.year ? ` · ${it.year}` : ""}</div>
                     </div>
                     <div>{chip((en ? STATE_EN : STATE_PT)[it.userStatus] || it.userStatus, st)}</div>
-                    <div style={{ textAlign: "right", fontSize: 12.5, fontWeight: 800, color: "#fbbf24" }}>{it.userRating ? `★ ${it.userRating}` : <span style={{ color: muted, fontWeight: 400 }}>—</span>}</div>
+                    <div style={{ textAlign: "right", fontSize: 12.5, fontWeight: 800, color: "#fbbf24", opacity: withRatings ? 1 : 0.35 }}>{it.userRating ? `★ ${it.userRating}` : <span style={{ color: muted, fontWeight: 400 }}>—</span>}</div>
                     <div style={{ textAlign: "right", fontSize: 12, color: it.addedAt && withDates ? text : muted, fontStyle: it.addedAt && withDates ? "normal" : "italic" }}>
                       {it.userStatus !== "completo" ? "" : it.addedAt && withDates ? fmtDate(it.addedAt, en) : (en ? "no date" : "sem data")}
                     </div>
