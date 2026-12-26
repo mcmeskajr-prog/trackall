@@ -52,6 +52,10 @@ export function joinBanner(url, style) {
 }
 
 // ── Conversões de cor ──
+// Fundo e painel escuros com o tom da cor de destaque (usado quando há wallpaper por baixo)
+export function tintFromAccent(hex) { const [h, s0] = rgbToHsl(...(hexToRgb(hex) || [90, 90, 90])); return { bg: `#${hslToHex(h, Math.min(0.45, 0.2 + s0 * 0.3), 0.065)}`, panel: `#${hslToHex(h, Math.min(0.4, 0.15 + s0 * 0.25), 0.095)}` }; }
+// Painel a partir da cor de FUNDO escolhida (mesmo tom, só um pouco mais claro/escuro): a cor de destaque não entra
+export function panelFromBg(hex) { const [h, s, l] = rgbToHsl(...(hexToRgb(hex) || [13, 17, 23])); return `#${hslToHex(h, Math.min(0.5, s * 0.85), l > 0.5 ? Math.max(0, l - 0.04) : Math.min(0.9, l + 0.04))}`; }
 export function hexToRgb(hex) { const h = hex.replace("#", ""); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
 export function rgbToHsl(r, g, b) {
   r /= 255; g /= 255; b /= 255;

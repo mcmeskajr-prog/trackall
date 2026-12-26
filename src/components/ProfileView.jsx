@@ -19,7 +19,7 @@ import { BannerPageTint } from "./BannerHero";
 import { ProfileHeaderPC } from "./ProfileHeaderPC";
 import { FeaturedCardPC } from "./FeaturedCardPC";
 import { useUiPref } from "../lib/uiPrefs";
-import { splitBanner, joinBanner, extractPalette, bannerAccentHex } from "../lib/bannerColors";
+import { splitBanner, joinBanner, extractPalette, bannerAccentHex, tintFromAccent } from "../lib/bannerColors";
 import { CollectionCard } from "./CollectionCard";
 import { TierListCard } from "./TierListCard";
 import { RecentSection } from "./RecentSection";
@@ -379,7 +379,7 @@ export function ProfileView(props) {
     textContrast: props.textContrast, textContrastMobile: props.textContrastMobile, onTextContrast: props.onTextContrast, onTextContrastMobile: props.onTextContrastMobile,
     onLegiblePanels, onAccentChange, onBgChange, onBgColorMobile, onBgImage, onBgImageMobile, onPanelBg, onPanelOpacity, onBgOverlay, onBgBlur, onBgSeparateDevices,
   };
-  const pageBg = (bgSeparateDevices ? bgColorMobile : bgColor) || bgColor || "#0d1117";
+  const pageBg = (bgSeparateDevices ? bgImageMobile : bgImage) ? tintFromAccent(accent).bg : ((bgSeparateDevices ? bgColorMobile : bgColor) || bgColor || "#0d1117");
   const flatProfile = isMobileDevice && !editing && !!profile.banner && !profile.hideBannerMobile; // perfil sem moldura (banner a toda a largura)
   const cardProps = {
     profile, avatar: currentAvatar, items, library, featuredItem, onOpen, onEdit: isMobileDevice ? () => setPersonalizing(true) : startEditing,

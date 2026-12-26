@@ -12,15 +12,17 @@ const CropModal = lazyNamed(() => import("./CropModal"), "CropModal");
 import { ColorPicker, PICKER_SUGGESTIONS } from "./ColorPicker";
 import { BannerHero } from "./BannerHero";
 import { BannerFraming } from "./BannerFraming";
-import { splitBanner, joinBanner, useBannerPalette, bannerAccentHex, rgbToHsl, hslToHex } from "../lib/bannerColors";
+import { splitBanner, joinBanner, useBannerPalette, bannerAccentHex, rgbToHsl, hslToHex, tintFromAccent, panelFromBg } from "../lib/bannerColors";
 import { useUiPref } from "../lib/uiPrefs";
 import { hexRgb, hexLum, overlayAlpha, onAccent as onAccentColor } from "../lib/contrast";
+import { WallpaperFramer } from "./WallpaperFramer";
+import { parseFrame } from "../lib/wallpaperFrame";
 import { RATING_STYLE_KEY } from "./AppearanceSettings";
 
 // ─── Personalizar: três linhas (Banner, Foto, Cor) e "Mais opções" fechado ───
 // O fundo acompanha sempre a cor escolhida (ou o banner). Wallpaper, transparência e sincronização ficam em Mais opções. Tudo é rascunho (vês ao vivo em cima) até carregares em Guardar.
 // Fundo e painel com o tom da cor de destaque (é isto que faz o fundo acompanhar o tema)
-const tintFrom = (hex) => { const [h, s0] = rgbToHsl(...(hexRgb(hex) || [90, 90, 90])); return { bg: `#${hslToHex(h, Math.min(0.45, 0.2 + s0 * 0.3), 0.065)}`, panel: `#${hslToHex(h, Math.min(0.4, 0.15 + s0 * 0.25), 0.095)}` }; };
+const tintFrom = tintFromAccent;
 export function PersonalizeMobile({
   profile, currentUserId, onUpdateProfile, lang, savedThemes,
   accent, bgColor, bgColorMobile, bgSeparateDevices, bgImage, bgImageMobile, panelBg, panelOpacity, bgOverlay, bgBlur,
@@ -74,8 +76,8 @@ export function PersonalizeMobile({
   const bgEff = d.bgMode === "accent" ? tint.bg : d.bgColor;
   const panelEff = d.bgMode === "accent" ? tint.panel : d.panel;
   const [more, setMore] = useState(false);
-  const pickAccent = (hex) => setD((x) => ({ ...x, accent: `#${hex}`, bgMode: x.bgMode === "image" ? "image" : "accent", style: { ...x.style, a: 0, g: 0 } }));
-  const pickBanner = () => setD((x) => ({ ...x, accent: bannerSwatch || x.accent, bgMode: x.bgImage && x.bgMode === "image" ? "image" : "auto", style: { ...x.style, a: 1, g: 1 } }));
+  const pickAccent = (hex) => setD((x) => ({ ...x, accent: `#${hex}`, ...(x.bgMode === "image" ? { bgColor: tintFrom(`#${hex}`).bg, panel: tintFrom(`#${hex}`).panel } : {}), bgMode: x.bgMode === "image" || x.bgMode === "color" ? x.bgMode : "accent", style: { ...x.style, a: 0, g: 0 } }));
+  const pickBanner = () => setD((x) => ({ ...x, accent: bannerSwatch || x.accent, bgMode: (x.bgImage && x.bgMode === "image") || x.bgMode === "color" ? x.bgMode : "auto", style: { ...x.style, a: 1, g: 1 } }));
   const set = (patch) => setD((p) => ({ ...p, ...patch }));
   const setStyle = (patch) => setD((p) => ({ ...p, style: { ...p.style, ...patch } }));
 
@@ -101,13 +103,13 @@ export function PersonalizeMobile({
   const onBgFile = async (e) => {
     const f = pickImage(e); e.target.value = ""; if (!f) return;
     const c = await compressImage(f, 1080, 1920, 0.85); if (!c) return;
-    set({ bgImage: await persistImage(c), bgMode: "image" });
+    set({ bgImage: await persistImage(c), bgMode: "image", bgColor: tintFrom(effAccent).bg, panel: tintFrom(effAccent).panel });
   };
 
   // ── temas prontos (rascunho) ──
   const isLight = (hex) => hexLum(hex) > 0.5;
   const applyPreset = (p) => setD((x) => ({ ...x, accent: p.accent, bgColor: p.bg, panel: p.panel, opacity: p.opacity, bgMode: isLight(p.bg) ? "color" : "accent", bgImage: "", style: { ...x.style, a: 0, g: 0 } }));
-  const themeOn = (p) => effAccent.toLowerCase() === p.accent && (d.bgMode === "accent" ? !isLight(p.bg) : d.bgColor === p.bg);
+  const themeOn = (p) => effAccent.toLowerCase() === p.accent && (d.bgMode === "color" || d.bgMode === "image" ? true : d.bgMode === "accent" ? !isLight(p.bg) : d.bgColor === p.bg);
 
   // ── temas guardados (nome + definições atuais) ──
   const [themeName, setThemeName] = useState("");
@@ -186,11 +188,13 @@ export function PersonalizeMobile({
   const bgKind = d.bgMode === "image" ? "image" : (d.bgMode === "color" ? "color" : "auto");
   const setBgKind = (k) => {
     if (k === "auto") set({ bgMode: d.url && follow ? "auto" : "accent", bgImage: "" });
-    else if (k === "color") set({ bgMode: "color", bgColor: d.bgColor || bgEff, bgImage: "" });
-    else if (d.bgImage) set({ bgMode: "image" });
+    else if (k === "color") { const c = d.bgColor || bgEff; set({ bgMode: "color", bgColor: c, panel: panelFromBg(c), bgImage: "" }); }
+    else if (d.bgImage) set({ bgMode: "image", bgColor: tintFrom(effAccent).bg, panel: tintFrom(effAccent).panel });
     else bgFileRef.current?.click();
   };
   const [saveOpen, setSaveOpen] = useState(false);
+  const [framing, setFraming] = useState(false);
+  const pageBgNow = curImg ? tintFrom(accent).bg : ((bgSeparateDevices ? bgColorMobile : bgColor) || bgColor || "#0d1117");
   const miniBtn = { padding: "7px 11px", borderRadius: 7, border: "none", background: "rgba(8,10,14,0.78)", color: "#fff", fontFamily: "inherit", fontSize: 12, fontWeight: 800, cursor: "pointer" };
   const fieldLbl = { fontSize: 12, fontWeight: 700, color: muted, marginBottom: 6 };
   const inputSt = { width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: 9, border: `1px solid ${line}`, background: darkMode ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.04)", color: text, fontFamily: "inherit", fontSize: 15, outline: "none" };
@@ -207,6 +211,31 @@ export function PersonalizeMobile({
         <input type="file" accept="image/*" ref={fileRef} onChange={pick("banner")} style={{ display: "none" }} />
         <input type="file" accept="image/*" ref={avatarRef} onChange={pick("avatar")} style={{ display: "none" }} />
         <input type="file" accept="image/*" ref={bgFileRef} onChange={onBgFile} style={{ display: "none" }} />
+
+        {/* Pré-visualização fixa: o ecrã de verdade (reduzido), com o fundo, o escurecer, o desfoque e os painéis */}
+        {(() => {
+          const vw = typeof window !== "undefined" ? window.innerWidth : 390, vh = typeof window !== "undefined" ? window.innerHeight : 800;
+          const cw = Math.min(vw, 600) - 32, sc = cw / vw, pv = parseFrame(d.bgImage), useImg = d.bgMode === "image" && !!pv.url;
+          const panelCss = { position: "absolute", left: 14, right: 14, borderRadius: 16, background: panelEff, opacity: Math.min(1, d.opacity / 100), border: "1px solid rgba(255,255,255,0.1)" };
+          return (
+            <div style={{ position: "sticky", top: "calc(60px + env(safe-area-inset-top, 0px))", zIndex: 3, background: pageBgNow, padding: "4px 0 12px", marginBottom: 6 }}>
+              <div role="img" aria-label={en ? "Live preview" : "Pré-visualização ao vivo"} style={{ position: "relative", height: 112, borderRadius: 12, overflow: "hidden", border: `1px solid ${line}`, background: bgEff }}>
+                <div style={{ position: "absolute", left: 0, top: 0, width: vw, height: vh, transform: `scale(${sc})`, transformOrigin: "top left", overflow: "hidden", background: bgEff }}>
+                  {useImg
+                    ? <div style={{ position: "absolute", inset: 0, backgroundImage: `url(${pv.url})`, backgroundSize: "cover", backgroundPosition: `${pv.fx}% ${pv.fy}%`, transform: `scale(${(pv.z / 100) * (d.blur > 0 ? 1.05 : 1)})`, transformOrigin: `${pv.fx}% ${pv.fy}%`, filter: d.blur > 0 ? `blur(${d.blur}px)` : "none" }} />
+                    : <div style={{ position: "absolute", inset: 0, background: `radial-gradient(120% 60% at 50% 0%, ${effAccent}33, transparent 70%)` }} />}
+                  {useImg && <div style={{ position: "absolute", inset: 0, background: `rgba(0,0,0,${d.ov / 100})` }} />}
+                  <div style={{ ...panelCss, top: 16, height: 44 }} />
+                  <div style={{ ...panelCss, top: 74, height: 90 }} />
+                  <div style={{ position: "absolute", left: 30, top: 28, width: 36, height: 8, borderRadius: 4, background: effAccent }} />
+                  <div style={{ position: "absolute", left: 30, top: 94, width: 120, height: 8, borderRadius: 4, background: "rgba(255,255,255,0.7)" }} />
+                  <div style={{ position: "absolute", left: 30, top: 112, width: 80, height: 8, borderRadius: 4, background: "rgba(255,255,255,0.35)" }} />
+                </div>
+                <span style={{ position: "absolute", right: 8, top: 8, fontSize: 10, fontWeight: 800, letterSpacing: "0.1em", color: "#fff", background: "rgba(0,0,0,0.55)", padding: "3px 6px", borderRadius: 4 }}>{en ? "LIVE" : "AO VIVO"}</span>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Perfil: banner, foto, nome, bio */}
         <div style={{ position: "relative", filter: busy === "banner" ? "blur(2px)" : "none", transition: "filter .3s" }}>
@@ -243,7 +272,7 @@ export function PersonalizeMobile({
         <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>{en ? "Accent colour" : "Cor de destaque"}</div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           {d.url && bannerSwatch && dot(bannerSwatch, d.bgMode === "auto" && follow, pickBanner, "ban", en ? "From the banner" : "Do banner")}
-          {STYLE_PRESETS.map((pr) => dot(isLight(pr.bg) ? `linear-gradient(135deg, ${pr.bg} 50%, ${pr.accent} 50%)` : pr.accent, themeOn(pr), () => applyPreset(pr), pr.id, colorName(pr.name, lang)))}
+          {STYLE_PRESETS.map((pr) => dot(isLight(pr.bg) ? `linear-gradient(135deg, ${pr.bg} 50%, ${pr.accent} 50%)` : pr.accent, themeOn(pr), () => (d.bgMode === "color" || d.bgMode === "image" ? pickAccent(pr.accent.replace("#", "")) : applyPreset(pr)), pr.id, colorName(pr.name, lang)))}
           <button type="button" onClick={() => setSheet("picker")} aria-label={en ? "Another colour" : "Outra cor"} style={{ width: 36, height: 36, borderRadius: 9, border: `1.5px dashed ${muted}`, background: "transparent", color: muted, fontSize: 18, cursor: "pointer", fontFamily: "inherit" }}>+</button>
         </div>
 
@@ -257,7 +286,7 @@ export function PersonalizeMobile({
         {bgKind === "auto" && <div style={{ fontSize: 11.5, color: muted, margin: "6px 0 0" }}>{d.url && follow ? (en ? "Follows the banner colour." : "Segue a cor do banner.") : (en ? "Follows the accent colour." : "Segue a cor de destaque.")}</div>}
         {bgKind === "color" && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
-            {BG_PRESETS.map((pr) => dot(pr.value, d.bgMode === "color" && (d.bgColor || "").toLowerCase() === pr.value.toLowerCase(), () => set({ bgMode: "color", bgColor: pr.value, bgImage: "" }), `bg-${pr.name}`, colorName(pr.name, lang)))}
+            {BG_PRESETS.map((pr) => dot(pr.value, d.bgMode === "color" && (d.bgColor || "").toLowerCase() === pr.value.toLowerCase(), () => set({ bgMode: "color", bgColor: pr.value, panel: panelFromBg(pr.value), bgImage: "" }), `bg-${pr.name}`, colorName(pr.name, lang)))}
             <button type="button" onClick={() => setSheet("bgpicker")} aria-label={en ? "Another colour" : "Outra cor"} style={{ width: 36, height: 36, borderRadius: 9, border: `1.5px dashed ${muted}`, background: "transparent", color: muted, fontSize: 18, cursor: "pointer", fontFamily: "inherit" }}>+</button>
           </div>
         )}
@@ -265,9 +294,15 @@ export function PersonalizeMobile({
           <div style={{ marginTop: 12 }}>
             {d.bgImage ? (<>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div style={{ width: 56, height: 56, borderRadius: 9, background: `center/cover url(${d.bgImage})`, border: `1px solid ${line}`, flexShrink: 0 }} />
-                <button type="button" onClick={() => bgFileRef.current?.click()} style={linkBtn}>{en ? "Change" : "Trocar"}</button>
-                <button type="button" onClick={() => set({ bgImage: "", bgMode: d.url && follow ? "auto" : "accent" })} style={{ ...linkBtn, color: "#f87171" }}>{en ? "Remove" : "Remover"}</button>
+                <div style={{ width: 56, height: 56, borderRadius: 9, background: `center/cover url(${parseFrame(d.bgImage).url})`, border: `1px solid ${line}`, flexShrink: 0 }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 800 }}>Wallpaper</div>
+                  <div style={{ display: "flex", gap: 4, marginTop: 2 }}>
+                    <button type="button" onClick={() => bgFileRef.current?.click()} style={{ ...linkBtn, padding: "4px 8px 4px 0" }}>{en ? "Change" : "Trocar"}</button>
+                    <button type="button" onClick={() => set({ bgImage: "", bgMode: d.url && follow ? "auto" : "accent" })} style={{ ...linkBtn, padding: "4px 8px", color: "#f87171" }}>{en ? "Remove" : "Remover"}</button>
+                  </div>
+                </div>
+                <button type="button" onClick={() => setFraming(true)} style={{ padding: "10px 14px", borderRadius: 8, border: `1px solid ${A}`, background: "transparent", color: A, fontFamily: "inherit", fontSize: 13, fontWeight: 800, cursor: "pointer", flexShrink: 0 }}>{en ? "Frame" : "Enquadrar"}</button>
               </div>
               {[[en ? "Darken" : "Escurecer", "ov", 0, 90], [en ? "Blur" : "Desfoque", "blur", 0, 20]].map(([l, k, mn, mx]) => (
                 <div key={k} style={{ marginTop: 12 }}>
@@ -289,20 +324,31 @@ export function PersonalizeMobile({
         {/* Temas */}
         {secH(en ? "Themes" : "Temas")}
         <div style={{ fontSize: 12, color: muted, margin: "-6px 0 12px" }}>{en ? "Save the current look and come back to it. Hold a theme to delete it." : "Guarda o aspeto atual e volta a ele quando quiseres. Mantém o dedo num tema para o apagar."}</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
-          {themes.map((t) => (
-            <button key={t.name} type="button" onClick={() => applySaved(t)}
-              onPointerDown={() => { const id = setTimeout(() => { if (window.confirm(en ? `Delete the theme “${t.name}”?` : `Apagar o tema «${t.name}»?`)) delTheme(t); }, 650); window.__tkThemeLP = id; }}
-              onPointerUp={() => clearTimeout(window.__tkThemeLP)} onPointerLeave={() => clearTimeout(window.__tkThemeLP)} onContextMenu={(e) => e.preventDefault()}
-              style={{ padding: 8, borderRadius: 9, border: `1px solid ${line}`, background: "transparent", color: text, fontFamily: "inherit", cursor: "pointer", textAlign: "left", minWidth: 0 }}>
-              <div style={{ height: 30, borderRadius: 6, background: `linear-gradient(135deg, ${t.bgColor || "#111"} 45%, ${t.accent || A} 45%)`, border: `1px solid ${line}` }} />
-              <div style={{ fontSize: 12, fontWeight: 800, marginTop: 6, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</div>
-            </button>
-          ))}
-          <button type="button" onClick={() => setSaveOpen((o) => !o)} style={{ padding: 8, minHeight: 66, borderRadius: 9, border: `1.5px dashed ${line}`, background: "transparent", color: muted, fontFamily: "inherit", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{en ? "Save current look" : "Guardar o aspeto atual"}</button>
+        <div style={{ display: "flex", gap: 10, overflowX: "auto", margin: "0 -16px", padding: "2px 16px 6px", scrollSnapType: "x proximity", scrollbarWidth: "none" }}>
+          <button type="button" onClick={() => setSaveOpen((o) => !o)} aria-expanded={saveOpen} style={{ flex: "none", width: 112, height: 110, scrollSnapAlign: "start", borderRadius: 12, border: `1.5px dashed ${saveOpen ? A : muted}`, background: "transparent", color: saveOpen ? A : muted, fontFamily: "inherit", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, padding: "0 8px", boxSizing: "border-box" }}>
+            <span style={{ fontSize: 24, lineHeight: 1 }}>+</span>
+            <span style={{ fontSize: 12, fontWeight: 800, textAlign: "center", lineHeight: 1.25 }}>{en ? "Save current look" : "Guardar o aspeto atual"}</span>
+          </button>
+          {themes.map((t) => {
+            let img = ""; try { img = (t.hasBgImage || t.hasBgImageMobile) ? parseFrame(localStorage.getItem(`trackall_theme_${t.hasBgImageMobile ? "imgm" : "img"}_${t.name}`) || "").url : ""; } catch {}
+            const on = (t.accent || "").toLowerCase() === effAccent.toLowerCase() && (t.bgColor || "") === (bgEff || "") && (t.panelOpacity ?? d.opacity) === d.opacity;
+            return (
+              <button key={t.name} type="button" onClick={() => applySaved(t)} aria-pressed={on}
+                onPointerDown={() => { const id = setTimeout(() => { if (window.confirm(en ? `Delete the theme “${t.name}”?` : `Apagar o tema «${t.name}»?`)) delTheme(t); }, 650); window.__tkThemeLP = id; }}
+                onPointerUp={() => clearTimeout(window.__tkThemeLP)} onPointerLeave={() => clearTimeout(window.__tkThemeLP)} onContextMenu={(e) => e.preventDefault()}
+                style={{ flex: "none", width: 112, scrollSnapAlign: "start", padding: 8, borderRadius: 12, border: on ? `2px solid ${A}` : `1px solid ${line}`, background: on ? `${A}14` : "transparent", color: text, fontFamily: "inherit", cursor: "pointer", textAlign: "left", boxSizing: "border-box" }}>
+                <div style={{ position: "relative", height: 64, borderRadius: 8, overflow: "hidden", background: img ? `center/cover url(${img})` : (t.bgColor || "#111") }}>
+                  <span style={{ position: "absolute", left: 7, top: 7, width: 14, height: 14, borderRadius: "50%", background: t.accent || A }} />
+                  <span style={{ position: "absolute", left: 7, right: 7, bottom: 7, height: 20, borderRadius: 6, background: t.panelBg || "#161b22", opacity: Math.min(1, (t.panelOpacity ?? 90) / 100), border: "1px solid rgba(255,255,255,0.12)" }} />
+                  {on && <span style={{ position: "absolute", right: 6, top: 6, width: 16, height: 16, borderRadius: "50%", background: A, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 5.2l2 2L8 3" /></svg></span>}
+                </div>
+                <div style={{ fontSize: 12.5, fontWeight: 800, marginTop: 8, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.name}</div>
+              </button>
+            );
+          })}
         </div>
         {saveOpen && (
-          <div style={{ marginTop: 12 }}>
+          <div style={{ marginTop: 12, padding: 12, borderRadius: 10, border: `1px solid ${line}` }}>
             <div style={{ display: "flex", gap: 8 }}>
               <input value={themeName} onChange={(e) => setThemeName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveCurrentTheme()} placeholder={en ? "Theme name" : "Nome do tema"} style={{ ...inputSt, flex: 1, minWidth: 0 }} />
               <button type="button" onClick={() => { saveCurrentTheme(); setSaveOpen(false); }} disabled={!themeName.trim()} style={{ padding: "0 16px", borderRadius: 9, border: "none", background: A, color: onAccentColor(A), fontFamily: "inherit", fontWeight: 800, fontSize: 14, cursor: "pointer", opacity: themeName.trim() ? 1 : 0.4 }}>{en ? "Save" : "Guardar"}</button>
@@ -472,7 +518,7 @@ export function PersonalizeMobile({
       )}
       {sheet === "bgpicker" && (
         renderSheet(en ? "Background colour" : "Cor de fundo", <>
-          <ColorPicker value={(d.bgColor || bgEff || "#111111").replace("#", "")} onChange={(hex) => set({ bgMode: "color", bgColor: `#${hex}`, bgImage: "" })} suggestions={PICKER_SUGGESTIONS} lang={lang} />
+          <ColorPicker value={(d.bgColor || bgEff || "#111111").replace("#", "")} onChange={(hex) => set({ bgMode: "color", bgColor: `#${hex}`, panel: panelFromBg(`#${hex}`), bgImage: "" })} suggestions={PICKER_SUGGESTIONS} lang={lang} />
         </>)
       )}
       {sheet === "picker" && (
@@ -510,6 +556,7 @@ export function PersonalizeMobile({
           title={crop.type === "banner" ? (en ? "Crop banner" : "Recortar banner") : (en ? "Crop photo" : "Recortar foto")}
           onSave={onCrop} onClose={() => setCrop(null)} /></Suspense>
       )}
+      {framing && <WallpaperFramer src={d.bgImage} lang={lang} accent={A} darkMode={darkMode} onClose={() => setFraming(false)} onDone={(v) => { set({ bgImage: v }); setFraming(false); }} />}
     </ThemeContext.Provider>
   );
 }
