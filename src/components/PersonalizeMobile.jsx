@@ -12,7 +12,7 @@ const CropModal = lazyNamed(() => import("./CropModal"), "CropModal");
 import { ColorPicker, PICKER_SUGGESTIONS } from "./ColorPicker";
 import { BannerHero } from "./BannerHero";
 import { BannerFraming } from "./BannerFraming";
-import { splitBanner, joinBanner, useBannerPalette, bannerAccentHex, rgbToHsl, hslToHex, tintFromAccent } from "../lib/bannerColors";
+import { splitBanner, joinBanner, useBannerPalette, bannerAccentHex, rgbToHsl, hslToHex, tintFromAccent, panelFromBg } from "../lib/bannerColors";
 import { useUiPref } from "../lib/uiPrefs";
 import { hexRgb, hexLum, overlayAlpha, onAccent as onAccentColor } from "../lib/contrast";
 import { WallpaperFramer } from "./WallpaperFramer";
@@ -188,7 +188,7 @@ export function PersonalizeMobile({
   const bgKind = d.bgMode === "image" ? "image" : (d.bgMode === "color" ? "color" : "auto");
   const setBgKind = (k) => {
     if (k === "auto") set({ bgMode: d.url && follow ? "auto" : "accent", bgImage: "" });
-    else if (k === "color") set({ bgMode: "color", bgColor: d.bgColor || bgEff, bgImage: "" });
+    else if (k === "color") { const c = d.bgColor || bgEff; set({ bgMode: "color", bgColor: c, panel: panelFromBg(c), bgImage: "" }); }
     else if (d.bgImage) set({ bgMode: "image", bgColor: tintFrom(effAccent).bg, panel: tintFrom(effAccent).panel });
     else bgFileRef.current?.click();
   };
@@ -286,7 +286,7 @@ export function PersonalizeMobile({
         {bgKind === "auto" && <div style={{ fontSize: 11.5, color: muted, margin: "6px 0 0" }}>{d.url && follow ? (en ? "Follows the banner colour." : "Segue a cor do banner.") : (en ? "Follows the accent colour." : "Segue a cor de destaque.")}</div>}
         {bgKind === "color" && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 12 }}>
-            {BG_PRESETS.map((pr) => dot(pr.value, d.bgMode === "color" && (d.bgColor || "").toLowerCase() === pr.value.toLowerCase(), () => set({ bgMode: "color", bgColor: pr.value, bgImage: "" }), `bg-${pr.name}`, colorName(pr.name, lang)))}
+            {BG_PRESETS.map((pr) => dot(pr.value, d.bgMode === "color" && (d.bgColor || "").toLowerCase() === pr.value.toLowerCase(), () => set({ bgMode: "color", bgColor: pr.value, panel: panelFromBg(pr.value), bgImage: "" }), `bg-${pr.name}`, colorName(pr.name, lang)))}
             <button type="button" onClick={() => setSheet("bgpicker")} aria-label={en ? "Another colour" : "Outra cor"} style={{ width: 36, height: 36, borderRadius: 9, border: `1.5px dashed ${muted}`, background: "transparent", color: muted, fontSize: 18, cursor: "pointer", fontFamily: "inherit" }}>+</button>
           </div>
         )}
@@ -518,7 +518,7 @@ export function PersonalizeMobile({
       )}
       {sheet === "bgpicker" && (
         renderSheet(en ? "Background colour" : "Cor de fundo", <>
-          <ColorPicker value={(d.bgColor || bgEff || "#111111").replace("#", "")} onChange={(hex) => set({ bgMode: "color", bgColor: `#${hex}`, bgImage: "" })} suggestions={PICKER_SUGGESTIONS} lang={lang} />
+          <ColorPicker value={(d.bgColor || bgEff || "#111111").replace("#", "")} onChange={(hex) => set({ bgMode: "color", bgColor: `#${hex}`, panel: panelFromBg(`#${hex}`), bgImage: "" })} suggestions={PICKER_SUGGESTIONS} lang={lang} />
         </>)
       )}
       {sheet === "picker" && (
