@@ -22,7 +22,7 @@ import { RATING_STYLE_KEY } from "./AppearanceSettings";
 // ─── Personalizar: três linhas (Banner, Foto, Cor) e "Mais opções" fechado ───
 // O fundo acompanha sempre a cor escolhida (ou o banner). Wallpaper, transparência e sincronização ficam em Mais opções. Tudo é rascunho (vês ao vivo em cima) até carregares em Guardar.
 // Fundo e painel com o tom da cor de destaque (é isto que faz o fundo acompanhar o tema)
-const tintFrom = (hex) => { const [h, s0] = rgbToHsl(...(hexRgb(hex) || [90, 90, 90])); return { bg: `#${hslToHex(h, Math.min(0.45, 0.2 + s0 * 0.3), 0.065)}`, panel: `#${hslToHex(h, Math.min(0.4, 0.15 + s0 * 0.25), 0.095)}` }; };
+const tintFrom = tintFromAccent;
 export function PersonalizeMobile({
   profile, currentUserId, onUpdateProfile, lang, savedThemes,
   accent, bgColor, bgColorMobile, bgSeparateDevices, bgImage, bgImageMobile, panelBg, panelOpacity, bgOverlay, bgBlur,
@@ -76,7 +76,7 @@ export function PersonalizeMobile({
   const bgEff = d.bgMode === "accent" ? tint.bg : d.bgColor;
   const panelEff = d.bgMode === "accent" ? tint.panel : d.panel;
   const [more, setMore] = useState(false);
-  const pickAccent = (hex) => setD((x) => ({ ...x, accent: `#${hex}`, bgMode: x.bgMode === "image" ? "image" : "accent", style: { ...x.style, a: 0, g: 0 } }));
+  const pickAccent = (hex) => setD((x) => ({ ...x, accent: `#${hex}`, ...(x.bgMode === "image" ? { bgColor: tintFrom(`#${hex}`).bg, panel: tintFrom(`#${hex}`).panel } : {}), bgMode: x.bgMode === "image" ? "image" : "accent", style: { ...x.style, a: 0, g: 0 } }));
   const pickBanner = () => setD((x) => ({ ...x, accent: bannerSwatch || x.accent, bgMode: x.bgImage && x.bgMode === "image" ? "image" : "auto", style: { ...x.style, a: 1, g: 1 } }));
   const set = (patch) => setD((p) => ({ ...p, ...patch }));
   const setStyle = (patch) => setD((p) => ({ ...p, style: { ...p.style, ...patch } }));
@@ -103,7 +103,7 @@ export function PersonalizeMobile({
   const onBgFile = async (e) => {
     const f = pickImage(e); e.target.value = ""; if (!f) return;
     const c = await compressImage(f, 1080, 1920, 0.85); if (!c) return;
-    set({ bgImage: await persistImage(c), bgMode: "image" });
+    set({ bgImage: await persistImage(c), bgMode: "image", bgColor: tintFrom(effAccent).bg, panel: tintFrom(effAccent).panel });
   };
 
   // ── temas prontos (rascunho) ──
@@ -189,12 +189,12 @@ export function PersonalizeMobile({
   const setBgKind = (k) => {
     if (k === "auto") set({ bgMode: d.url && follow ? "auto" : "accent", bgImage: "" });
     else if (k === "color") set({ bgMode: "color", bgColor: d.bgColor || bgEff, bgImage: "" });
-    else if (d.bgImage) set({ bgMode: "image" });
+    else if (d.bgImage) set({ bgMode: "image", bgColor: tintFrom(effAccent).bg, panel: tintFrom(effAccent).panel });
     else bgFileRef.current?.click();
   };
   const [saveOpen, setSaveOpen] = useState(false);
   const [framing, setFraming] = useState(false);
-  const pageBgNow = (bgSeparateDevices ? bgColorMobile : bgColor) || bgColor || "#0d1117";
+  const pageBgNow = curImg ? tintFrom(accent).bg : ((bgSeparateDevices ? bgColorMobile : bgColor) || bgColor || "#0d1117");
   const miniBtn = { padding: "7px 11px", borderRadius: 7, border: "none", background: "rgba(8,10,14,0.78)", color: "#fff", fontFamily: "inherit", fontSize: 12, fontWeight: 800, cursor: "pointer" };
   const fieldLbl = { fontSize: 12, fontWeight: 700, color: muted, marginBottom: 6 };
   const inputSt = { width: "100%", boxSizing: "border-box", padding: "11px 12px", borderRadius: 9, border: `1px solid ${line}`, background: darkMode ? "rgba(255,255,255,0.04)" : "rgba(15,23,42,0.04)", color: text, fontFamily: "inherit", fontSize: 15, outline: "none" };

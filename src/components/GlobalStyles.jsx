@@ -71,7 +71,7 @@ export function GlobalStyles({ activeTextContrast, darkMode, activeDarkMode, acc
   @media (max-width: 480px) {
     .modal-bg { backdrop-filter: none !important; background: rgba(0,0,0,0.88) !important; }
   }
-  .bottom-nav { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; right: 12px; background: ${ownDark ? `color-mix(in srgb, ${ownBgColor} 62%, transparent)` : "rgba(255,255,255,0.72)"}; backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); border: 1px solid ${ownDark ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.1)"}; border-radius: 26px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); display: flex; height: 64px; z-index: 50; }
+  .bottom-nav { position: fixed; bottom: calc(10px + env(safe-area-inset-bottom)); left: 12px; right: 12px; background: ${ownDark ? `${activeBgImage ? "rgba(10,12,16,0.62)" : `color-mix(in srgb, ${ownBgColor} 62%, transparent)`}` : "rgba(255,255,255,0.72)"}; backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); border: 1px solid ${ownDark ? "rgba(255,255,255,0.1)" : "rgba(15,23,42,0.1)"}; border-radius: 26px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); display: flex; height: 64px; z-index: 50; }
   .nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: none; border: none; cursor: pointer; font-family: 'Outfit', sans-serif; font-size: 10px; font-weight: 600; transition: color 0.15s; color: ${activeDarkMode ? "#484f58" : "#94a3b8"}; }
   .nav-btn.active { color: ${accent}; }
   .nav-btn:hover { color: ${activeDarkMode ? "#8b949e" : "#64748b"}; }
