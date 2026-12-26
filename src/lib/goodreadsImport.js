@@ -107,12 +107,12 @@ export async function resolveGoodreads(entries, { search, concurrency = 3, onPro
 }
 
 // Livro escolhido → item da biblioteca. Data de leitura só entra se withDates (e só em "completo" → aparece no Diário).
-export function toLibraryItem(result, chosen, withDates = true) {
+export function toLibraryItem(result, chosen, withDates = true, withRatings = true) {
   const c = chosen || result.chosen;
   const e = result.entry;
   return {
     ...c, type: "livros", id: normalizeMediaId(c.id, "livros"),
-    userStatus: e.status, userRating: e.rating || 0,
+    userStatus: e.status, userRating: withRatings ? (e.rating || 0) : 0,
     ...(withDates && e.readAt && e.status === "completo" ? { addedAt: e.readAt } : {}),
   };
 }

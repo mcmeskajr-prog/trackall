@@ -31,4 +31,38 @@ describe("parseLetterboxdCSV", () => {
     expect(parseLetterboxdCSV("")).toEqual([]);
     expect(parseLetterboxdCSV("a,b\n1,2")).toEqual([]);
   });
+
+  describe("datas e repetidos", () => {
+    const diary = [
+      "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date",
+      "2026-11-02,Obsession,2025,https://boxd.it/a,4,,,2026-10-31",
+      '2026-12-24,"Dune",2021,https://boxd.it/b,4,,,2026-12-23',
+      "2026-12-30,Dune,2021,https://boxd.it/c,4.5,Yes,,2026-12-29",
+      "2027-01-02,Dune,2021,https://boxd.it/d,,Yes,,2027-01-01",
+    ].join("\r\n");
+    const out = parseLetterboxdCSV(diary);
+    const at = (y, m, d) => new Date(y, m - 1, d, 12).getTime();
+
+    it("usa a Watched Date e não a data do registo", () => {
+      expect(out.find(m => m.title === "Obsession").addedAt).toBe(at(2026, 10, 31));
+    });
+    it("junta os repetidos num só, com a data mais recente", () => {
+      expect(out.filter(m => m.title === "Dune")).toHaveLength(1);
+      expect(out.find(m => m.title === "Dune").addedAt).toBe(at(2027, 1, 1));
+    });
+    it("fica com a última nota quando a visita mais recente não tem nota", () => {
+      expect(out.find(m => m.title === "Dune").userRating).toBe(9);
+    });
+    it("watched.csv (sem Watched Date): entra sem data, nunca com a data da marcação", () => {
+      const w = parseLetterboxdCSV("Date,Name,Year,Letterboxd URI\n2026-03-04,Scarface,1983,https://boxd.it/2b7g");
+      expect(w).toHaveLength(1);
+      expect(w[0].addedAt).toBeUndefined();
+      expect(w[0].userRating).toBe(0);
+    });
+    it("Watched Date vazia: sem data", () => {
+      const w = parseLetterboxdCSV("Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2026-03-04,X,2000,u,3,,,");
+      expect(w[0].addedAt).toBeUndefined();
+      expect(w[0].userRating).toBe(6);
+    });
+  });
 });
