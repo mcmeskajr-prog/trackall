@@ -109,7 +109,7 @@ export function PersonalizeMobile({
   // ── temas prontos (rascunho) ──
   const isLight = (hex) => hexLum(hex) > 0.5;
   const applyPreset = (p) => setD((x) => ({ ...x, accent: p.accent, bgColor: p.bg, panel: p.panel, opacity: p.opacity, bgMode: isLight(p.bg) ? "color" : "accent", bgImage: "", style: { ...x.style, a: 0, g: 0 } }));
-  const themeOn = (p) => effAccent.toLowerCase() === p.accent && (d.bgMode === "accent" ? !isLight(p.bg) : d.bgColor === p.bg);
+  const themeOn = (p) => effAccent.toLowerCase() === p.accent && (d.bgMode === "color" || d.bgMode === "image" ? true : d.bgMode === "accent" ? !isLight(p.bg) : d.bgColor === p.bg);
 
   // ── temas guardados (nome + definições atuais) ──
   const [themeName, setThemeName] = useState("");
@@ -272,7 +272,7 @@ export function PersonalizeMobile({
         <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>{en ? "Accent colour" : "Cor de destaque"}</div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           {d.url && bannerSwatch && dot(bannerSwatch, d.bgMode === "auto" && follow, pickBanner, "ban", en ? "From the banner" : "Do banner")}
-          {STYLE_PRESETS.map((pr) => dot(isLight(pr.bg) ? `linear-gradient(135deg, ${pr.bg} 50%, ${pr.accent} 50%)` : pr.accent, themeOn(pr), () => applyPreset(pr), pr.id, colorName(pr.name, lang)))}
+          {STYLE_PRESETS.map((pr) => dot(isLight(pr.bg) ? `linear-gradient(135deg, ${pr.bg} 50%, ${pr.accent} 50%)` : pr.accent, themeOn(pr), () => (d.bgMode === "color" || d.bgMode === "image" ? pickAccent(pr.accent.replace("#", "")) : applyPreset(pr)), pr.id, colorName(pr.name, lang)))}
           <button type="button" onClick={() => setSheet("picker")} aria-label={en ? "Another colour" : "Outra cor"} style={{ width: 36, height: 36, borderRadius: 9, border: `1.5px dashed ${muted}`, background: "transparent", color: muted, fontSize: 18, cursor: "pointer", fontFamily: "inherit" }}>+</button>
         </div>
 
