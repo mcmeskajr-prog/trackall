@@ -191,7 +191,7 @@ function ResumoCard({ w, en, h, types, name }) {
         {w.avgRating > 0 && <div style={{ textAlign: "right", paddingBottom: 2 }}><div style={{ fontSize: 26, fontWeight: 900, color: `hsl(${h},95%,78%)` }}>{w.avgRating.toFixed(1)}</div><div style={{ fontSize: 11, color: "rgba(241,245,249,0.6)" }}>{en ? "average" : "média"}</div></div>}
       </div>
       <div style={{ position: "relative", height: 128, margin: "18px auto 6px", ...zw }}>
-        {tops.map((it, i) => { const o = i - (tops.length - 1) / 2; return <div key={it.id} className="wr-a" style={{ position: "absolute", left: `calc(50% + ${o * 16}%)`, top: Math.abs(o) * 7, marginLeft: -40, rotate: `${o * 5}deg`, zIndex: 9 - Math.abs(o), animationDelay: `${300 + i * 110}ms` }}><Cover it={it} w={80} h={120} /></div>; })}
+        {tops.map((it, i) => { const o = i - (tops.length - 1) / 2; return <div key={it.id} className="wr-a" style={{ position: "absolute", left: `calc(50% + ${o * 19.5}%)`, top: Math.abs(o) * 9, marginLeft: -36, rotate: `${o * 6}deg`, zIndex: 9 - Math.abs(o), animationDelay: `${300 + i * 110}ms` }}><Cover it={it} w={72} h={108} /></div>; })}
       </div>
       <div style={{ height: 1, background: "rgba(255,255,255,0.14)", margin: "16px 0 14px" }} />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px 10px" }}>

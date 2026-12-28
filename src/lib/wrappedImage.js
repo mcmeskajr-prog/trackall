@@ -111,12 +111,12 @@ function resumo(c, d, imgs, t) {
     text(c, en ? "average" : "média", W - 72, 450, { size: 34, weight: 600, color: "rgba(241,245,249,0.6)", align: "right", alpha: p });
   }
   imgs = centerOut(imgs);
-  const n = imgs.length, mid = (n - 1) / 2, cw = 250, ch = 375, step = 170, x0 = W / 2 - cw / 2 - step * mid;
+  const n = imgs.length, mid = (n - 1) / 2, cw = 230, ch = 345, step = 196, x0 = W / 2 - cw / 2 - step * mid;
   const order = imgs.map((_, i) => i).sort((a, b) => Math.abs(b - mid) - Math.abs(a - mid));
   const seq = [...imgs.keys()].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
   order.forEach(i => {
     const o = i - mid, p = at(t, 0.55 + seq.indexOf(i) * 0.15, 0.9);
-    cover(c, imgs[i], x0 + i * step, 620 + Math.abs(o) * 22, cw, ch, { rot: o * 5, hue, alpha: p, dy: (1 - p) * 110, sc: 0.86 + 0.14 * p });
+    cover(c, imgs[i], x0 + i * step, 630 + Math.abs(o) * 26, cw, ch, { rot: o * 6, hue, alpha: p, dy: (1 - p) * 110, sc: 0.86 + 0.14 * p });
   });
   c.fillStyle = "rgba(255,255,255,0.16)"; c.fillRect(72, 1085, (W - 144) * at(t, 1.8, 0.7), 2);
   const cols = 3, cellW = (W - 144 - 2 * 40) / cols;
