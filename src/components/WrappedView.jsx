@@ -52,6 +52,7 @@ function useCoverHue(src, fb) {
   }, [src, fb]);
   return h;
 }
+const zw = { width: "calc(100% * var(--z, 1))", marginLeft: "auto", marginRight: "auto" };
 const st = (i, base = 0) => ({ animationDelay: `${base + i * 90}ms` });
 const Count = ({ n, size = 96 }) => <Big size={size}>{useCountUp(n)}</Big>;
 
@@ -80,15 +81,16 @@ function Backdrop({ src, h, covers = [], seed = 0 }) {
 
 const Fan = ({ items, back = [] }) => {
   const n = items.length, m = back.length;
+  const sf = n > 5 ? 10 : 14, sb = 9.2;
   return (
-    <div style={{ position: "relative", height: 318, marginBottom: 22 }}>
+    <div style={{ position: "relative", height: 318, marginBottom: 22, ...zw }}>
       {back.map((src, i) => {
         const o = i - (m - 1) / 2;
-        return <div key={"b" + i} className="wr-a wr-bob" style={{ position: "absolute", left: "50%", top: 0 + Math.abs(o) * 7, marginLeft: -38 + o * 40, rotate: `${o * 5}deg`, opacity: 0.55, filter: "saturate(.8)", zIndex: 0, animationDelay: `${i * 60}ms` }}><Cover it={{ cover: src }} w={76} h={114} /></div>;
+        return <div key={"b" + i} className="wr-a wr-bob" style={{ position: "absolute", left: `calc(50% + ${o * sb}%)`, top: Math.abs(o) * 7, marginLeft: -38, rotate: `${o * 5}deg`, opacity: 0.55, filter: "saturate(.8)", zIndex: 0, animationDelay: `${i * 60}ms` }}><Cover it={{ cover: src }} w={76} h={114} /></div>;
       })}
       {items.map((it, i) => {
         const o = i - (n - 1) / 2;
-        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: 136 + Math.abs(o) * 8, marginLeft: -50 + o * (n > 5 ? 46 : 62), rotate: `${o * (n > 5 ? 6 : 7)}deg`, zIndex: 10 - Math.abs(o), animationDelay: `${300 + i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
+        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: `calc(50% + ${o * sf}%)`, top: 136 + Math.abs(o) * 8, marginLeft: -50, rotate: `${o * (n > 5 ? 6 : 7)}deg`, zIndex: 10 - Math.abs(o), animationDelay: `${300 + i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
       })}
     </div>
   );
@@ -97,7 +99,12 @@ const Fan = ({ items, back = [] }) => {
 const Strip = ({ covers, h, size = 46, label, center }) => covers && covers.length ? (
   <div style={{ marginTop: 22, textAlign: center ? "center" : "left" }}>
     {label && <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.4, textTransform: "uppercase", color: `hsl(${h},80%,78%)`, marginBottom: 10 }}>{label}</div>}
-    <div style={{ display: "flex", gap: 8, justifyContent: center ? "center" : "flex-start" }}>{covers.map((c, i) => <div key={c + i} className="wr-a" style={st(i, 250)}><Cover it={{ cover: c }} w={size} h={Math.round(size * 1.5)} /></div>)}</div>
+    <div style={{ display: "flex", gap: 8, justifyContent: center ? "center" : "flex-start" }}>{covers.map((c, i) => (
+      <div key={c + i} className="wr-a" style={{ flex: `0 1 ${size}px`, minWidth: 0, ...st(i, 250) }}>
+        <div style={{ width: "100%", aspectRatio: "2/3", borderRadius: 6, overflow: "hidden", background: "rgba(255,255,255,0.08)", boxShadow: "0 6px 16px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.12)" }}>
+          <img src={c} alt="" loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        </div>
+      </div>))}</div>
   </div>
 ) : null;
 
@@ -183,8 +190,8 @@ function ResumoCard({ w, en, h, types, name }) {
         </div>
         {w.avgRating > 0 && <div style={{ textAlign: "right", paddingBottom: 2 }}><div style={{ fontSize: 26, fontWeight: 900, color: `hsl(${h},95%,78%)` }}>{w.avgRating.toFixed(1)}</div><div style={{ fontSize: 11, color: "rgba(241,245,249,0.6)" }}>{en ? "average" : "média"}</div></div>}
       </div>
-      <div style={{ position: "relative", height: 128, margin: "18px 0 6px" }}>
-        {tops.map((it, i) => { const o = i - (tops.length - 1) / 2; return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: Math.abs(o) * 7, marginLeft: -40 + o * 56, rotate: `${o * 5}deg`, zIndex: 9 - Math.abs(o), animationDelay: `${300 + i * 110}ms` }}><Cover it={it} w={80} h={120} /></div>; })}
+      <div style={{ position: "relative", height: 128, margin: "18px auto 6px", ...zw }}>
+        {tops.map((it, i) => { const o = i - (tops.length - 1) / 2; return <div key={it.id} className="wr-a" style={{ position: "absolute", left: `calc(50% + ${o * 16}%)`, top: Math.abs(o) * 7, marginLeft: -40, rotate: `${o * 5}deg`, zIndex: 9 - Math.abs(o), animationDelay: `${300 + i * 110}ms` }}><Cover it={it} w={80} h={120} /></div>; })}
       </div>
       <div style={{ height: 1, background: "rgba(255,255,255,0.14)", margin: "16px 0 14px" }} />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px 10px" }}>
