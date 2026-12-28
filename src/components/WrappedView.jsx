@@ -372,11 +372,44 @@ export function buildScreens(w, en, name = "") {
     <Sub>{en ? "times you completed something again." : "vezes que completaste algo outra vez."}</Sub>
     {w.repeats.list.slice(0, 4).map((it, ri) => <Row key={it.id} i={ri} it={it} en={en} right={<div style={{ fontSize: 18, fontWeight: 900, color: `hsl(${h},95%,78%)` }}>{it.times}×</div>} />)}
   </>) });
-  if (w.community && (w.community.above || w.community.below)) S.push({ id: "vs", render: (h) => (<>
-    <Kicker h={h}>{en ? "You vs community" : "Tu vs comunidade"}</Kicker>
-    {w.community.above && <div style={{ marginBottom: 12 }}><Sub>{en ? "You liked it much more:" : "Gostaste muito mais:"}</Sub><Row it={w.community.above} en={en} right={<div style={{ textAlign: "right", fontSize: 12 }}><Score v={w.community.above.rating} h={h} /><div style={{ color: "rgba(241,245,249,0.6)" }}>{w.community.above.score.toFixed(1)}</div></div>} /></div>}
-    {w.community.below && <div><Sub>{en ? "Much less than everyone else:" : "Muito menos do que os outros:"}</Sub><Row it={w.community.below} en={en} right={<div style={{ textAlign: "right", fontSize: 12 }}><Score v={w.community.below.rating} h={h} /><div style={{ color: "rgba(241,245,249,0.6)" }}>{w.community.below.score.toFixed(1)}</div></div>} /></div>}
-  </>) });
+  if (w.community && (w.community.above || w.community.below)) S.push({ id: "vs", render: (h) => {
+    const f1 = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+    const bar = (label, v, color, d) => (
+      <div style={{ marginTop: 9 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, color: "rgba(241,245,249,0.75)" }}><span>{label}</span><span style={{ fontVariantNumeric: "tabular-nums", color: "#fff" }}>{f1(v)}</span></div>
+        <div style={{ height: 6, borderRadius: 3, marginTop: 4, background: "rgba(255,255,255,0.12)" }}><div className="wr-bar" style={{ height: 6, borderRadius: 3, width: `${v * 10}%`, background: color, animationDelay: `${d}ms` }} /></div>
+      </div>
+    );
+    const card = (it, title, i) => (
+      <div className="wr-a" style={{ display: "flex", gap: 16, padding: 16, borderRadius: 12, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)", marginTop: 14, ...st(i, 100) }}>
+        <Cover it={it} w={92} h={138} />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+            <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.3, textTransform: "uppercase", color: `hsl(${h},85%,78%)` }}>{title}</div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: `hsl(${h},95%,80%)`, fontVariantNumeric: "tabular-nums" }}>{it.diff > 0 ? "+" : "−"}{Math.abs(it.diff).toFixed(1)}</div>
+          </div>
+          <div style={{ fontSize: 16, fontWeight: 800, marginTop: 6, lineHeight: 1.2, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{it.title}</div>
+          {bar(en ? "You" : "Tu", it.rating, `hsl(${h},92%,72%)`, 300 + i * 120)}
+          {bar(en ? "Community" : "Comunidade", it.score, "rgba(255,255,255,0.5)", 420 + i * 120)}
+        </div>
+      </div>
+    );
+    const c = w.community;
+    const higher = c.avgMine >= c.avgPublic;
+    return (<>
+      <Kicker h={h}>{en ? "You vs community" : "Tu vs comunidade"}</Kicker>
+      <Big size={44}>{en ? "Where you disagreed" : "Onde discordaste"}</Big>
+      {c.above && card(c.above, en ? "You liked it more" : "Gostaste mais", 0)}
+      {c.below && card(c.below, en ? "You liked it less" : "Gostaste menos", 1)}
+      <div className="wr-a" style={{ marginTop: 22, ...st(3, 200) }}>
+        <div style={{ display: "flex", gap: 22 }}>
+          <div style={{ flex: 1 }}><div style={{ fontSize: 30, fontWeight: 900, color: `hsl(${h},95%,80%)`, fontVariantNumeric: "tabular-nums" }}>{c.avgMine.toFixed(1)}</div><div style={{ fontSize: 12, color: "rgba(241,245,249,0.65)" }}>{en ? "your average" : "a tua média"}</div></div>
+          <div style={{ flex: 1 }}><div style={{ fontSize: 30, fontWeight: 900, fontVariantNumeric: "tabular-nums" }}>{c.avgPublic.toFixed(1)}</div><div style={{ fontSize: 12, color: "rgba(241,245,249,0.65)" }}>{en ? "community average" : "média da comunidade"}</div></div>
+        </div>
+        <Sub>{Math.abs(c.avgMine - c.avgPublic) < 0.3 ? (en ? "You and the community are almost always on the same page." : "Tu e a comunidade costumam estar de acordo.") : higher ? (en ? "You rate higher than the community." : "Dás notas mais altas do que a comunidade.") : (en ? "You rate lower than the community." : "Dás notas mais baixas do que a comunidade.")}</Sub>
+      </div>
+    </>);
+  } });
   if (w.firstLast && w.total > 1) S.push({ id: "firstlast", render: (h) => {
     const entry = (it, label, i) => (
       <div className="wr-a" style={{ display: "flex", alignItems: "center", gap: 18, ...st(i * 2, 100) }}>

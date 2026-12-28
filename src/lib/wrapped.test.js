@@ -70,6 +70,13 @@ describe("computeWrapped", () => {
     expect(w.avgRating).toBe(8);
   });
 
+  it("nota da comunidade em 0–100 é passada para 0–10", () => {
+    const w = computeWrapped(lib(mk("a", "manga", D(1, 1), { userRating: 6.5, score: 82 }), mk("b", "anime", D(1, 2), { userRating: 8, score: 8 }), mk("c", "anime", D(1, 3), { userRating: 5, score: 250 })));
+    expect(w.community.below).toMatchObject({ id: "a", score: 8.2 });
+    expect(w.community.avgPublic).toBeCloseTo(8.1, 5);
+    expect(w.community.avgMine).toBeCloseTo(7.25, 5);
+  });
+
   it("biblioteca vazia não rebenta", () => {
     const w = computeWrapped({});
     expect(w.isEmpty).toBe(true);
