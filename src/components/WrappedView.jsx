@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { computeWrapped } from "../lib/wrapped";
 import { renderWrappedImage } from "../lib/wrappedImage";
@@ -211,7 +211,7 @@ function Top9Card({ w, en, h, name }) {
       <div className="wr-shine" aria-hidden="true" />
       <CardHead w={w} h={h} name={name} />
       <div style={{ fontSize: 24, fontWeight: 900, marginTop: 14 }}>{en ? "The best of the year" : "Os melhores do ano"}</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px 10px", marginTop: 14 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px 10px", marginTop: 14, width: "calc(100% * var(--z, 1))", marginLeft: "auto", marginRight: "auto" }}>
         {list.map((it, i) => (
           <div key={it.id} className="wr-a" style={{ minWidth: 0, ...st(i, 150) }}>
             <div style={{ position: "relative", width: "100%", aspectRatio: "2/3", borderRadius: 6, overflow: "hidden", background: "rgba(255,255,255,0.08)", boxShadow: "0 6px 14px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.12)" }}>
@@ -519,6 +519,26 @@ export function WrappedView({ library, lang, name = "", onClose }) {
   }, [go, onClose]);
 
   const h = useCoverHue(screens[i]?.hero, HUES[i % HUES.length]);
+  // Telemóveis baixos: mede o conteúdo de cada ecrã e encolhe só o necessário para caber sem scroll
+  const boxRef = useRef(null), bodyRef = useRef(null);
+  useLayoutEffect(() => {
+    const box = boxRef.current, body = bodyRef.current;
+    if (!box || !body) return undefined;
+    let raf = 0;
+    const fit = () => {
+      body.style.zoom = ""; body.style.setProperty("--z", "1");
+      const cs = getComputedStyle(box);
+      const avail = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 12;
+      const nat = body.offsetHeight;
+      if (nat > avail && avail > 0) { const z = Math.max(0.64, avail / nat); body.style.zoom = String(z); body.style.setProperty("--z", String(z)); }
+    };
+    const again = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fit); };
+    fit();
+    const mo = new MutationObserver(again);
+    mo.observe(body, { childList: true, subtree: true });
+    window.addEventListener("resize", again);
+    return () => { mo.disconnect(); window.removeEventListener("resize", again); cancelAnimationFrame(raf); };
+  }, [i, w.isEmpty]);
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Wrapped" style={{ position: "fixed", inset: 0, zIndex: 500, background: "#05070b", display: "flex", alignItems: "center", justifyContent: "center", color: "#f1f5f9" }}>
       <div style={{ position: "relative", width: "100%", maxWidth: 440, height: "100%", maxHeight: 860, background: bg(h), overflow: "hidden", userSelect: "none" }}
@@ -533,10 +553,10 @@ export function WrappedView({ library, lang, name = "", onClose }) {
         </div>
         <button type="button" aria-label={en ? "Close" : "Fechar"} onClick={(e) => { e.stopPropagation(); onClose(); }}
           style={{ position: "absolute", right: 10, top: "calc(22px + env(safe-area-inset-top))", zIndex: 3, width: 40, height: 40, borderRadius: 8, border: "none", background: "rgba(0,0,0,0.3)", color: "#fff", cursor: "pointer", fontSize: 20, lineHeight: 1 }}>×</button>
-        <div style={{ position: "absolute", inset: 0, padding: "calc(70px + env(safe-area-inset-top)) 26px calc(40px + env(safe-area-inset-bottom))", boxSizing: "border-box", overflowY: "auto", display: "flex", flexDirection: "column", justifyContent: "center" }}>
+        <div ref={boxRef} style={{ position: "absolute", inset: 0, padding: "calc(70px + env(safe-area-inset-top)) 26px calc(40px + env(safe-area-inset-bottom))", boxSizing: "border-box", overflowY: "auto", display: "flex", flexDirection: "column", justifyContent: "center" }}>
           {w.isEmpty
             ? <div><Kicker h={225}>TrackAll Wrapped {w.year}</Kicker><Sub>{en ? "No titles completed with a date this year yet." : "Ainda não tens títulos completados com data neste ano."}</Sub></div>
-            : <div key={screens[i].id} className="wr-screen" style={{ "--dx": `${dir * 26}px` }}>{screens[i].render(h, paused)}</div>}
+            : <div key={screens[i].id} ref={bodyRef} className="wr-screen" style={{ "--dx": `${dir * 26}px` }}>{screens[i].render(h, paused)}</div>}
         </div>
         <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: "calc(14px + env(safe-area-inset-bottom))", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: 1.8, color: "rgba(241,245,249,0.38)", pointerEvents: "none" }}>
           <span style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(241,245,249,0.38)", color: "#0b0f1a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10 }}>T</span>TRACKALL · {w.year}
