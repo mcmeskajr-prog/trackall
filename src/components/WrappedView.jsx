@@ -80,23 +80,23 @@ function Backdrop({ src, h, covers = [], seed = 0 }) {
 const Fan = ({ items, back = [] }) => {
   const n = items.length, m = back.length;
   return (
-    <div style={{ position: "relative", height: 250, marginBottom: 24 }}>
+    <div style={{ position: "relative", height: 318, marginBottom: 22 }}>
       {back.map((src, i) => {
         const o = i - (m - 1) / 2;
-        return <div key={"b" + i} className="wr-a wr-bob" style={{ position: "absolute", left: "50%", top: 6 + Math.abs(o) * 7, marginLeft: -38 + o * 40, transform: `rotate(${o * 5}deg)`, opacity: 0.55, filter: "saturate(.8)", zIndex: 0, animationDelay: `${i * 60}ms` }}><Cover it={{ cover: src }} w={76} h={114} /></div>;
+        return <div key={"b" + i} className="wr-a wr-bob" style={{ position: "absolute", left: "50%", top: 0 + Math.abs(o) * 7, marginLeft: -38 + o * 40, transform: `rotate(${o * 5}deg)`, opacity: 0.55, filter: "saturate(.8)", zIndex: 0, animationDelay: `${i * 60}ms` }}><Cover it={{ cover: src }} w={76} h={114} /></div>;
       })}
       {items.map((it, i) => {
         const o = i - (n - 1) / 2;
-        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: 62 + Math.abs(o) * 8, marginLeft: -50 + o * (n > 5 ? 46 : 62), transform: `rotate(${o * (n > 5 ? 6 : 7)}deg)`, zIndex: 10 - Math.abs(o), animationDelay: `${300 + i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
+        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: 136 + Math.abs(o) * 8, marginLeft: -50 + o * (n > 5 ? 46 : 62), transform: `rotate(${o * (n > 5 ? 6 : 7)}deg)`, zIndex: 10 - Math.abs(o), animationDelay: `${300 + i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
       })}
     </div>
   );
 };
 
-const Strip = ({ covers, h, size = 46, label }) => covers && covers.length ? (
-  <div style={{ marginTop: 22 }}>
+const Strip = ({ covers, h, size = 46, label, center }) => covers && covers.length ? (
+  <div style={{ marginTop: 22, textAlign: center ? "center" : "left" }}>
     {label && <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.4, textTransform: "uppercase", color: `hsl(${h},80%,78%)`, marginBottom: 10 }}>{label}</div>}
-    <div style={{ display: "flex", gap: 8 }}>{covers.map((c, i) => <div key={c + i} className="wr-a" style={st(i, 250)}><Cover it={{ cover: c }} w={size} h={Math.round(size * 1.5)} /></div>)}</div>
+    <div style={{ display: "flex", gap: 8, justifyContent: center ? "center" : "flex-start" }}>{covers.map((c, i) => <div key={c + i} className="wr-a" style={st(i, 250)}><Cover it={{ cover: c }} w={size} h={Math.round(size * 1.5)} /></div>)}</div>
   </div>
 ) : null;
 
@@ -183,7 +183,7 @@ function ResumoCard({ w, en, h, types, name }) {
         {w.avgRating > 0 && <div style={{ textAlign: "right", paddingBottom: 2 }}><div style={{ fontSize: 26, fontWeight: 900, color: `hsl(${h},95%,78%)` }}>{w.avgRating.toFixed(1)}</div><div style={{ fontSize: 11, color: "rgba(241,245,249,0.6)" }}>{en ? "average" : "média"}</div></div>}
       </div>
       <div style={{ position: "relative", height: 128, margin: "18px 0 6px" }}>
-        {tops.map((it, i) => { const o = i - (tops.length - 1) / 2; return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: Math.abs(o) * 7, marginLeft: -40 + o * 56, transform: `rotate(${o * 5}deg)`, zIndex: 9 - Math.abs(o), animationDelay: `${300 + i * 110}ms` }}><Cover it={it} w={80} h={120} rank={i + 1} /></div>; })}
+        {tops.map((it, i) => { const o = i - (tops.length - 1) / 2; return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: Math.abs(o) * 7, marginLeft: -40 + o * 56, transform: `rotate(${o * 5}deg)`, zIndex: 9 - Math.abs(o), animationDelay: `${300 + i * 110}ms` }}><Cover it={it} w={80} h={120} /></div>; })}
       </div>
       <div style={{ height: 1, background: "rgba(255,255,255,0.14)", margin: "16px 0 14px" }} />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px 10px" }}>
@@ -304,19 +304,20 @@ export function buildScreens(w, en, name = "") {
         <div className="wr-grow" style={{ animationDelay: `${i * 50}ms`, height: Math.max(4, (n / w.busiestMonth.count) * 110), borderRadius: 3, background: i === w.busiestMonth.month ? `hsl(${h},90%,72%)` : "rgba(255,255,255,0.22)" }} />
         <div style={{ fontSize: 9, marginTop: 6, color: "rgba(241,245,249,0.5)" }}>{M[i][0]}</div></div>)}
     </div>
-    <Strip covers={w.busiestMonth.covers} h={h} label={en ? `In ${M[w.busiestMonth.month]}` : `Em ${M[w.busiestMonth.month]}`} />
+    <Strip center covers={w.busiestMonth.covers} h={h} size={52} label={en ? `In ${M[w.busiestMonth.month]}` : `Em ${M[w.busiestMonth.month]}`} />
   </>) });
   if (w.best.length) S.push({ id: "top", render: (h) => <TopScreen w={w} en={en} h={h} /> });
   if (w.genres.length) S.push({ id: "genres", render: (h) => (<>
     <Kicker h={h}>{en ? "Favourite genres" : "Géneros favoritos"}</Kicker>
     <Big size={56}>{w.genres[0].name}</Big>
-    <Sub>{en ? `${w.genres[0].count} titles.` : `${w.genres[0].count} títulos.`}</Sub>
-    <Strip covers={w.genres[0].covers} h={h} size={50} />
-    <div className="wr-bar" style={{ height: 8, borderRadius: 4, marginTop: 14, background: `hsl(${h},90%,70%)` }} />
-    {w.genres.slice(1).map((g, gi) => <div key={g.name} className="wr-a" style={{ marginTop: 20, ...st(gi, 150) }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16, fontWeight: 700 }}><span>{g.name}</span><span style={{ color: "rgba(241,245,249,0.6)", fontVariantNumeric: "tabular-nums" }}>{g.count}</span></div>
-      <div style={{ height: 6, borderRadius: 3, marginTop: 7, background: "rgba(255,255,255,0.12)" }}><div className="wr-bar" style={{ height: 6, borderRadius: 3, width: `${(g.count / w.genres[0].count) * 100}%`, background: `hsl(${h},80%,${66 - gi * 4}%)`, animationDelay: `${gi * 90 + 250}ms` }} /></div>
-    </div>)}
+    <Sub>{en ? "is your genre of the year." : "é o teu género do ano."}</Sub>
+    <div style={{ marginTop: 26 }}>
+      {w.genres.map((g, gi) => <div key={g.name} className="wr-a" style={{ marginTop: gi ? 18 : 0, ...st(gi, 120) }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: gi ? 16 : 17, fontWeight: 800 }}><span>{g.name}</span><span style={{ color: gi ? "rgba(241,245,249,0.6)" : `hsl(${h},95%,78%)`, fontVariantNumeric: "tabular-nums" }}>{g.count} {en ? "titles" : "títulos"}</span></div>
+        <div style={{ height: 6, borderRadius: 3, marginTop: 7, background: "rgba(255,255,255,0.12)" }}><div className="wr-bar" style={{ height: 6, borderRadius: 3, width: `${(g.count / w.genres[0].count) * 100}%`, background: `hsl(${h},${gi ? 80 : 92}%,${gi ? 66 - gi * 4 : 72}%)`, animationDelay: `${gi * 90 + 250}ms` }} /></div>
+      </div>)}
+    </div>
+    <Strip covers={w.genres[0].covers} h={h} size={54} label={en ? `Your best ${w.genres[0].name}` : `Os teus melhores de ${w.genres[0].name}`} />
   </>) });
   if (w.reviews.length) S.push({ id: "reviews", render: (h) => (<>
     <Kicker h={h}>{en ? "Your reviews" : "As tuas reviews"}</Kicker>
@@ -335,14 +336,36 @@ export function buildScreens(w, en, name = "") {
     <Sub>{w.worst.title}</Sub>
     {w.avgRating > 0 && <Sub>{en ? `Your average this year: ${w.avgRating.toFixed(1)}.` : `A tua média este ano: ${w.avgRating.toFixed(1)}.`}</Sub>}
   </>) });
-  if (w.marathon || w.streak?.days > 1) S.push({ id: "moments", render: (h) => (<>
-    <Kicker h={h}>{en ? "Moments" : "Momentos"}</Kicker>
-    {w.marathon && <div style={{ marginBottom: 34 }}><Count n={w.marathon.count} size={72} /><Sub>{en ? `titles in 7 days, ${fmtDay(w.marathon.from, true)} to ${fmtDay(w.marathon.to, true)}.` : `títulos em 7 dias, de ${fmtDay(w.marathon.from)} a ${fmtDay(w.marathon.to)}.`}</Sub><Strip covers={w.marathon.covers} h={h} size={38} /></div>}
-    {w.streak?.days > 1 && <div><Count n={w.streak.days} size={72} /><Sub>{en ? `days in a row, ${fmtDay(w.streak.from, true)} to ${fmtDay(w.streak.to, true)}.` : `dias seguidos, de ${fmtDay(w.streak.from)} a ${fmtDay(w.streak.to)}.`}</Sub>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(14, 1fr)", gap: 5, marginTop: 20 }}>
-        {Array.from({ length: Math.min(w.streak.days, 42) }, (_, n) => <div key={n} className="wr-dot" style={{ aspectRatio: "1", borderRadius: 3, background: `hsl(${h},90%,${60 + (n % 3) * 4}%)`, animationDelay: `${300 + n * 40}ms` }} />)}
-      </div></div>}
-  </>) });
+  if (w.marathon || w.streak?.days > 1) S.push({ id: "moments", render: (h) => {
+    const yearBar = (from, to) => {
+      const y0 = new Date(w.year, 0, 1).getTime(), span = 365 * 86400000;
+      const l = Math.max(0, (from - y0) / span) * 100, wd = Math.max(1.6, ((to - from + 86400000) / span) * 100);
+      return (
+        <div style={{ marginTop: 18 }}>
+          <div style={{ position: "relative", height: 6, borderRadius: 3, background: "rgba(255,255,255,0.12)" }}><div className="wr-bar" style={{ position: "absolute", left: `${l}%`, width: `${Math.min(wd, 100 - l)}%`, height: 6, borderRadius: 3, background: `hsl(${h},92%,72%)`, animationDelay: "400ms" }} /></div>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 9, marginTop: 6, color: "rgba(241,245,249,0.45)" }}>{(en ? MONTH_EN : MONTH_PT).map(m => <span key={m}>{m[0]}</span>)}</div>
+        </div>
+      );
+    };
+    const panel = { padding: "20px 18px", borderRadius: 12, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" };
+    return (<>
+      <Kicker h={h}>{en ? "Moments" : "Momentos"}</Kicker>
+      {w.marathon && <div className="wr-a" style={{ ...panel, marginBottom: 14 }}>
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.4, textTransform: "uppercase", color: `hsl(${h},80%,78%)` }}>{en ? "Marathon" : "Maratona"}</div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginTop: 8 }}><Count n={w.marathon.count} size={64} /><div style={{ fontSize: 15, lineHeight: 1.4, color: "rgba(241,245,249,0.8)" }}>{en ? "titles in 7 days" : "títulos em 7 dias"}<div style={{ fontSize: 13, color: "rgba(241,245,249,0.55)" }}>{fmtDay(w.marathon.from, en)} – {fmtDay(w.marathon.to, en)}</div></div></div>
+        {yearBar(w.marathon.from, w.marathon.to)}
+        <Strip covers={w.marathon.covers} h={h} size={36} />
+      </div>}
+      {w.streak?.days > 1 && <div className="wr-a" style={{ ...panel, ...st(2) }}>
+        <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.4, textTransform: "uppercase", color: `hsl(${h},80%,78%)` }}>{en ? "Longest streak" : "Maior sequência"}</div>
+        <div style={{ display: "flex", alignItems: "baseline", gap: 12, marginTop: 8 }}><Count n={w.streak.days} size={64} /><div style={{ fontSize: 15, lineHeight: 1.4, color: "rgba(241,245,249,0.8)" }}>{en ? "days in a row" : "dias seguidos"}<div style={{ fontSize: 13, color: "rgba(241,245,249,0.55)" }}>{fmtDay(w.streak.from, en)} – {fmtDay(w.streak.to, en)}</div></div></div>
+        {yearBar(w.streak.from, w.streak.to)}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 16 }}>
+          {Array.from({ length: Math.min(w.streak.days, 42) }, (_, n) => <div key={n} className="wr-dot" style={{ width: 22, height: 22, borderRadius: 5, background: `hsl(${h},90%,${60 + (n % 3) * 4}%)`, animationDelay: `${300 + n * 40}ms` }} />)}
+        </div>
+      </div>}
+    </>);
+  } });
   if (w.repeats.list.length) S.push({ id: "again", render: (h) => (<>
     <Kicker h={h}>{en ? "Once more" : "Outra vez"}</Kicker>
     <Count n={w.repeats.events} size={72} />
@@ -354,12 +377,24 @@ export function buildScreens(w, en, name = "") {
     {w.community.above && <div style={{ marginBottom: 12 }}><Sub>{en ? "You liked it much more:" : "Gostaste muito mais:"}</Sub><Row it={w.community.above} en={en} right={<div style={{ textAlign: "right", fontSize: 12 }}><Score v={w.community.above.rating} h={h} /><div style={{ color: "rgba(241,245,249,0.6)" }}>{w.community.above.score.toFixed(1)}</div></div>} /></div>}
     {w.community.below && <div><Sub>{en ? "Much less than everyone else:" : "Muito menos do que os outros:"}</Sub><Row it={w.community.below} en={en} right={<div style={{ textAlign: "right", fontSize: 12 }}><Score v={w.community.below.rating} h={h} /><div style={{ color: "rgba(241,245,249,0.6)" }}>{w.community.below.score.toFixed(1)}</div></div>} /></div>}
   </>) });
-  if (w.firstLast && w.total > 1) S.push({ id: "firstlast", render: (h) => (<>
-    <Kicker h={h}>{en ? "First and last" : "Primeiro e último do ano"}</Kicker>
-    <Sub>{en ? "You started with" : "Começaste com"} · {fmtDay(w.firstLast.first.at, en)}</Sub><Row it={w.firstLast.first} en={en} />
-    <div style={{ height: 24 }} />
-    <Sub>{en ? "And finished with" : "E acabaste com"} · {fmtDay(w.firstLast.last.at, en)}</Sub><Row it={w.firstLast.last} en={en} i={2} />
-  </>) });
+  if (w.firstLast && w.total > 1) S.push({ id: "firstlast", render: (h) => {
+    const entry = (it, label, i) => (
+      <div className="wr-a" style={{ display: "flex", alignItems: "center", gap: 18, ...st(i * 2, 100) }}>
+        <Cover it={it} w={118} h={177} />
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div style={{ fontSize: 13, color: "rgba(241,245,249,0.65)" }}>{label}</div>
+          <div style={{ fontSize: 22, fontWeight: 900, marginTop: 4, lineHeight: 1.15, letterSpacing: -0.3 }}>{it.title}</div>
+          <div style={{ fontSize: 13, marginTop: 6, color: `hsl(${h},90%,78%)`, fontWeight: 700 }}>{fmtDay(it.at, en)} · {(en ? TYPE_EN : TYPE_PT)[it.type] || it.type}</div>
+        </div>
+      </div>
+    );
+    return (<>
+      <Kicker h={h}>{en ? "First and last" : "Primeiro e último do ano"}</Kicker>
+      {entry(w.firstLast.first, en ? "You started with" : "Começaste com", 0)}
+      <div style={{ height: 34 }} />
+      {entry(w.firstLast.last, en ? "And finished with" : "E acabaste com", 1)}
+    </>);
+  } });
   S.push({ id: "final", render: (h) => <FinalScreen w={w} en={en} h={h} types={types} name={name} /> });
   const covers = [...w.best, ...(w.reviews || []), ...(w.repeats.list || [])].map(x => x.cover).filter(Boolean);
   const heroOf = { open: w.best[0], cats: w.best[1], months: w.best[2], top: w.best[0], genres: w.best[3], reviews: w.reviews[0], worst: w.worst, moments: w.best[4], again: w.repeats.list[0], vs: w.community?.above || w.community?.below, firstlast: w.firstLast?.first, final: w.best[0] };
