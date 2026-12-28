@@ -2447,7 +2447,7 @@ export default function TrackAll() {
         </div>
         </div>
 
-        {showWrapped && <Suspense fallback={null}><WrappedView library={library} lang={lang} onClose={() => setShowWrapped(false)} /></Suspense>}
+        {showWrapped && <Suspense fallback={null}><WrappedView library={library} lang={lang} name={profile?.name || ""} onClose={() => setShowWrapped(false)} /></Suspense>}
 
         {/* TierList Viewer */}
         {viewingTierlist && (
