@@ -1,10 +1,8 @@
-// Imagem (PNG) e vídeo curto (MP4/WebM) para partilhar, desenhados em canvas 1080×1920.
-// O mesmo desenho serve os dois: t = segundos desde o início (Infinity = estado final, a imagem parada).
+// Imagem (PNG) para partilhar, desenhada em canvas 1080×1920 (t = Infinity = estado final).
 // Capas que não deixem ser lidas (CORS) ou falhem ficam como bloco de cor, em vez de estragar a imagem.
 import { TYPE_COLORS, MONTH_PT, MONTH_EN } from "../config/constants.js";
 
 export const W = 1080, H = 1920;
-export const VIDEO_SECONDS = 5.6;
 const TYPE_PT = { anime: "Anime", manga: "Manga", series: "Séries", filmes: "Filmes", jogos: "Jogos", livros: "Livros", visualnovels: "Visual Novels", manhwa: "Manhwa", lightnovels: "Light Novels", comics: "Comics" };
 const TYPE_EN = { ...TYPE_PT, series: "Series", filmes: "Movies", jogos: "Games", livros: "Books" };
 const FONT = "Outfit, system-ui, -apple-system, 'Segoe UI', sans-serif";
@@ -183,47 +181,4 @@ export async function renderWrappedImage(d) {
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   frame(cv.getContext("2d"), d, imgs, Infinity);
   return new Promise((res, rej) => cv.toBlob(b => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
-}
-
-const VIDEO_TYPES = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
-export const videoType = () => {
-  try {
-    if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) return "";
-    return VIDEO_TYPES.find(t => MediaRecorder.isTypeSupported(t)) || "";
-  } catch { return ""; }
-};
-export const videoSupported = () => !!videoType();
-
-// Grava o desenho animado (em tempo real, ~5,6 s). Devolve { blob, ext }.
-export async function renderWrappedVideo(d, onProgress) {
-  const mime = videoType();
-  if (!mime) throw new Error("sem suporte para vídeo");
-  await fonts();
-  const imgs = await prepare(d);
-  const k = 2 / 3;
-  const cv = document.createElement("canvas"); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
-  const c = cv.getContext("2d");
-  const draw = (t) => { c.setTransform(k, 0, 0, k, 0, 0); frame(c, d, imgs, t); };
-  draw(0);
-  const stream = cv.captureStream(30);
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 });
-  const chunks = [];
-  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-  const done = new Promise((res, rej) => { rec.onstop = () => res(); rec.onerror = (e) => rej(e.error || new Error("gravação")); });
-  rec.start(250);
-  const t0 = performance.now();
-  await new Promise((resolve) => {
-    const tick = () => {
-      const t = (performance.now() - t0) / 1000;
-      draw(Math.min(t, VIDEO_SECONDS));
-      onProgress?.(Math.min(1, t / VIDEO_SECONDS));
-      if (t >= VIDEO_SECONDS) resolve(); else requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  });
-  rec.stop();
-  await done;
-  stream.getTracks().forEach(tr => tr.stop());
-  const type = mime.split(";")[0];
-  return { blob: new Blob(chunks, { type }), ext: type === "video/mp4" ? "mp4" : "webm" };
 }

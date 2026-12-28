@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { computeWrapped } from "../lib/wrapped";
-import { renderWrappedImage, renderWrappedVideo, videoSupported } from "../lib/wrappedImage";
+import { renderWrappedImage } from "../lib/wrappedImage";
 import { TYPE_COLORS, MONTH_PT, MONTH_EN } from "../config/constants";
 
 // Wrapped do ano em «histórias»: toca à direita para avançar, à esquerda para voltar, Esc fecha.
@@ -84,11 +84,11 @@ const Fan = ({ items, back = [] }) => {
     <div style={{ position: "relative", height: 318, marginBottom: 22 }}>
       {back.map((src, i) => {
         const o = i - (m - 1) / 2;
-        return <div key={"b" + i} className="wr-a wr-bob" style={{ position: "absolute", left: "50%", top: 0 + Math.abs(o) * 7, marginLeft: -38 + o * 40, transform: `rotate(${o * 5}deg)`, opacity: 0.55, filter: "saturate(.8)", zIndex: 0, animationDelay: `${i * 60}ms` }}><Cover it={{ cover: src }} w={76} h={114} /></div>;
+        return <div key={"b" + i} className="wr-a wr-bob" style={{ position: "absolute", left: "50%", top: 0 + Math.abs(o) * 7, marginLeft: -38 + o * 40, rotate: `${o * 5}deg`, opacity: 0.55, filter: "saturate(.8)", zIndex: 0, animationDelay: `${i * 60}ms` }}><Cover it={{ cover: src }} w={76} h={114} /></div>;
       })}
       {items.map((it, i) => {
         const o = i - (n - 1) / 2;
-        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: 136 + Math.abs(o) * 8, marginLeft: -50 + o * (n > 5 ? 46 : 62), transform: `rotate(${o * (n > 5 ? 6 : 7)}deg)`, zIndex: 10 - Math.abs(o), animationDelay: `${300 + i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
+        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: 136 + Math.abs(o) * 8, marginLeft: -50 + o * (n > 5 ? 46 : 62), rotate: `${o * (n > 5 ? 6 : 7)}deg`, zIndex: 10 - Math.abs(o), animationDelay: `${300 + i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
       })}
     </div>
   );
@@ -184,7 +184,7 @@ function ResumoCard({ w, en, h, types, name }) {
         {w.avgRating > 0 && <div style={{ textAlign: "right", paddingBottom: 2 }}><div style={{ fontSize: 26, fontWeight: 900, color: `hsl(${h},95%,78%)` }}>{w.avgRating.toFixed(1)}</div><div style={{ fontSize: 11, color: "rgba(241,245,249,0.6)" }}>{en ? "average" : "média"}</div></div>}
       </div>
       <div style={{ position: "relative", height: 128, margin: "18px 0 6px" }}>
-        {tops.map((it, i) => { const o = i - (tops.length - 1) / 2; return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: Math.abs(o) * 7, marginLeft: -40 + o * 56, transform: `rotate(${o * 5}deg)`, zIndex: 9 - Math.abs(o), animationDelay: `${300 + i * 110}ms` }}><Cover it={it} w={80} h={120} /></div>; })}
+        {tops.map((it, i) => { const o = i - (tops.length - 1) / 2; return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: Math.abs(o) * 7, marginLeft: -40 + o * 56, rotate: `${o * 5}deg`, zIndex: 9 - Math.abs(o), animationDelay: `${300 + i * 110}ms` }}><Cover it={it} w={80} h={120} /></div>; })}
       </div>
       <div style={{ height: 1, background: "rgba(255,255,255,0.14)", margin: "16px 0 14px" }} />
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px 10px" }}>
@@ -257,11 +257,9 @@ function FinalScreen({ w, en, h, types, name }) {
   const avail = types.map(([t]) => t).filter(t => (w.topByType[t] || []).length);
   const [cat, setCat] = useState(avail[0]);
   const [busy, setBusy] = useState("");
-  const [pct, setPct] = useState(0);
   const [err, setErr] = useState(false);
   const opts = [["resumo", en ? "Summary" : "Resumo"], ["top9", "Top 9"], ["cat", en ? "Category" : "Categoria"]];
   const Card = v === "top9" ? Top9Card : v === "cat" ? CategoriaCard : ResumoCard;
-  const hasVideo = useMemo(() => videoSupported(), []);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
   const data = { variant: v, w, en, hue: h, name, types, cat };
   const save = (blob, ext) => {
@@ -270,22 +268,20 @@ function FinalScreen({ w, en, h, types, name }) {
   };
   const run = (kind) => async () => {
     if (busy) return;
-    setBusy(kind); setPct(0); setErr(false);
+    setBusy(kind); setErr(false);
     try {
-      const asVideo = kind === "video" || (kind === "share" && hasVideo);
-      const out = asVideo ? await renderWrappedVideo(data, setPct) : { blob: await renderWrappedImage(data), ext: "png" };
-      const type = asVideo ? out.blob.type : "image/png";
+      const blob = await renderWrappedImage(data);
       if (kind === "share") {
-        const file = new File([out.blob], `trackall-wrapped-${w.year}.${out.ext}`, { type });
+        const file = new File([blob], `trackall-wrapped-${w.year}.png`, { type: "image/png" });
         if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: `TrackAll Wrapped ${w.year}` });
-        else save(out.blob, out.ext);
-      } else save(out.blob, out.ext);
+        else save(blob, "png");
+      } else save(blob, "png");
     } catch (e) { if (e?.name !== "AbortError") setErr(true); }
     setBusy("");
   };
   const act = { display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", padding: "8px 2px", cursor: busy ? "wait" : "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: "rgba(241,245,249,0.7)" };
   const ico = (d2) => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d2}</svg>;
-  const lbl = (kind, text) => (busy === kind ? (kind === "image" ? (en ? "Creating…" : "A criar…") : `${en ? "Recording" : "A gravar"} ${Math.round(pct * 100)}%`) : text);
+  const lbl = (kind, text) => (busy === kind ? (en ? "Creating…" : "A criar…") : text);
   return (
     <div style={{ paddingBottom: 46 }}>
       <Card key={v} w={w} en={en} h={h} types={types} name={name} cat={cat} setCat={setCat} />
@@ -294,8 +290,7 @@ function FinalScreen({ w, en, h, types, name }) {
           {opts.map(([k, l]) => <button key={k} type="button" onClick={() => setV(k)} style={{ flex: 1, height: 36, borderRadius: 7, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 800, color: v === k ? "#0b0f1a" : "rgba(241,245,249,0.75)", background: v === k ? `hsl(${h},90%,80%)` : "transparent" }}>{l}</button>)}
         </div>
         <div style={{ display: "flex", justifyContent: "center", gap: 20, marginTop: 6 }}>
-          {canShare && <button type="button" onClick={run("share")} style={act}>{ico(<><path d="M12 15V3" /><path d="M8 7l4-4 4 4" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></>)}{busy === "share" ? lbl("video", "") : (en ? "Share" : "Partilhar")}</button>}
-          {hasVideo && <button type="button" onClick={run("video")} style={act}>{ico(<><path d="M12 3v12" /><path d="M8 11l4 4 4-4" /><path d="M5 21h14" /></>)}{lbl("video", en ? "Save video" : "Guardar vídeo")}</button>}
+          {canShare && <button type="button" onClick={run("share")} style={act}>{ico(<><path d="M12 15V3" /><path d="M8 7l4-4 4 4" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></>)}{lbl("share", en ? "Share" : "Partilhar")}</button>}
           <button type="button" onClick={run("image")} style={act}>{ico(<><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="1.6" /><path d="M21 16l-5-5-9 9" /></>)}{lbl("image", en ? "Save image" : "Guardar imagem")}</button>
         </div>
         {err && <div style={{ fontSize: 12.5, marginTop: 6, textAlign: "center", color: "#fda4af" }}>{en ? "Couldn't create it. Try again." : "Não foi possível criar. Tenta outra vez."}</div>}
@@ -304,15 +299,15 @@ function FinalScreen({ w, en, h, types, name }) {
   );
 }
 
-function ReviewsScreen({ w, en, h }) {
+function ReviewsScreen({ w, en, h, paused }) {
   const list = w.reviews.slice(0, 8);
   const calm = useMemo(() => reduced(), []);
   const [k, setK] = useState(0);
   useEffect(() => {
-    if (calm || list.length < 2) return undefined;
+    if (calm || paused || list.length < 2) return undefined;
     const t = setInterval(() => setK(x => (x + 1) % list.length), 2600);
     return () => clearInterval(t);
-  }, [calm, list.length]);
+  }, [calm, paused, list.length]);
   if (calm || list.length < 2) {
     return (<>
       <Kicker h={h}>{en ? "Your reviews" : "As tuas reviews"}</Kicker>
@@ -321,13 +316,14 @@ function ReviewsScreen({ w, en, h }) {
       {list.slice(0, 3).map(r => <div key={r.id} style={{ marginTop: 16, padding: 12, borderRadius: 8, background: "rgba(255,255,255,0.07)", display: "flex", gap: 12 }}><Cover it={r} w={40} h={60} /><div style={{ minWidth: 0 }}><div style={{ fontSize: 13, fontWeight: 800 }}>{r.title}{r.rating ? ` · ${r.rating}` : ""}</div><div style={{ fontSize: 13, lineHeight: 1.45, marginTop: 4, color: "rgba(241,245,249,0.78)" }}>{r.review}</div></div></div>)}
     </>);
   }
-  const cur = list[k], nxt = list[(k + 1) % list.length], nn = list[(k + 2) % list.length];
+  const cur = list[k];
   return (<>
     <Kicker h={h}>{en ? "Your reviews" : "As tuas reviews"}</Kicker>
     <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}><Count n={w.reviews.length} size={72} /><div style={{ fontSize: 15, color: "rgba(241,245,249,0.72)" }}>{en ? "reviews written this year" : "reviews escritas este ano"}</div></div>
-    <div style={{ position: "relative", height: 290, marginTop: 28 }}>
-      {[nn, nxt].map((r, d) => <div key={"g" + k + d} style={{ position: "absolute", left: 14 - d * 0, right: 14, top: (2 - d) * 16 - 0, height: 230, borderRadius: 14, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)", transform: `scale(${1 - (2 - d) * 0.04})`, transformOrigin: "bottom center", zIndex: d }} />)}
-      <div key={k} className="wr-rev" style={{ position: "absolute", left: 0, right: 0, top: 30, minHeight: 230, padding: 18, borderRadius: 14, background: "rgba(20,24,34,0.82)", border: `1px solid hsla(${h},80%,70%,0.4)`, boxShadow: "0 18px 40px rgba(0,0,0,0.45)", zIndex: 5, display: "flex", gap: 16 }}>
+    <div style={{ position: "relative", marginTop: 28, paddingTop: 30, paddingBottom: 30 }}>
+      <div aria-hidden="true" style={{ position: "absolute", left: 28, right: 28, top: 44, bottom: 0, borderRadius: 14, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }} />
+      <div aria-hidden="true" style={{ position: "absolute", left: 14, right: 14, top: 37, bottom: 14, borderRadius: 14, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }} />
+      <div key={k} className="wr-rev" style={{ position: "relative", padding: 18, borderRadius: 14, background: "rgba(20,24,34,0.88)", border: `1px solid hsla(${h},80%,70%,0.4)`, boxShadow: "0 18px 40px rgba(0,0,0,0.45)", display: "flex", gap: 16 }}>
         <Cover it={cur} w={104} h={156} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
@@ -395,7 +391,7 @@ export function buildScreens(w, en, name = "") {
     </div>
     <Strip covers={w.genres[0].covers} h={h} size={54} label={en ? `Your best ${w.genres[0].name}` : `Os teus melhores de ${w.genres[0].name}`} />
   </>) });
-  if (w.reviews.length) S.push({ id: "reviews", ms: Math.min(18000, 4500 + Math.min(8, w.reviews.length) * 2600), render: (h) => <ReviewsScreen w={w} en={en} h={h} /> });
+  if (w.reviews.length) S.push({ id: "reviews", ms: Math.min(18000, 4500 + Math.min(8, w.reviews.length) * 2600), render: (h, paused) => <ReviewsScreen w={w} en={en} h={h} paused={paused} /> });
   if (w.worst) S.push({ id: "worst", render: (h) => (<>
     <Kicker h={h}>{en ? "The lowest rating" : "A pior nota"}</Kicker>
     <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}><div className="wr-a"><Cover it={w.worst} w={130} h={195} /></div><Count n={w.worst.rating} size={130} /></div>
@@ -540,7 +536,7 @@ export function WrappedView({ library, lang, name = "", onClose }) {
         <div style={{ position: "absolute", inset: 0, padding: "calc(70px + env(safe-area-inset-top)) 26px calc(40px + env(safe-area-inset-bottom))", boxSizing: "border-box", overflowY: "auto", display: "flex", flexDirection: "column", justifyContent: "center" }}>
           {w.isEmpty
             ? <div><Kicker h={225}>TrackAll Wrapped {w.year}</Kicker><Sub>{en ? "No titles completed with a date this year yet." : "Ainda não tens títulos completados com data neste ano."}</Sub></div>
-            : <div key={screens[i].id} className="wr-screen" style={{ "--dx": `${dir * 26}px` }}>{screens[i].render(h)}</div>}
+            : <div key={screens[i].id} className="wr-screen" style={{ "--dx": `${dir * 26}px` }}>{screens[i].render(h, paused)}</div>}
         </div>
         <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: "calc(14px + env(safe-area-inset-bottom))", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: 1.8, color: "rgba(241,245,249,0.38)", pointerEvents: "none" }}>
           <span style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(241,245,249,0.38)", color: "#0b0f1a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10 }}>T</span>TRACKALL · {w.year}
