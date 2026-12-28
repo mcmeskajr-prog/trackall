@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { computeWrapped } from "../lib/wrapped";
-import { renderWrappedImage } from "../lib/wrappedImage";
+import { renderWrappedImage, centerOut } from "../lib/wrappedImage";
 import { TYPE_COLORS, MONTH_PT, MONTH_EN } from "../config/constants";
 
 // Wrapped do ano em «histórias»: toca à direita para avançar, à esquerda para voltar, Esc fecha.
@@ -173,7 +173,7 @@ function CardHead({ w, h, name, label }) {
 function ResumoCard({ w, en, h, types, name }) {
   const T = en ? TYPE_EN : TYPE_PT;
   const M = en ? MONTH_EN : MONTH_PT;
-  const tops = w.best.slice(0, 5);
+  const tops = centerOut(w.best.slice(0, 5));
   const facts = [
     w.busiestMonth && { k: en ? "Top month" : "Mês top", v: M[w.busiestMonth.month] },
     w.streak?.days > 1 && { k: en ? "Streak" : "Sequência", v: `${w.streak.days} ${en ? "days" : "dias"}` },
@@ -306,42 +306,51 @@ function FinalScreen({ w, en, h, types, name }) {
   );
 }
 
+const REV_CAP = 10;
+const revMs = (r) => Math.min(6500, 2600 + (r.review?.length || 0) * 28);
+const revTotal = (w) => Math.min(42000, 2500 + w.reviews.slice(0, REV_CAP).reduce((a, r) => a + revMs(r), 0));
+
 function ReviewsScreen({ w, en, h, paused }) {
-  const list = w.reviews.slice(0, 8);
+  const list = useMemo(() => w.reviews.slice(0, REV_CAP), [w]);
+  const more = w.reviews.length - list.length;
   const calm = useMemo(() => reduced(), []);
   const [k, setK] = useState(0);
+  const [dirR, setDirR] = useState(1);
   useEffect(() => {
     if (calm || paused || list.length < 2) return undefined;
-    const t = setInterval(() => setK(x => (x + 1) % list.length), 2600);
-    return () => clearInterval(t);
-  }, [calm, paused, list.length]);
-  if (calm || list.length < 2) {
-    return (<>
-      <Kicker h={h}>{en ? "Your reviews" : "As tuas reviews"}</Kicker>
-      <Count n={w.reviews.length} size={72} />
-      <Sub>{en ? "reviews written this year." : "reviews escritas este ano."}</Sub>
-      {list.slice(0, 3).map(r => <div key={r.id} style={{ marginTop: 16, padding: 12, borderRadius: 8, background: "rgba(255,255,255,0.07)", display: "flex", gap: 12 }}><Cover it={r} w={40} h={60} /><div style={{ minWidth: 0 }}><div style={{ fontSize: 13, fontWeight: 800 }}>{r.title}{r.rating ? ` · ${r.rating}` : ""}</div><div style={{ fontSize: 13, lineHeight: 1.45, marginTop: 4, color: "rgba(241,245,249,0.78)" }}>{r.review}</div></div></div>)}
-    </>);
-  }
+    const t = setTimeout(() => { setDirR(1); setK(x => (x + 1) % list.length); }, revMs(list[k]));
+    return () => clearTimeout(t);
+  }, [calm, paused, list, k]);
   const cur = list[k];
+  const go = (e, d) => { e.stopPropagation(); setDirR(d); setK(x => (x + d + list.length) % list.length); };
+  const rating = cur.rating > 0 ? (Number.isInteger(cur.rating) ? cur.rating : cur.rating.toFixed(1)) : "";
   return (<>
     <Kicker h={h}>{en ? "Your reviews" : "As tuas reviews"}</Kicker>
-    <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}><Count n={w.reviews.length} size={72} /><div style={{ fontSize: 15, color: "rgba(241,245,249,0.72)" }}>{en ? "reviews written this year" : "reviews escritas este ano"}</div></div>
-    <div style={{ position: "relative", marginTop: 28, paddingTop: 30, paddingBottom: 30 }}>
-      <div aria-hidden="true" style={{ position: "absolute", left: 28, right: 28, top: 44, bottom: 0, borderRadius: 14, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }} />
-      <div aria-hidden="true" style={{ position: "absolute", left: 14, right: 14, top: 37, bottom: 14, borderRadius: 14, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }} />
-      <div key={k} className="wr-rev" style={{ position: "relative", padding: 18, borderRadius: 14, background: "rgba(20,24,34,0.88)", border: `1px solid hsla(${h},80%,70%,0.4)`, boxShadow: "0 18px 40px rgba(0,0,0,0.45)", display: "flex", gap: 16 }}>
-        <Cover it={cur} w={104} h={156} />
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-            <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2 }}>{cur.title}</div>
-            {cur.rating > 0 && <div style={{ fontSize: 24, fontWeight: 900, color: `hsl(${h},95%,80%)` }}>{Number.isInteger(cur.rating) ? cur.rating : cur.rating.toFixed(1)}</div>}
-          </div>
-          <div style={{ fontSize: 14, lineHeight: 1.5, marginTop: 10, color: "rgba(241,245,249,0.85)", display: "-webkit-box", WebkitLineClamp: 6, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{cur.review}</div>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}><Count n={w.reviews.length} size={72} /><div style={{ fontSize: 15, color: "rgba(241,245,249,0.72)" }}>{en ? (w.reviews.length === 1 ? "review written this year" : "reviews written this year") : (w.reviews.length === 1 ? "review escrita este ano" : "reviews escritas este ano")}</div></div>
+    <div style={{ position: "relative", marginTop: 26, paddingTop: 54, paddingBottom: 26 }}>
+      {list.length > 1 && <>
+        <div aria-hidden="true" style={{ position: "absolute", left: 30, right: 30, top: 74, bottom: 0, borderRadius: 16, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }} />
+        <div aria-hidden="true" style={{ position: "absolute", left: 15, right: 15, top: 64, bottom: 13, borderRadius: 16, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }} />
+      </>}
+      <div key={k} className="wr-rev" onClick={list.length > 1 ? (e) => go(e, 1) : undefined} style={{ "--rx": `${dirR * 34}px`, position: "relative", padding: "18px 18px 20px 130px", minHeight: 128, borderRadius: 16, cursor: list.length > 1 ? "pointer" : "default", background: "rgba(18,22,32,0.9)", border: `1px solid hsla(${h},80%,70%,0.4)`, boxShadow: `0 20px 44px rgba(0,0,0,0.5), 0 0 0 1px hsla(${h},80%,60%,0.08)` }}>
+        <div style={{ position: "absolute", left: 16, top: -40 }}><Cover it={cur} w={98} h={147} /></div>
+        <div style={{ position: "absolute", right: 16, top: 6, fontSize: 64, lineHeight: 1, fontWeight: 900, color: `hsla(${h},90%,75%,0.22)`, pointerEvents: "none" }}>”</div>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, paddingRight: 34 }}>
+          <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2 }}>{cur.title}</div>
+          {rating && <div style={{ fontSize: 24, fontWeight: 900, color: `hsl(${h},95%,80%)`, fontVariantNumeric: "tabular-nums" }}>{rating}</div>}
         </div>
+        <div style={{ fontSize: 12, marginTop: 3, color: "rgba(241,245,249,0.5)" }}>{fmtDay(cur.reviewAt, en)}</div>
+        <div style={{ fontSize: 14.5, lineHeight: 1.55, marginTop: 10, color: "rgba(241,245,249,0.9)", display: "-webkit-box", WebkitLineClamp: 9, WebkitBoxOrient: "vertical", overflow: "hidden", whiteSpace: "pre-line" }}>{cur.review}</div>
       </div>
     </div>
-    <div style={{ display: "flex", gap: 6, justifyContent: "center", marginTop: 10 }}>{list.map((_, n) => <div key={n} style={{ width: n === k ? 18 : 6, height: 6, borderRadius: 3, background: n === k ? `hsl(${h},90%,78%)` : "rgba(255,255,255,0.28)", transition: "width .3s" }} />)}</div>
+    {list.length > 1 && (
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, marginTop: 4 }}>
+        <button type="button" aria-label={en ? "Previous" : "Anterior"} onClick={(e) => go(e, -1)} style={{ background: "none", border: "none", color: "rgba(241,245,249,0.6)", cursor: "pointer", fontSize: 20, padding: "6px 10px", fontFamily: "inherit" }}>‹</button>
+        <div style={{ fontSize: 13, fontWeight: 800, fontVariantNumeric: "tabular-nums", color: "rgba(241,245,249,0.75)", minWidth: 48, textAlign: "center" }}>{k + 1} / {list.length}</div>
+        <button type="button" aria-label={en ? "Next" : "Seguinte"} onClick={(e) => go(e, 1)} style={{ background: "none", border: "none", color: "rgba(241,245,249,0.6)", cursor: "pointer", fontSize: 20, padding: "6px 10px", fontFamily: "inherit" }}>›</button>
+      </div>
+    )}
+    {more > 0 && <div style={{ textAlign: "center", fontSize: 12.5, marginTop: 6, color: "rgba(241,245,249,0.5)" }}>{en ? `+ ${more} more in your profile` : `+ ${more} no teu perfil`}</div>}
   </>);
 }
 
@@ -398,7 +407,7 @@ export function buildScreens(w, en, name = "") {
     </div>
     <Strip covers={w.genres[0].covers} h={h} size={54} label={en ? `Your best ${w.genres[0].name}` : `Os teus melhores de ${w.genres[0].name}`} />
   </>) });
-  if (w.reviews.length) S.push({ id: "reviews", ms: Math.min(18000, 4500 + Math.min(8, w.reviews.length) * 2600), render: (h, paused) => <ReviewsScreen w={w} en={en} h={h} paused={paused} /> });
+  if (w.reviews.length) S.push({ id: "reviews", ms: revTotal(w), render: (h, paused) => <ReviewsScreen w={w} en={en} h={h} paused={paused} /> });
   if (w.worst) S.push({ id: "worst", render: (h) => (<>
     <Kicker h={h}>{en ? "The lowest rating" : "A pior nota"}</Kicker>
     <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}><div className="wr-a"><Cover it={w.worst} w={130} h={195} /></div><Count n={w.worst.rating} size={130} /></div>
@@ -568,7 +577,7 @@ export function WrappedView({ library, lang, name = "", onClose }) {
         <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: "calc(14px + env(safe-area-inset-bottom))", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: 1.8, color: "rgba(241,245,249,0.38)", pointerEvents: "none" }}>
           <span style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(241,245,249,0.38)", color: "#0b0f1a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10 }}>T</span>TRACKALL · {w.year}
         </div>
-        <style>{".wr-a{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}.wr-fade{animation:wrFade .8s ease both}.wr-bar{transform-origin:left;animation:wrBar .8s cubic-bezier(.2,.7,.2,1) both}.wr-grow{transform-origin:bottom;animation:wrGrow .7s cubic-bezier(.2,.7,.2,1) both}@keyframes wrFill{from{transform:scaleX(0)}to{transform:none}}@keyframes wrScreen{from{opacity:0;transform:translateX(var(--dx)) scale(.985)}to{opacity:1;transform:none}}.wr-screen{animation:wrScreen .45s cubic-bezier(.2,.7,.2,1) both}@keyframes wrDot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}.wr-dot{animation:wrDot .35s ease both}@keyframes wrGlow{0%,100%{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--g) 35%,transparent))}50%{filter:drop-shadow(0 0 30px color-mix(in srgb,var(--g) 70%,transparent))}}.wr-glow{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both,wrGlow 3s ease-in-out .6s infinite}.wr-shine{position:absolute;top:0;bottom:0;width:60%;left:-70%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);animation:wrShine 3.6s ease-in-out 1.2s infinite;pointer-events:none}@keyframes wrShine{0%{left:-70%}55%,100%{left:130%}}.wr-card{animation:wrCard .7s cubic-bezier(.2,.8,.2,1) both}@keyframes wrCard{from{opacity:0;transform:translateY(30px) scale(.94) rotate(-1.5deg)}to{opacity:1;transform:none}}@keyframes wrBob{from{translate:0 0}to{translate:0 -6px}}.wr-bob{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}@keyframes wrRev{from{opacity:0;transform:translateY(26px) rotate(-1.2deg) scale(.96)}to{opacity:1;transform:none}}.wr-rev{animation:wrRev .5s cubic-bezier(.2,.8,.2,1) both}@keyframes wrDrift{from{translate:0 0}to{translate:0 -22px}}.wr-drift{animation:wrDrift 12s ease-in-out infinite alternate}@keyframes wrIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes wrFade{from{opacity:0}to{opacity:.55}}@keyframes wrBar{from{transform:scaleX(0)}to{transform:none}}@keyframes wrGrow{from{transform:scaleY(0)}to{transform:none}}@media (prefers-reduced-motion:reduce){.wr-a,.wr-bob,.wr-fade,.wr-bar,.wr-grow,.wr-drift,.wr-screen,.wr-dot,.wr-glow,.wr-shine,.wr-card,.wr-rev{animation:none!important}}"}</style>
+        <style>{".wr-a{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}.wr-fade{animation:wrFade .8s ease both}.wr-bar{transform-origin:left;animation:wrBar .8s cubic-bezier(.2,.7,.2,1) both}.wr-grow{transform-origin:bottom;animation:wrGrow .7s cubic-bezier(.2,.7,.2,1) both}@keyframes wrFill{from{transform:scaleX(0)}to{transform:none}}@keyframes wrScreen{from{opacity:0;transform:translateX(var(--dx)) scale(.985)}to{opacity:1;transform:none}}.wr-screen{animation:wrScreen .45s cubic-bezier(.2,.7,.2,1) both}@keyframes wrDot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}.wr-dot{animation:wrDot .35s ease both}@keyframes wrGlow{0%,100%{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--g) 35%,transparent))}50%{filter:drop-shadow(0 0 30px color-mix(in srgb,var(--g) 70%,transparent))}}.wr-glow{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both,wrGlow 3s ease-in-out .6s infinite}.wr-shine{position:absolute;top:0;bottom:0;width:60%;left:-70%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);animation:wrShine 3.6s ease-in-out 1.2s infinite;pointer-events:none}@keyframes wrShine{0%{left:-70%}55%,100%{left:130%}}.wr-card{animation:wrCard .7s cubic-bezier(.2,.8,.2,1) both}@keyframes wrCard{from{opacity:0;transform:translateY(30px) scale(.94) rotate(-1.5deg)}to{opacity:1;transform:none}}@keyframes wrBob{from{translate:0 0}to{translate:0 -6px}}.wr-bob{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}@keyframes wrRev{from{opacity:0;transform:translateX(var(--rx,0px)) translateY(18px) scale(.96)}to{opacity:1;transform:none}}.wr-rev{animation:wrRev .5s cubic-bezier(.2,.8,.2,1) both}@keyframes wrDrift{from{translate:0 0}to{translate:0 -22px}}.wr-drift{animation:wrDrift 12s ease-in-out infinite alternate}@keyframes wrIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes wrFade{from{opacity:0}to{opacity:.55}}@keyframes wrBar{from{transform:scaleX(0)}to{transform:none}}@keyframes wrGrow{from{transform:scaleY(0)}to{transform:none}}@media (prefers-reduced-motion:reduce){.wr-a,.wr-bob,.wr-fade,.wr-bar,.wr-grow,.wr-drift,.wr-screen,.wr-dot,.wr-glow,.wr-shine,.wr-card,.wr-rev{animation:none!important}}"}</style>
       </div>
     </div>, document.body);
 }

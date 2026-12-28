@@ -8,6 +8,12 @@ const TYPE_EN = { ...TYPE_PT, series: "Series", filmes: "Movies", jogos: "Games"
 const FONT = "Outfit, system-ui, -apple-system, 'Segoe UI', sans-serif";
 const hsl = (h, s, l, a = 1) => `hsla(${h},${s}%,${l}%,${a})`;
 const num = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+// Melhor no centro, 2.º à esquerda, 3.º à direita, 4.º e 5.º mais fora… (em vez de 1→5 da esquerda para a direita)
+export function centerOut(list) {
+  const out = [];
+  list.forEach((it, r) => { if (r === 0 || r % 2 === 0) out.push(it); else out.unshift(it); });
+  return out;
+}
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const at = (t, start, dur = 0.8) => 1 - Math.pow(1 - clamp((t - start) / dur), 3);
 
@@ -104,6 +110,7 @@ function resumo(c, d, imgs, t) {
     text(c, (w.avgRating * p).toFixed(1), W - 72, 400, { size: 110, weight: 900, color: accent, align: "right", alpha: p });
     text(c, en ? "average" : "média", W - 72, 450, { size: 34, weight: 600, color: "rgba(241,245,249,0.6)", align: "right", alpha: p });
   }
+  imgs = centerOut(imgs);
   const n = imgs.length, mid = (n - 1) / 2, cw = 250, ch = 375, step = 170, x0 = W / 2 - cw / 2 - step * mid;
   const order = imgs.map((_, i) => i).sort((a, b) => Math.abs(b - mid) - Math.abs(a - mid));
   const seq = [...imgs.keys()].sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
