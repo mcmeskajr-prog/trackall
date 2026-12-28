@@ -306,51 +306,67 @@ function FinalScreen({ w, en, h, types, name }) {
   );
 }
 
-const REV_CAP = 10;
+const REV_CAP = 40;
+const REV_BOX = "min(400px, 48vh)";
 const revMs = (r) => Math.min(6500, 2600 + (r.review?.length || 0) * 28);
-const revTotal = (w) => Math.min(42000, 2500 + w.reviews.slice(0, REV_CAP).reduce((a, r) => a + revMs(r), 0));
+// Fase 1: as reviews passam depressa e abrandam até assentarem na melhor
+const tickPool = (list) => list.slice(0, 12).reverse();
+const tickDelays = (m) => Array.from({ length: m }, (_, j) => Math.round(75 * Math.pow(1.17, j)));
+const tickMs = (list) => (list.length < 2 ? 0 : tickDelays(Math.min(12, list.length)).reduce((a, b) => a + b, 0));
+const revTotal = (w) => { const l = w.reviews.slice(0, REV_CAP); return tickMs(l) + revMs(l[0]) + 3000; };
+const fmtRating = (r) => (r > 0 ? (Number.isInteger(r) ? r : r.toFixed(1)) : "");
 
-function ReviewsScreen({ w, en, h, paused }) {
+function RevRow({ it, open, onToggle, h, en, clamp, anim, delay = 0 }) {
+  const rating = fmtRating(it.rating);
+  return (
+    <div onClick={onToggle} className={anim ? "wr-a" : undefined} style={{ display: "flex", gap: 12, padding: open ? 14 : 10, marginBottom: 8, borderRadius: 12, cursor: onToggle ? "pointer" : "default", animationDelay: `${delay}ms`,
+      background: open ? "rgba(18,22,32,0.9)" : "rgba(255,255,255,0.06)", border: `1px solid ${open ? `hsla(${h},80%,70%,0.4)` : "rgba(255,255,255,0.08)"}`, boxShadow: open ? "0 14px 32px rgba(0,0,0,0.45)" : "none" }}>
+      <div style={{ flexShrink: 0 }}><Cover it={it} w={open ? 84 : 40} h={open ? 126 : 60} /></div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
+          <div style={{ fontSize: open ? 16 : 14, fontWeight: 800, lineHeight: 1.2, ...(open ? {} : { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }) }}>{it.title}</div>
+          {rating && <div style={{ fontSize: open ? 22 : 15, fontWeight: 900, color: `hsl(${h},95%,80%)`, fontVariantNumeric: "tabular-nums" }}>{rating}</div>}
+        </div>
+        {open && <div style={{ fontSize: 12, marginTop: 2, color: "rgba(241,245,249,0.5)" }}>{fmtDay(it.reviewAt, en)}</div>}
+        <div style={{ fontSize: open ? 14.5 : 12.5, lineHeight: open ? 1.5 : 1.4, marginTop: open ? 8 : 3, color: open ? "rgba(241,245,249,0.9)" : "rgba(241,245,249,0.62)", whiteSpace: "pre-line", overflow: "hidden", display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: open ? (clamp || 999) : 2 }}>{it.review}</div>
+      </div>
+    </div>
+  );
+}
+
+function ReviewsScreen({ w, en, h, paused, ctl }) {
   const list = useMemo(() => w.reviews.slice(0, REV_CAP), [w]);
   const more = w.reviews.length - list.length;
   const calm = useMemo(() => reduced(), []);
-  const [k, setK] = useState(0);
-  const [dirR, setDirR] = useState(1);
+  const pool = useMemo(() => tickPool(list), [list]);
+  const delays = useMemo(() => tickDelays(pool.length), [pool]);
+  const [ph, setPh] = useState(calm || list.length < 2 ? 1 : 0);
+  const [j, setJ] = useState(0);
+  const [open, setOpen] = useState(0);
   useEffect(() => {
-    if (calm || paused || list.length < 2) return undefined;
-    const t = setTimeout(() => { setDirR(1); setK(x => (x + 1) % list.length); }, revMs(list[k]));
+    if (ph !== 0 || paused) return undefined;
+    const t = setTimeout(() => { if (j >= pool.length - 1) setPh(1); else setJ(x => x + 1); }, delays[j]);
     return () => clearTimeout(t);
-  }, [calm, paused, list, k]);
-  const cur = list[k];
-  const go = (e, d) => { e.stopPropagation(); setDirR(d); setK(x => (x + d + list.length) % list.length); };
-  const rating = cur.rating > 0 ? (Number.isInteger(cur.rating) ? cur.rating : cur.rating.toFixed(1)) : "";
+  }, [ph, j, paused, pool, delays]);
+  const freeze = () => { if (ph === 1) ctl.freeze(); };
+  const total = w.reviews.length;
   return (<>
     <Kicker h={h}>{en ? "Your reviews" : "As tuas reviews"}</Kicker>
-    <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}><Count n={w.reviews.length} size={72} /><div style={{ fontSize: 15, color: "rgba(241,245,249,0.72)" }}>{en ? (w.reviews.length === 1 ? "review written this year" : "reviews written this year") : (w.reviews.length === 1 ? "review escrita este ano" : "reviews escritas este ano")}</div></div>
-    <div style={{ position: "relative", marginTop: 26, paddingTop: 54, paddingBottom: 26 }}>
-      {list.length > 1 && <>
-        <div aria-hidden="true" style={{ position: "absolute", left: 30, right: 30, top: 74, bottom: 0, borderRadius: 16, background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.08)" }} />
-        <div aria-hidden="true" style={{ position: "absolute", left: 15, right: 15, top: 64, bottom: 13, borderRadius: 16, background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.1)" }} />
-      </>}
-      <div key={k} className="wr-rev" onClick={list.length > 1 ? (e) => go(e, 1) : undefined} style={{ "--rx": `${dirR * 34}px`, position: "relative", padding: "18px 18px 20px 130px", minHeight: 128, borderRadius: 16, cursor: list.length > 1 ? "pointer" : "default", background: "rgba(18,22,32,0.9)", border: `1px solid hsla(${h},80%,70%,0.4)`, boxShadow: `0 20px 44px rgba(0,0,0,0.5), 0 0 0 1px hsla(${h},80%,60%,0.08)` }}>
-        <div style={{ position: "absolute", left: 16, top: -40 }}><Cover it={cur} w={98} h={147} /></div>
-        <div style={{ position: "absolute", right: 16, top: 6, fontSize: 64, lineHeight: 1, fontWeight: 900, color: `hsla(${h},90%,75%,0.22)`, pointerEvents: "none" }}>”</div>
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, paddingRight: 34 }}>
-          <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2 }}>{cur.title}</div>
-          {rating && <div style={{ fontSize: 24, fontWeight: 900, color: `hsl(${h},95%,80%)`, fontVariantNumeric: "tabular-nums" }}>{rating}</div>}
-        </div>
-        <div style={{ fontSize: 12, marginTop: 3, color: "rgba(241,245,249,0.5)" }}>{fmtDay(cur.reviewAt, en)}</div>
-        <div style={{ fontSize: 14.5, lineHeight: 1.55, marginTop: 10, color: "rgba(241,245,249,0.9)", display: "-webkit-box", WebkitLineClamp: 9, WebkitBoxOrient: "vertical", overflow: "hidden", whiteSpace: "pre-line" }}>{cur.review}</div>
-      </div>
+    <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}><Count n={total} size={72} /><div style={{ fontSize: 15, color: "rgba(241,245,249,0.72)" }}>{en ? (total === 1 ? "review written this year" : "reviews written this year") : (total === 1 ? "review escrita este ano" : "reviews escritas este ano")}</div></div>
+    <div style={{ height: 22, marginTop: 10, fontSize: 11.5, fontWeight: 700, letterSpacing: 0.4, color: "rgba(241,245,249,0.5)", opacity: ph === 1 && list.length > 2 && !ctl.frozen ? 1 : 0, transition: "opacity .3s" }}>↓ {en ? "scroll for all of them" : "desliza para ver todas"}</div>
+    <div onPointerDown={(e) => { e.stopPropagation(); freeze(); }} onClick={(e) => e.stopPropagation()} onScroll={(e) => { if (e.currentTarget.scrollTop > 4) freeze(); }}
+      style={{ height: REV_BOX, overflowY: ph === 1 ? "auto" : "hidden", touchAction: "pan-y", overscrollBehavior: "contain", scrollbarWidth: "none",
+        WebkitMaskImage: ph === 1 ? "linear-gradient(to bottom,#000 calc(100% - 26px),transparent)" : "none", maskImage: ph === 1 ? "linear-gradient(to bottom,#000 calc(100% - 26px),transparent)" : "none" }}>
+      {ph === 0 ? (<>
+        <RevRow it={pool[j]} open h={h} en={en} clamp={4} />
+        {list.slice(1, 4).map((_, n) => <div key={n} aria-hidden="true" style={{ height: 60, marginBottom: 8, borderRadius: 12, background: "rgba(255,255,255,0.04)" }} />)}
+      </>) : (<>
+        {list.map((r, n) => <RevRow key={n} it={r} open={open === n} h={h} en={en} anim={n > 0} delay={Math.min(n, 8) * 70}
+          onToggle={list.length > 1 ? () => { ctl.freeze(); setOpen(o => (o === n ? null : n)); } : undefined} />)}
+        {more > 0 && <div style={{ textAlign: "center", fontSize: 12.5, margin: "4px 0 10px", color: "rgba(241,245,249,0.5)" }}>{en ? `+ ${more} more in your profile` : `+ ${more} no teu perfil`}</div>}
+        {list.length > 2 && <button type="button" onClick={(e) => { e.stopPropagation(); ctl.next(); }} style={{ width: "100%", height: 40, marginBottom: 30, borderRadius: 8, border: "1px solid rgba(255,255,255,0.18)", background: "transparent", color: "rgba(241,245,249,0.85)", fontFamily: "inherit", fontSize: 13.5, fontWeight: 800, cursor: "pointer" }}>{en ? "Continue" : "Continuar"} ›</button>}
+      </>)}
     </div>
-    {list.length > 1 && (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 14, marginTop: 4 }}>
-        <button type="button" aria-label={en ? "Previous" : "Anterior"} onClick={(e) => go(e, -1)} style={{ background: "none", border: "none", color: "rgba(241,245,249,0.6)", cursor: "pointer", fontSize: 20, padding: "6px 10px", fontFamily: "inherit" }}>‹</button>
-        <div style={{ fontSize: 13, fontWeight: 800, fontVariantNumeric: "tabular-nums", color: "rgba(241,245,249,0.75)", minWidth: 48, textAlign: "center" }}>{k + 1} / {list.length}</div>
-        <button type="button" aria-label={en ? "Next" : "Seguinte"} onClick={(e) => go(e, 1)} style={{ background: "none", border: "none", color: "rgba(241,245,249,0.6)", cursor: "pointer", fontSize: 20, padding: "6px 10px", fontFamily: "inherit" }}>›</button>
-      </div>
-    )}
-    {more > 0 && <div style={{ textAlign: "center", fontSize: 12.5, marginTop: 6, color: "rgba(241,245,249,0.5)" }}>{en ? `+ ${more} more in your profile` : `+ ${more} no teu perfil`}</div>}
   </>);
 }
 
@@ -407,7 +423,7 @@ export function buildScreens(w, en, name = "") {
     </div>
     <Strip covers={w.genres[0].covers} h={h} size={54} label={en ? `Your best ${w.genres[0].name}` : `Os teus melhores de ${w.genres[0].name}`} />
   </>) });
-  if (w.reviews.length) S.push({ id: "reviews", ms: revTotal(w), render: (h, paused) => <ReviewsScreen w={w} en={en} h={h} paused={paused} /> });
+  if (w.reviews.length) S.push({ id: "reviews", ms: revTotal(w), render: (h, paused, ctl) => <ReviewsScreen w={w} en={en} h={h} paused={paused} ctl={ctl} /> });
   if (w.worst) S.push({ id: "worst", render: (h) => (<>
     <Kicker h={h}>{en ? "The lowest rating" : "A pior nota"}</Kicker>
     <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}><div className="wr-a"><Cover it={w.worst} w={130} h={195} /></div><Count n={w.worst.rating} size={130} /></div>
@@ -521,10 +537,13 @@ export function WrappedView({ library, lang, name = "", onClose }) {
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
   const [paused, setPaused] = useState(false);
+  const [frozen, setFrozen] = useState(false);
   const held = useRef(0);
   const auto = useMemo(() => !reduced(), []);
   const last = screens.length - 1;
-  const go = useCallback((d) => { setDir(d); setI(x => Math.min(last, Math.max(0, x + d))); }, [last]);
+  const go = useCallback((d) => { setDir(d); setFrozen(false); setI(x => Math.min(last, Math.max(0, x + d))); }, [last]);
+  const freeze = useCallback(() => setFrozen(true), []);
+  const ctl = { frozen, freeze, next: () => go(1) };
 
   useEffect(() => {
     const k = (e) => { if (e.key === "Escape") onClose(); else if (e.key === "ArrowRight") go(1); else if (e.key === "ArrowLeft") go(-1); };
@@ -564,7 +583,7 @@ export function WrappedView({ library, lang, name = "", onClose }) {
         <div style={{ position: "absolute", left: 12, right: 12, top: "calc(10px + env(safe-area-inset-top))", display: "flex", gap: 4, zIndex: 2 }}>
           {screens.map((s, n) => <div key={s.id} style={{ flex: 1, height: 3, borderRadius: 2, background: "rgba(255,255,255,0.22)", overflow: "hidden" }}>
             {n < i || (n === i && (!auto || n === last)) ? <div style={{ height: "100%", background: "rgba(255,255,255,0.92)" }} />
-              : n === i ? <div key={i} onAnimationEnd={() => go(1)} style={{ height: "100%", background: "rgba(255,255,255,0.92)", transformOrigin: "left", animation: `wrFill ${(s.ms || 7000) / 1000}s linear both`, animationPlayState: paused ? "paused" : "running" }} /> : null}
+              : n === i ? <div key={i} onAnimationEnd={() => go(1)} style={{ height: "100%", background: "rgba(255,255,255,0.92)", transformOrigin: "left", animation: `wrFill ${(s.ms || 7000) / 1000}s linear both`, animationPlayState: paused || frozen ? "paused" : "running" }} /> : null}
           </div>)}
         </div>
         <button type="button" aria-label={en ? "Close" : "Fechar"} onClick={(e) => { e.stopPropagation(); onClose(); }}
@@ -572,7 +591,7 @@ export function WrappedView({ library, lang, name = "", onClose }) {
         <div ref={boxRef} style={{ position: "absolute", inset: 0, padding: "calc(70px + env(safe-area-inset-top)) 26px calc(40px + env(safe-area-inset-bottom))", boxSizing: "border-box", overflowY: "auto", display: "flex", flexDirection: "column", justifyContent: "center" }}>
           {w.isEmpty
             ? <div><Kicker h={225}>TrackAll Wrapped {w.year}</Kicker><Sub>{en ? "No titles completed with a date this year yet." : "Ainda não tens títulos completados com data neste ano."}</Sub></div>
-            : <div key={screens[i].id} ref={bodyRef} className="wr-screen" style={{ "--dx": `${dir * 26}px` }}>{screens[i].render(h, paused)}</div>}
+            : <div key={screens[i].id} ref={bodyRef} className="wr-screen" style={{ "--dx": `${dir * 26}px` }}>{screens[i].render(h, paused, ctl)}</div>}
         </div>
         <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: "calc(14px + env(safe-area-inset-bottom))", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: 1.8, color: "rgba(241,245,249,0.38)", pointerEvents: "none" }}>
           <span style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(241,245,249,0.38)", color: "#0b0f1a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10 }}>T</span>TRACKALL · {w.year}
