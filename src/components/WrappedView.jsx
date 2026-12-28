@@ -11,6 +11,42 @@ const HUES = [225, 265, 200, 22, 335, 160, 48, 290, 12, 190, 240, 120];
 const bg = (h) => `radial-gradient(120% 70% at 50% -10%, hsl(${h},70%,26%) 0%, transparent 60%), linear-gradient(180deg, hsl(${h},45%,12%) 0%, hsl(${h},40%,7%) 100%)`;
 const fmtDay = (ms, en) => new Date(ms).toLocaleDateString(en ? "en-GB" : "pt-PT", { day: "numeric", month: "short" });
 
+const reduced = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
+function useCountUp(n, ms = 900) {
+  const [v, setV] = useState(() => (reduced() ? n : 0));
+  useEffect(() => {
+    if (reduced()) { setV(n); return undefined; }
+    let raf; const t0 = performance.now();
+    const tick = (t) => { const k = Math.min(1, (t - t0) / ms); setV(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [n, ms]);
+  return v;
+}
+const st = (i, base = 0) => ({ animationDelay: `${base + i * 90}ms` });
+const Count = ({ n, size = 96 }) => <Big size={size}>{useCountUp(n)}</Big>;
+
+function Backdrop({ src, h }) {
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+      {src && <img key={src} src={src} alt="" referrerPolicy="no-referrer" className="wr-fade" style={{ position: "absolute", left: "-20%", top: "-10%", width: "140%", height: "75%", objectFit: "cover", filter: "blur(38px) saturate(1.5)", opacity: 0.55 }} />}
+      <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, hsla(${h},50%,10%,0.15) 0%, hsla(${h},45%,8%,0.82) 55%, hsl(${h},40%,6%) 100%)` }} />
+    </div>
+  );
+}
+
+const Fan = ({ items }) => {
+  const n = items.length;
+  return (
+    <div style={{ position: "relative", height: 190, marginBottom: 26 }}>
+      {items.map((it, i) => {
+        const o = i - (n - 1) / 2;
+        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: 20 + Math.abs(o) * 8, marginLeft: -50 + o * 62, transform: `rotate(${o * 7}deg)`, zIndex: 10 - Math.abs(o), animationDelay: `${i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
+      })}
+    </div>
+  );
+};
+
 function Cover({ it, w = 56, h = 84, rank }) {
   return (
     <div style={{ position: "relative", width: w, height: h, flexShrink: 0, borderRadius: 6, overflow: "hidden", background: "rgba(255,255,255,0.08)", boxShadow: "0 6px 16px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.12)" }}>
@@ -24,10 +60,10 @@ const Big = ({ children, size = 84 }) => <div style={{ fontSize: size, fontWeigh
 const Kicker = ({ children, h }) => <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: 1.6, textTransform: "uppercase", color: `hsl(${h},90%,76%)`, marginBottom: 14 }}>{children}</div>;
 const Sub = ({ children }) => <div style={{ fontSize: 15, lineHeight: 1.5, color: "rgba(241,245,249,0.72)", marginTop: 10 }}>{children}</div>;
 
-function Row({ it, en, right }) {
+function Row({ it, en, right, i = 0 }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
-      <Cover it={it} w={44} h={66} />
+    <div className="wr-a" style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 14, ...st(i, 100) }}>
+      <Cover it={it} w={52} h={78} />
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ fontSize: 15, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.title}</div>
         <div style={{ fontSize: 12, color: "rgba(241,245,249,0.6)", marginTop: 2 }}>{(en ? TYPE_EN : TYPE_PT)[it.type] || it.type}</div>
@@ -50,7 +86,14 @@ function TopScreen({ w, en, h }) {
           {tabs.map(t => <button key={t} type="button" onClick={() => setTab(t)} style={{ background: "none", border: "none", padding: "4px 0", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 800, color: t === tab ? "#fff" : "rgba(241,245,249,0.45)", borderBottom: `2px solid ${t === tab ? `hsl(${h},90%,70%)` : "transparent"}` }}>{t === "all" ? (en ? "All" : "Geral") : (en ? TYPE_EN : TYPE_PT)[t] || t}</button>)}
         </div>
       )}
-      {list.map((it, i) => <Row key={it.id} it={it} en={en} right={<Score v={it.rating} h={h} />} />)}
+      {list[0] && (
+        <div key={tab} className="wr-a" style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", margin: "18px 0 10px" }}>
+          <Cover it={list[0]} w={150} h={225} rank={1} />
+          <div style={{ fontSize: 20, fontWeight: 800, marginTop: 14, lineHeight: 1.2 }}>{list[0].title}</div>
+          <div style={{ fontSize: 34, fontWeight: 900, marginTop: 4, color: `hsl(${h},95%,78%)` }}>{list[0].rating}</div>
+        </div>
+      )}
+      {list.slice(1).map((it, i) => <Row key={tab + it.id} it={it} en={en} i={i + 1} right={<Score v={it.rating} h={h} />} />)}
     </>
   );
 }
@@ -61,17 +104,18 @@ export function buildScreens(w, en) {
   const S = [];
   const types = Object.entries(w.byType).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   S.push({ id: "open", render: (h) => (<>
+    {w.best.length >= 3 && <Fan items={w.best.slice(0, 5)} />}
     <Kicker h={h}>TrackAll Wrapped {w.year}</Kicker>
-    <Big size={120}>{w.total}</Big>
+    <Count n={w.total} size={128} />
     <Sub>{en ? "titles completed this year" : "títulos completados este ano"}</Sub>
     {w.undated > 0 && <Sub>{en ? `${w.undated} completed without a date were left out.` : `${w.undated} completos sem data ficaram de fora.`}</Sub>}
   </>) });
   if (types.length) S.push({ id: "cats", render: (h) => (<>
     <Kicker h={h}>{en ? "By category" : "Por categoria"}</Kicker>
-    {types.map(([t, n]) => (
-      <div key={t} style={{ marginTop: 16 }}>
+    {types.map(([t, n], ci) => (
+      <div key={t} className="wr-a" style={{ marginTop: 20, ...st(ci) }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, fontWeight: 700 }}><span>{T[t] || t}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{n}</span></div>
-        <div style={{ height: 4, borderRadius: 2, background: "rgba(255,255,255,0.12)", marginTop: 6 }}><div style={{ height: 4, borderRadius: 2, width: `${(n / types[0][1]) * 100}%`, background: TYPE_COLORS[t] || `hsl(${h},80%,65%)` }} /></div>
+        <div style={{ height: 6, borderRadius: 3, background: "rgba(255,255,255,0.12)", marginTop: 8 }}><div className="wr-bar" style={{ height: 6, borderRadius: 3, width: `${(n / types[0][1]) * 100}%`, background: TYPE_COLORS[t] || `hsl(${h},80%,65%)`, animationDelay: `${ci * 90 + 150}ms` }} /></div>
       </div>
     ))}
   </>) });
@@ -79,9 +123,9 @@ export function buildScreens(w, en) {
     <Kicker h={h}>{en ? "Month by month" : "Mês a mês"}</Kicker>
     <Big size={64}>{M[w.busiestMonth.month]}</Big>
     <Sub>{en ? `Your busiest month: ${w.busiestMonth.count} titles.` : `O teu mês mais ativo: ${w.busiestMonth.count} títulos.`}</Sub>
-    <div style={{ display: "flex", alignItems: "flex-end", gap: 5, height: 130, marginTop: 28 }}>
+    <div style={{ display: "flex", alignItems: "flex-end", gap: 5, height: 150, marginTop: 30 }}>
       {w.months.map((n, i) => <div key={i} style={{ flex: 1, textAlign: "center" }}>
-        <div style={{ height: Math.max(3, (n / w.busiestMonth.count) * 100), borderRadius: 3, background: i === w.busiestMonth.month ? `hsl(${h},90%,72%)` : "rgba(255,255,255,0.22)" }} />
+        <div className="wr-grow" style={{ animationDelay: `${i * 50}ms`, height: Math.max(4, (n / w.busiestMonth.count) * 110), borderRadius: 3, background: i === w.busiestMonth.month ? `hsl(${h},90%,72%)` : "rgba(255,255,255,0.22)" }} />
         <div style={{ fontSize: 9, marginTop: 6, color: "rgba(241,245,249,0.5)" }}>{M[i][0]}</div></div>)}
     </div>
   </>) });
@@ -105,7 +149,7 @@ export function buildScreens(w, en) {
   </>) });
   if (w.worst) S.push({ id: "worst", render: (h) => (<>
     <Kicker h={h}>{en ? "The lowest rating" : "A pior nota"}</Kicker>
-    <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}><Cover it={w.worst} w={96} h={144} /><Big size={96}>{w.worst.rating}</Big></div>
+    <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}><div className="wr-a"><Cover it={w.worst} w={130} h={195} /></div><Big size={130}>{w.worst.rating}</Big></div>
     <Sub>{w.worst.title}</Sub>
   </>) });
   if (w.marathon || w.streak?.days > 1) S.push({ id: "moments", render: (h) => (<>
@@ -117,7 +161,7 @@ export function buildScreens(w, en) {
     <Kicker h={h}>{en ? "Once more" : "Outra vez"}</Kicker>
     <Big size={64}>{w.repeats.events}</Big>
     <Sub>{en ? "times you completed something again." : "vezes que completaste algo outra vez."}</Sub>
-    {w.repeats.list.slice(0, 4).map(it => <Row key={it.id} it={it} en={en} right={<div style={{ fontSize: 18, fontWeight: 900, color: `hsl(${h},95%,78%)` }}>{it.times}×</div>} />)}
+    {w.repeats.list.slice(0, 4).map((it, ri) => <Row key={it.id} i={ri} it={it} en={en} right={<div style={{ fontSize: 18, fontWeight: 900, color: `hsl(${h},95%,78%)` }}>{it.times}×</div>} />)}
   </>) });
   if (w.community && (w.community.above || w.community.below)) S.push({ id: "vs", render: (h) => (<>
     <Kicker h={h}>{en ? "You vs community" : "Tu vs comunidade"}</Kicker>
@@ -128,16 +172,19 @@ export function buildScreens(w, en) {
     <Kicker h={h}>{en ? "First and last" : "Primeiro e último do ano"}</Kicker>
     <Sub>{en ? "You started with" : "Começaste com"} · {fmtDay(w.firstLast.first.at, en)}</Sub><Row it={w.firstLast.first} en={en} />
     <div style={{ height: 24 }} />
-    <Sub>{en ? "And finished with" : "E acabaste com"} · {fmtDay(w.firstLast.last.at, en)}</Sub><Row it={w.firstLast.last} en={en} />
+    <Sub>{en ? "And finished with" : "E acabaste com"} · {fmtDay(w.firstLast.last.at, en)}</Sub><Row it={w.firstLast.last} en={en} i={2} />
   </>) });
   S.push({ id: "final", render: (h) => (<>
     <Kicker h={h}>{en ? "Summary" : "Resumo"} {w.year}</Kicker>
-    <Big size={96}>{w.total}</Big>
+    <Count n={w.total} size={110} />
     <Sub>{en ? "titles completed" : "títulos completados"}</Sub>
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "18px 12px", marginTop: 30 }}>
       {types.map(([t, n]) => <div key={t}><div style={{ fontSize: 28, fontWeight: 900, color: `hsl(${h},95%,78%)`, fontVariantNumeric: "tabular-nums" }}>{n}</div><div style={{ fontSize: 12, color: "rgba(241,245,249,0.65)", marginTop: 2 }}>{T[t] || t}</div></div>)}
     </div>
   </>) });
+  const covers = [...w.best, ...(w.reviews || []), ...(w.repeats.list || [])].map(x => x.cover).filter(Boolean);
+  const heroOf = { open: w.best[0], cats: w.best[1], months: w.best[2], top: w.best[0], genres: w.best[3], reviews: w.reviews[0], worst: w.worst, moments: w.best[4], again: w.repeats.list[0], vs: w.community?.above || w.community?.below, firstlast: w.firstLast?.first, final: w.best[0] };
+  S.forEach((x, n) => { x.hero = (heroOf[x.id] && heroOf[x.id].cover) || covers[n % Math.max(1, covers.length)] || ""; });
   return S;
 }
 
@@ -160,8 +207,9 @@ export function WrappedView({ library, lang, onClose }) {
   const h = HUES[i % HUES.length];
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Wrapped" style={{ position: "fixed", inset: 0, zIndex: 500, background: "#05070b", display: "flex", alignItems: "center", justifyContent: "center", color: "#f1f5f9" }}>
-      <div style={{ position: "relative", width: "100%", maxWidth: 440, height: "100%", maxHeight: 860, background: bg(h), overflow: "hidden", transition: "background .4s", userSelect: "none" }}
+      <div style={{ position: "relative", width: "100%", maxWidth: 440, height: "100%", maxHeight: 860, background: bg(h), overflow: "hidden", userSelect: "none" }}
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX - r.left < r.width / 3) go(-1); else go(1); }}>
+        <Backdrop src={screens[i]?.hero} h={h} />
         <div style={{ position: "absolute", left: 12, right: 12, top: "calc(10px + env(safe-area-inset-top))", display: "flex", gap: 4, zIndex: 2 }}>
           {screens.map((s, n) => <div key={s.id} style={{ flex: 1, height: 3, borderRadius: 2, background: n <= i ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.22)" }} />)}
         </div>
@@ -170,9 +218,12 @@ export function WrappedView({ library, lang, onClose }) {
         <div style={{ position: "absolute", inset: 0, padding: "calc(70px + env(safe-area-inset-top)) 26px calc(40px + env(safe-area-inset-bottom))", boxSizing: "border-box", overflowY: "auto", display: "flex", flexDirection: "column", justifyContent: "center" }}>
           {w.isEmpty
             ? <div><Kicker h={225}>TrackAll Wrapped {w.year}</Kicker><Sub>{en ? "No titles completed with a date this year yet." : "Ainda não tens títulos completados com data neste ano."}</Sub></div>
-            : <div key={screens[i].id} style={{ animation: "wrIn .35s ease" }}>{screens[i].render(h)}</div>}
+            : <div key={screens[i].id}>{screens[i].render(h)}</div>}
         </div>
-        <style>{"@keyframes wrIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){[style*='wrIn']{animation:none!important}}"}</style>
+        <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: "calc(14px + env(safe-area-inset-bottom))", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: 1.8, color: "rgba(241,245,249,0.38)", pointerEvents: "none" }}>
+          <span style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(241,245,249,0.38)", color: "#0b0f1a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10 }}>T</span>TRACKALL · {w.year}
+        </div>
+        <style>{".wr-a{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}.wr-fade{animation:wrFade .8s ease both}.wr-bar{transform-origin:left;animation:wrBar .8s cubic-bezier(.2,.7,.2,1) both}.wr-grow{transform-origin:bottom;animation:wrGrow .7s cubic-bezier(.2,.7,.2,1) both}@keyframes wrIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes wrFade{from{opacity:0}to{opacity:.55}}@keyframes wrBar{from{transform:scaleX(0)}to{transform:none}}@keyframes wrGrow{from{transform:scaleY(0)}to{transform:none}}@media (prefers-reduced-motion:reduce){.wr-a,.wr-fade,.wr-bar,.wr-grow{animation:none!important}}"}</style>
       </div>
     </div>, document.body);
 }
