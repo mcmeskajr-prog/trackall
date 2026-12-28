@@ -87,8 +87,14 @@ export function computeWrapped(library, { year = WRAPPED_YEAR } = {}) {
   const sorted = [...titles].sort((a, b) => a.addedAt - b.addedAt);
   const firstLast = sorted.length ? { first: brief(sorted[0], { at: sorted[0].addedAt }), last: brief(sorted[sorted.length - 1], { at: sorted[sorted.length - 1].addedAt }) } : null;
 
+  const coverOf = (it) => it.customCover || it.cover || it.image || "";
+  const withCover = [...titles].filter(coverOf).sort((a, b) => rating(b) - rating(a) || b.addedAt - a.addedAt);
+  const covers = [...new Set(withCover.map(coverOf))].slice(0, 30);
+  const coverByType = {};
+  withCover.forEach(it => { if (!coverByType[it.type]) coverByType[it.type] = coverOf(it); });
+
   return {
-    year, total: titles.length, undated, byType, best: best.slice(0, 10).map(it => brief(it)), topByType, months, busiestMonth,
+    covers, coverByType, year, total: titles.length, undated, byType, best: best.slice(0, 10).map(it => brief(it)), topByType, months, busiestMonth,
     streak, marathon, genres, reviews, worst, repeats: { events: repeatEvents.length, list: repeatList }, community, firstLast,
     isEmpty: titles.length === 0,
   };

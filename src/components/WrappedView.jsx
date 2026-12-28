@@ -26,11 +26,25 @@ function useCountUp(n, ms = 900) {
 const st = (i, base = 0) => ({ animationDelay: `${base + i * 90}ms` });
 const Count = ({ n, size = 96 }) => <Big size={size}>{useCountUp(n)}</Big>;
 
-function Backdrop({ src, h }) {
+function Mosaic({ covers, seed, bottom }) {
+  const list = Array.from({ length: 20 }, (_, n) => covers[(n + seed * 3) % covers.length]);
+  const cols = [0, 1, 2, 3, 4].map(c => list.filter((_, n) => n % 5 === c).slice(0, 4));
+  return (
+    <div className="wr-drift" style={{ position: "absolute", left: -40, right: -40, [bottom ? "bottom" : "top"]: bottom ? -60 : -30, height: bottom ? "30%" : "50%", transform: `rotate(${bottom ? 7 : -8}deg) scale(1.1)`, display: "flex", gap: 8, opacity: bottom ? 0.2 : 0.34, WebkitMaskImage: `linear-gradient(${bottom ? 0 : 180}deg, #000 15%, transparent 95%)`, maskImage: `linear-gradient(${bottom ? 0 : 180}deg, #000 15%, transparent 95%)` }}>
+      {cols.map((col, c) => <div key={c} style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8, marginTop: c % 2 ? 46 : 0 }}>
+        {col.map((src, n) => <img key={n} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", aspectRatio: "2/3", objectFit: "cover", borderRadius: 6, display: "block" }} />)}
+      </div>)}
+    </div>
+  );
+}
+
+function Backdrop({ src, h, covers = [], seed = 0 }) {
   return (
     <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+      {covers.length >= 8 && <Mosaic covers={covers} seed={seed} />}
+      {covers.length >= 8 && <Mosaic covers={covers} seed={seed + 5} bottom />}
       {src && <img key={src} src={src} alt="" referrerPolicy="no-referrer" className="wr-fade" style={{ position: "absolute", left: "-20%", top: "-10%", width: "140%", height: "75%", objectFit: "cover", filter: "blur(38px) saturate(1.5)", opacity: 0.55 }} />}
-      <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, hsla(${h},50%,10%,0.15) 0%, hsla(${h},45%,8%,0.82) 55%, hsl(${h},40%,6%) 100%)` }} />
+      <div style={{ position: "absolute", inset: 0, background: `linear-gradient(180deg, hsla(${h},50%,10%,0.10) 0%, hsla(${h},45%,8%,0.55) 55%, hsl(${h},40%,6%) 100%)` }} />
     </div>
   );
 }
@@ -38,10 +52,10 @@ function Backdrop({ src, h }) {
 const Fan = ({ items }) => {
   const n = items.length;
   return (
-    <div style={{ position: "relative", height: 190, marginBottom: 26 }}>
+    <div style={{ position: "relative", height: 200, marginBottom: 30 }}>
       {items.map((it, i) => {
         const o = i - (n - 1) / 2;
-        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: 20 + Math.abs(o) * 8, marginLeft: -50 + o * 62, transform: `rotate(${o * 7}deg)`, zIndex: 10 - Math.abs(o), animationDelay: `${i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
+        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: 20 + Math.abs(o) * 8, marginLeft: -50 + o * (n > 5 ? 46 : 62), transform: `rotate(${o * (n > 5 ? 6 : 7)}deg)`, zIndex: 10 - Math.abs(o), animationDelay: `${i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
       })}
     </div>
   );
@@ -104,7 +118,7 @@ export function buildScreens(w, en) {
   const S = [];
   const types = Object.entries(w.byType).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   S.push({ id: "open", render: (h) => (<>
-    {w.best.length >= 3 && <Fan items={w.best.slice(0, 5)} />}
+    {w.best.length >= 3 && <Fan items={w.best.slice(0, 7)} />}
     <Kicker h={h}>TrackAll Wrapped {w.year}</Kicker>
     <Count n={w.total} size={128} />
     <Sub>{en ? "titles completed this year" : "títulos completados este ano"}</Sub>
@@ -112,10 +126,18 @@ export function buildScreens(w, en) {
   </>) });
   if (types.length) S.push({ id: "cats", render: (h) => (<>
     <Kicker h={h}>{en ? "By category" : "Por categoria"}</Kicker>
+    <Big size={56}>{T[types[0][0]] || types[0][0]}</Big>
+    <Sub>{en ? `${Math.round((types[0][1] / w.total) * 100)}% of your year (${types[0][1]} of ${w.total}).` : `${Math.round((types[0][1] / w.total) * 100)}% do teu ano (${types[0][1]} de ${w.total}).`}</Sub>
+    <div style={{ display: "flex", gap: 3, height: 10, borderRadius: 5, overflow: "hidden", marginTop: 22 }}>
+      {types.map(([t, n]) => <div key={t} className="wr-bar" style={{ flex: n, background: TYPE_COLORS[t] || `hsl(${h},80%,65%)` }} />)}
+    </div>
     {types.map(([t, n], ci) => (
-      <div key={t} className="wr-a" style={{ marginTop: 20, ...st(ci) }}>
+      <div key={t} className="wr-a" style={{ marginTop: 18, display: "flex", alignItems: "center", gap: 12, ...st(ci) }}>
+        <Cover it={{ cover: w.coverByType[t] }} w={34} h={51} />
+        <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 15, fontWeight: 700 }}><span>{T[t] || t}</span><span style={{ fontVariantNumeric: "tabular-nums" }}>{n}</span></div>
         <div style={{ height: 6, borderRadius: 3, background: "rgba(255,255,255,0.12)", marginTop: 8 }}><div className="wr-bar" style={{ height: 6, borderRadius: 3, width: `${(n / types[0][1]) * 100}%`, background: TYPE_COLORS[t] || `hsl(${h},80%,65%)`, animationDelay: `${ci * 90 + 150}ms` }} /></div>
+        </div>
       </div>
     ))}
   </>) });
@@ -209,7 +231,7 @@ export function WrappedView({ library, lang, onClose }) {
     <div role="dialog" aria-modal="true" aria-label="Wrapped" style={{ position: "fixed", inset: 0, zIndex: 500, background: "#05070b", display: "flex", alignItems: "center", justifyContent: "center", color: "#f1f5f9" }}>
       <div style={{ position: "relative", width: "100%", maxWidth: 440, height: "100%", maxHeight: 860, background: bg(h), overflow: "hidden", userSelect: "none" }}
         onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); if (e.clientX - r.left < r.width / 3) go(-1); else go(1); }}>
-        <Backdrop src={screens[i]?.hero} h={h} />
+        <Backdrop src={screens[i]?.hero} h={h} covers={w.covers} seed={i} />
         <div style={{ position: "absolute", left: 12, right: 12, top: "calc(10px + env(safe-area-inset-top))", display: "flex", gap: 4, zIndex: 2 }}>
           {screens.map((s, n) => <div key={s.id} style={{ flex: 1, height: 3, borderRadius: 2, background: n <= i ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.22)" }} />)}
         </div>
@@ -223,7 +245,7 @@ export function WrappedView({ library, lang, onClose }) {
         <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: "calc(14px + env(safe-area-inset-bottom))", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: 1.8, color: "rgba(241,245,249,0.38)", pointerEvents: "none" }}>
           <span style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(241,245,249,0.38)", color: "#0b0f1a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10 }}>T</span>TRACKALL · {w.year}
         </div>
-        <style>{".wr-a{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}.wr-fade{animation:wrFade .8s ease both}.wr-bar{transform-origin:left;animation:wrBar .8s cubic-bezier(.2,.7,.2,1) both}.wr-grow{transform-origin:bottom;animation:wrGrow .7s cubic-bezier(.2,.7,.2,1) both}@keyframes wrIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes wrFade{from{opacity:0}to{opacity:.55}}@keyframes wrBar{from{transform:scaleX(0)}to{transform:none}}@keyframes wrGrow{from{transform:scaleY(0)}to{transform:none}}@media (prefers-reduced-motion:reduce){.wr-a,.wr-fade,.wr-bar,.wr-grow{animation:none!important}}"}</style>
+        <style>{".wr-a{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}.wr-fade{animation:wrFade .8s ease both}.wr-bar{transform-origin:left;animation:wrBar .8s cubic-bezier(.2,.7,.2,1) both}.wr-grow{transform-origin:bottom;animation:wrGrow .7s cubic-bezier(.2,.7,.2,1) both}@keyframes wrDrift{from{translate:0 0}to{translate:0 -22px}}.wr-drift{animation:wrDrift 12s ease-in-out infinite alternate}@keyframes wrIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes wrFade{from{opacity:0}to{opacity:.55}}@keyframes wrBar{from{transform:scaleX(0)}to{transform:none}}@keyframes wrGrow{from{transform:scaleY(0)}to{transform:none}}@media (prefers-reduced-motion:reduce){.wr-a,.wr-fade,.wr-bar,.wr-grow,.wr-drift{animation:none!important}}"}</style>
       </div>
     </div>, document.body);
 }

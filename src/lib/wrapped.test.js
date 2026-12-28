@@ -56,6 +56,12 @@ describe("computeWrapped", () => {
     expect(w.firstLast.last.id).toBe("b");
   });
 
+  it("capas do ano: sem repetidas, só com capa, e a primeira de cada categoria", () => {
+    const w = computeWrapped(lib(mk("a", "anime", D(1, 1), { cover: "A", userRating: 5 }), mk("b", "anime", D(1, 2), { cover: "B", userRating: 9 }), mk("c", "filmes", D(1, 3), { cover: "B" }), mk("d", "filmes", D(1, 4))));
+    expect(w.covers).toEqual(["B", "A"]);
+    expect(w.coverByType).toEqual({ anime: "B", filmes: "B" });
+  });
+
   it("biblioteca vazia não rebenta", () => {
     const w = computeWrapped({});
     expect(w.isEmpty).toBe(true);
