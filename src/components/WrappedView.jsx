@@ -77,17 +77,28 @@ function Backdrop({ src, h, covers = [], seed = 0 }) {
   );
 }
 
-const Fan = ({ items }) => {
-  const n = items.length;
+const Fan = ({ items, back = [] }) => {
+  const n = items.length, m = back.length;
   return (
-    <div style={{ position: "relative", height: 200, marginBottom: 30 }}>
+    <div style={{ position: "relative", height: 250, marginBottom: 24 }}>
+      {back.map((src, i) => {
+        const o = i - (m - 1) / 2;
+        return <div key={"b" + i} className="wr-a wr-bob" style={{ position: "absolute", left: "50%", top: 6 + Math.abs(o) * 7, marginLeft: -38 + o * 40, transform: `rotate(${o * 5}deg)`, opacity: 0.55, filter: "saturate(.8)", zIndex: 0, animationDelay: `${i * 60}ms` }}><Cover it={{ cover: src }} w={76} h={114} /></div>;
+      })}
       {items.map((it, i) => {
         const o = i - (n - 1) / 2;
-        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: 20 + Math.abs(o) * 8, marginLeft: -50 + o * (n > 5 ? 46 : 62), transform: `rotate(${o * (n > 5 ? 6 : 7)}deg)`, zIndex: 10 - Math.abs(o), animationDelay: `${i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
+        return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: 62 + Math.abs(o) * 8, marginLeft: -50 + o * (n > 5 ? 46 : 62), transform: `rotate(${o * (n > 5 ? 6 : 7)}deg)`, zIndex: 10 - Math.abs(o), animationDelay: `${300 + i * 90}ms` }}><Cover it={it} w={100} h={150} /></div>;
       })}
     </div>
   );
 };
+
+const Strip = ({ covers, h, size = 46, label }) => covers && covers.length ? (
+  <div style={{ marginTop: 22 }}>
+    {label && <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.4, textTransform: "uppercase", color: `hsl(${h},80%,78%)`, marginBottom: 10 }}>{label}</div>}
+    <div style={{ display: "flex", gap: 8 }}>{covers.map((c, i) => <div key={c + i} className="wr-a" style={st(i, 250)}><Cover it={{ cover: c }} w={size} h={Math.round(size * 1.5)} /></div>)}</div>
+  </div>
+) : null;
 
 function Cover({ it, w = 56, h = 84, rank }) {
   return (
@@ -140,46 +151,117 @@ function TopScreen({ w, en, h }) {
   );
 }
 
-function FinalCard({ w, en, h, types, name }) {
+const cardBox = (h) => ({ position: "relative", overflow: "hidden", borderRadius: 14, padding: "20px 20px 18px", background: `radial-gradient(130% 80% at 50% -15%, hsl(${h},75%,34%) 0%, transparent 62%), linear-gradient(170deg, hsl(${h},48%,16%) 0%, hsl(${h},42%,8%) 100%)`, border: `1px solid hsla(${h},80%,70%,0.35)`, boxShadow: `0 24px 60px hsla(${h},80%,40%,0.35), inset 0 1px 0 rgba(255,255,255,0.12)` });
+function CardHead({ w, h, name, label }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: 1.8, color: `hsl(${h},90%,80%)` }}>
+      <span style={{ width: 18, height: 18, borderRadius: 5, background: `hsl(${h},90%,80%)`, color: "#0b0f1a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>T</span>
+      <span>{label || `TRACKALL · WRAPPED ${w.year}`}</span>
+      {name && <span style={{ marginLeft: "auto", letterSpacing: 0.4, opacity: 0.75, fontWeight: 700 }}>@{name}</span>}
+    </div>
+  );
+}
+
+function ResumoCard({ w, en, h, types, name }) {
   const T = en ? TYPE_EN : TYPE_PT;
   const M = en ? MONTH_EN : MONTH_PT;
-  const tops = w.best.slice(0, 3);
+  const tops = w.best.slice(0, 5);
   const facts = [
     w.busiestMonth && { k: en ? "Top month" : "Mês top", v: M[w.busiestMonth.month] },
     w.streak?.days > 1 && { k: en ? "Streak" : "Sequência", v: `${w.streak.days} ${en ? "days" : "dias"}` },
     w.genres[0] && { k: en ? "Genre" : "Género", v: w.genres[0].name },
   ].filter(Boolean);
   return (
-    <div className="wr-card" style={{ position: "relative", overflow: "hidden", borderRadius: 14, padding: "20px 20px 18px", background: `radial-gradient(130% 80% at 50% -15%, hsl(${h},75%,34%) 0%, transparent 62%), linear-gradient(170deg, hsl(${h},48%,16%) 0%, hsl(${h},42%,8%) 100%)`, border: `1px solid hsla(${h},80%,70%,0.35)`, boxShadow: `0 24px 60px hsla(${h},80%,40%,0.35), inset 0 1px 0 rgba(255,255,255,0.12)` }}>
+    <div className="wr-card" style={cardBox(h)}>
       <div className="wr-shine" aria-hidden="true" />
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: 1.8, color: `hsl(${h},90%,80%)` }}>
-        <span style={{ width: 18, height: 18, borderRadius: 5, background: `hsl(${h},90%,80%)`, color: "#0b0f1a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 11 }}>T</span>
-        <span>TRACKALL · WRAPPED {w.year}</span>
-        {name && <span style={{ marginLeft: "auto", letterSpacing: 0.4, opacity: 0.75, fontWeight: 700 }}>@{name}</span>}
-      </div>
-      <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 18 }}>
+      <CardHead w={w} h={h} name={name} />
+      <div style={{ display: "flex", alignItems: "flex-end", gap: 12, marginTop: 14 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <Count n={w.total} size={92} />
+          <Count n={w.total} size={88} />
           <div style={{ fontSize: 14, color: "rgba(241,245,249,0.75)", marginTop: 6 }}>{en ? "titles completed" : "títulos completados"}</div>
         </div>
-        <div style={{ position: "relative", width: 132, height: 132, flexShrink: 0 }}>
-          {tops.map((it, i) => <div key={it.id} className="wr-a" style={{ position: "absolute", left: i * 30, top: i * 12, transform: `rotate(${i * 6 - 6}deg)`, zIndex: 3 - i, animationDelay: `${300 + i * 140}ms` }}><Cover it={it} w={66} h={99} rank={i + 1} /></div>)}
-        </div>
+        {w.avgRating > 0 && <div style={{ textAlign: "right", paddingBottom: 2 }}><div style={{ fontSize: 26, fontWeight: 900, color: `hsl(${h},95%,78%)` }}>{w.avgRating.toFixed(1)}</div><div style={{ fontSize: 11, color: "rgba(241,245,249,0.6)" }}>{en ? "average" : "média"}</div></div>}
       </div>
-      <div style={{ height: 1, background: "rgba(255,255,255,0.14)", margin: "20px 0 16px" }} />
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "14px 10px" }}>
+      <div style={{ position: "relative", height: 128, margin: "18px 0 6px" }}>
+        {tops.map((it, i) => { const o = i - (tops.length - 1) / 2; return <div key={it.id} className="wr-a" style={{ position: "absolute", left: "50%", top: Math.abs(o) * 7, marginLeft: -40 + o * 56, transform: `rotate(${o * 5}deg)`, zIndex: 9 - Math.abs(o), animationDelay: `${300 + i * 110}ms` }}><Cover it={it} w={80} h={120} rank={i + 1} /></div>; })}
+      </div>
+      <div style={{ height: 1, background: "rgba(255,255,255,0.14)", margin: "16px 0 14px" }} />
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px 10px" }}>
         {types.slice(0, 6).map(([t, n], i) => (
           <div key={t} className="wr-a" style={{ paddingTop: 8, borderTop: `3px solid ${TYPE_COLORS[t] || `hsl(${h},80%,65%)`}`, ...st(i, 500) }}>
-            <Count n={n} size={30} />
+            <Count n={n} size={28} />
             <div style={{ fontSize: 11.5, color: "rgba(241,245,249,0.68)", marginTop: 3 }}>{T[t] || t}</div>
           </div>))}
       </div>
-      {facts.length > 0 && <div style={{ display: "flex", gap: 8, marginTop: 18 }}>
+      {facts.length > 0 && <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
         {facts.map((f, i) => <div key={f.k} className="wr-a" style={{ flex: 1, minWidth: 0, padding: "9px 10px", borderRadius: 8, background: "rgba(255,255,255,0.08)", ...st(i, 900) }}>
           <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1, textTransform: "uppercase", color: "rgba(241,245,249,0.55)" }}>{f.k}</div>
           <div style={{ fontSize: 14, fontWeight: 800, marginTop: 3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.v}</div>
         </div>)}
       </div>}
+    </div>
+  );
+}
+
+function Top9Card({ w, en, h, name }) {
+  const list = w.best.slice(0, 9);
+  return (
+    <div className="wr-card" style={cardBox(h)}>
+      <div className="wr-shine" aria-hidden="true" />
+      <CardHead w={w} h={h} name={name} />
+      <div style={{ fontSize: 24, fontWeight: 900, marginTop: 14 }}>{en ? "The best of the year" : "Os melhores do ano"}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px 10px", marginTop: 14 }}>
+        {list.map((it, i) => (
+          <div key={it.id} className="wr-a" style={{ minWidth: 0, ...st(i, 150) }}>
+            <div style={{ position: "relative", width: "100%", aspectRatio: "2/3", borderRadius: 6, overflow: "hidden", background: "rgba(255,255,255,0.08)", boxShadow: "0 6px 14px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.12)" }}>
+              {it.cover && <img src={it.cover} alt="" loading="lazy" referrerPolicy="no-referrer" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+              <div style={{ position: "absolute", left: 4, top: 4, minWidth: 18, height: 18, padding: "0 4px", boxSizing: "border-box", borderRadius: 5, background: "rgba(0,0,0,0.65)", color: "#fff", fontSize: 11, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</div>
+            </div>
+            <div style={{ fontSize: 11, fontWeight: 700, marginTop: 5, lineHeight: 1.25, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.title}</div>
+          </div>))}
+      </div>
+    </div>
+  );
+}
+
+function CategoriaCard({ w, en, h, types, name }) {
+  const T = en ? TYPE_EN : TYPE_PT;
+  const avail = types.map(([t]) => t).filter(t => (w.topByType[t] || []).length);
+  const [cat, setCat] = useState(avail[0]);
+  if (!cat) return <div className="wr-card" style={cardBox(h)}><CardHead w={w} h={h} name={name} /><Sub>{en ? "No rated titles yet." : "Ainda sem títulos com nota."}</Sub></div>;
+  const list = w.topByType[cat];
+  const n = w.byType[cat];
+  return (
+    <div className="wr-card" style={cardBox(h)}>
+      <div className="wr-shine" aria-hidden="true" />
+      <CardHead w={w} h={h} name={name} />
+      <div style={{ display: "flex", gap: 14, marginTop: 14, flexWrap: "wrap" }} onClick={e => e.stopPropagation()}>
+        {avail.map(t => <button key={t} type="button" onClick={() => setCat(t)} style={{ background: "none", border: "none", padding: "3px 0", cursor: "pointer", fontFamily: "inherit", fontSize: 12.5, fontWeight: 800, color: t === cat ? "#fff" : "rgba(241,245,249,0.45)", borderBottom: `2px solid ${t === cat ? (TYPE_COLORS[t] || "#fff") : "transparent"}` }}>{T[t] || t}</button>)}
+      </div>
+      <div key={cat}>
+        <div style={{ fontSize: 44, fontWeight: 900, lineHeight: 1, letterSpacing: -1, marginTop: 14 }}>{T[cat] || cat}</div>
+        <div style={{ fontSize: 14, color: "rgba(241,245,249,0.75)", marginTop: 6 }}>{en ? `${n} completed` : `${n} completados`}</div>
+        {list.map((it, i) => (
+          <div key={it.id} className="wr-a" style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, ...st(i, 100) }}>
+            <Cover it={it} w={i === 0 ? 62 : 46} h={i === 0 ? 93 : 69} rank={i + 1} />
+            <div style={{ flex: 1, minWidth: 0, fontSize: i === 0 ? 16 : 14, fontWeight: 800, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{it.title}</div>
+            <Score v={it.rating} h={h} />
+          </div>))}
+      </div>
+    </div>
+  );
+}
+
+function FinalScreen({ w, en, h, types, name }) {
+  const [v, setV] = useState("resumo");
+  const opts = [["resumo", en ? "Summary" : "Resumo"], ["top9", "Top 9"], ["cat", en ? "Category" : "Categoria"]];
+  const Card = v === "top9" ? Top9Card : v === "cat" ? CategoriaCard : ResumoCard;
+  return (
+    <div>
+      <Card key={v} w={w} en={en} h={h} types={types} name={name} />
+      <div onClick={e => e.stopPropagation()} style={{ display: "flex", gap: 4, padding: 4, borderRadius: 10, background: "rgba(255,255,255,0.08)", marginTop: 16 }}>
+        {opts.map(([k, l]) => <button key={k} type="button" onClick={() => setV(k)} style={{ flex: 1, height: 36, borderRadius: 7, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 800, color: v === k ? "#0b0f1a" : "rgba(241,245,249,0.75)", background: v === k ? `hsl(${h},90%,80%)` : "transparent" }}>{l}</button>)}
+      </div>
     </div>
   );
 }
@@ -190,7 +272,7 @@ export function buildScreens(w, en, name = "") {
   const S = [];
   const types = Object.entries(w.byType).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
   S.push({ id: "open", render: (h) => (<>
-    {w.best.length >= 3 && <Fan items={w.best.slice(0, 7)} />}
+    {w.best.length >= 3 && <Fan items={w.best.slice(0, 7)} back={w.covers.filter(c => !w.best.slice(0, 7).some(b => b.cover === c)).slice(0, 9)} />}
     <Kicker h={h}>TrackAll Wrapped {w.year}</Kicker>
     <Count n={w.total} size={128} />
     <Sub>{en ? "titles completed this year" : "títulos completados este ano"}</Sub>
@@ -222,12 +304,14 @@ export function buildScreens(w, en, name = "") {
         <div className="wr-grow" style={{ animationDelay: `${i * 50}ms`, height: Math.max(4, (n / w.busiestMonth.count) * 110), borderRadius: 3, background: i === w.busiestMonth.month ? `hsl(${h},90%,72%)` : "rgba(255,255,255,0.22)" }} />
         <div style={{ fontSize: 9, marginTop: 6, color: "rgba(241,245,249,0.5)" }}>{M[i][0]}</div></div>)}
     </div>
+    <Strip covers={w.busiestMonth.covers} h={h} label={en ? `In ${M[w.busiestMonth.month]}` : `Em ${M[w.busiestMonth.month]}`} />
   </>) });
   if (w.best.length) S.push({ id: "top", render: (h) => <TopScreen w={w} en={en} h={h} /> });
   if (w.genres.length) S.push({ id: "genres", render: (h) => (<>
     <Kicker h={h}>{en ? "Favourite genres" : "Géneros favoritos"}</Kicker>
     <Big size={56}>{w.genres[0].name}</Big>
     <Sub>{en ? `${w.genres[0].count} titles.` : `${w.genres[0].count} títulos.`}</Sub>
+    <Strip covers={w.genres[0].covers} h={h} size={50} />
     <div className="wr-bar" style={{ height: 8, borderRadius: 4, marginTop: 14, background: `hsl(${h},90%,70%)` }} />
     {w.genres.slice(1).map((g, gi) => <div key={g.name} className="wr-a" style={{ marginTop: 20, ...st(gi, 150) }}>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 16, fontWeight: 700 }}><span>{g.name}</span><span style={{ color: "rgba(241,245,249,0.6)", fontVariantNumeric: "tabular-nums" }}>{g.count}</span></div>
@@ -249,10 +333,11 @@ export function buildScreens(w, en, name = "") {
     <Kicker h={h}>{en ? "The lowest rating" : "A pior nota"}</Kicker>
     <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}><div className="wr-a"><Cover it={w.worst} w={130} h={195} /></div><Count n={w.worst.rating} size={130} /></div>
     <Sub>{w.worst.title}</Sub>
+    {w.avgRating > 0 && <Sub>{en ? `Your average this year: ${w.avgRating.toFixed(1)}.` : `A tua média este ano: ${w.avgRating.toFixed(1)}.`}</Sub>}
   </>) });
   if (w.marathon || w.streak?.days > 1) S.push({ id: "moments", render: (h) => (<>
     <Kicker h={h}>{en ? "Moments" : "Momentos"}</Kicker>
-    {w.marathon && <div style={{ marginBottom: 34 }}><Count n={w.marathon.count} size={72} /><Sub>{en ? `titles in 7 days, ${fmtDay(w.marathon.from, true)} to ${fmtDay(w.marathon.to, true)}.` : `títulos em 7 dias, de ${fmtDay(w.marathon.from)} a ${fmtDay(w.marathon.to)}.`}</Sub></div>}
+    {w.marathon && <div style={{ marginBottom: 34 }}><Count n={w.marathon.count} size={72} /><Sub>{en ? `titles in 7 days, ${fmtDay(w.marathon.from, true)} to ${fmtDay(w.marathon.to, true)}.` : `títulos em 7 dias, de ${fmtDay(w.marathon.from)} a ${fmtDay(w.marathon.to)}.`}</Sub><Strip covers={w.marathon.covers} h={h} size={38} /></div>}
     {w.streak?.days > 1 && <div><Count n={w.streak.days} size={72} /><Sub>{en ? `days in a row, ${fmtDay(w.streak.from, true)} to ${fmtDay(w.streak.to, true)}.` : `dias seguidos, de ${fmtDay(w.streak.from)} a ${fmtDay(w.streak.to)}.`}</Sub>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(14, 1fr)", gap: 5, marginTop: 20 }}>
         {Array.from({ length: Math.min(w.streak.days, 42) }, (_, n) => <div key={n} className="wr-dot" style={{ aspectRatio: "1", borderRadius: 3, background: `hsl(${h},90%,${60 + (n % 3) * 4}%)`, animationDelay: `${300 + n * 40}ms` }} />)}
@@ -275,7 +360,7 @@ export function buildScreens(w, en, name = "") {
     <div style={{ height: 24 }} />
     <Sub>{en ? "And finished with" : "E acabaste com"} · {fmtDay(w.firstLast.last.at, en)}</Sub><Row it={w.firstLast.last} en={en} i={2} />
   </>) });
-  S.push({ id: "final", render: (h) => <FinalCard w={w} en={en} h={h} types={types} name={name} /> });
+  S.push({ id: "final", render: (h) => <FinalScreen w={w} en={en} h={h} types={types} name={name} /> });
   const covers = [...w.best, ...(w.reviews || []), ...(w.repeats.list || [])].map(x => x.cover).filter(Boolean);
   const heroOf = { open: w.best[0], cats: w.best[1], months: w.best[2], top: w.best[0], genres: w.best[3], reviews: w.reviews[0], worst: w.worst, moments: w.best[4], again: w.repeats.list[0], vs: w.community?.above || w.community?.below, firstlast: w.firstLast?.first, final: w.best[0] };
   S.forEach((x, n) => { x.hero = (heroOf[x.id] && heroOf[x.id].cover) || covers[n % Math.max(1, covers.length)] || ""; });
@@ -325,7 +410,7 @@ export function WrappedView({ library, lang, name = "", onClose }) {
         <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: "calc(14px + env(safe-area-inset-bottom))", display: "flex", justifyContent: "center", alignItems: "center", gap: 8, fontSize: 10.5, fontWeight: 800, letterSpacing: 1.8, color: "rgba(241,245,249,0.38)", pointerEvents: "none" }}>
           <span style={{ width: 16, height: 16, borderRadius: 4, background: "rgba(241,245,249,0.38)", color: "#0b0f1a", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 10 }}>T</span>TRACKALL · {w.year}
         </div>
-        <style>{".wr-a{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}.wr-fade{animation:wrFade .8s ease both}.wr-bar{transform-origin:left;animation:wrBar .8s cubic-bezier(.2,.7,.2,1) both}.wr-grow{transform-origin:bottom;animation:wrGrow .7s cubic-bezier(.2,.7,.2,1) both}@keyframes wrFill{from{transform:scaleX(0)}to{transform:none}}@keyframes wrScreen{from{opacity:0;transform:translateX(var(--dx)) scale(.985)}to{opacity:1;transform:none}}.wr-screen{animation:wrScreen .45s cubic-bezier(.2,.7,.2,1) both}@keyframes wrDot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}.wr-dot{animation:wrDot .35s ease both}@keyframes wrGlow{0%,100%{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--g) 35%,transparent))}50%{filter:drop-shadow(0 0 30px color-mix(in srgb,var(--g) 70%,transparent))}}.wr-glow{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both,wrGlow 3s ease-in-out .6s infinite}.wr-shine{position:absolute;top:0;bottom:0;width:60%;left:-70%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);animation:wrShine 3.6s ease-in-out 1.2s infinite;pointer-events:none}@keyframes wrShine{0%{left:-70%}55%,100%{left:130%}}.wr-card{animation:wrCard .7s cubic-bezier(.2,.8,.2,1) both}@keyframes wrCard{from{opacity:0;transform:translateY(30px) scale(.94) rotate(-1.5deg)}to{opacity:1;transform:none}}@keyframes wrDrift{from{translate:0 0}to{translate:0 -22px}}.wr-drift{animation:wrDrift 12s ease-in-out infinite alternate}@keyframes wrIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes wrFade{from{opacity:0}to{opacity:.55}}@keyframes wrBar{from{transform:scaleX(0)}to{transform:none}}@keyframes wrGrow{from{transform:scaleY(0)}to{transform:none}}@media (prefers-reduced-motion:reduce){.wr-a,.wr-fade,.wr-bar,.wr-grow,.wr-drift,.wr-screen,.wr-dot,.wr-glow,.wr-shine,.wr-card{animation:none!important}}"}</style>
+        <style>{".wr-a{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}.wr-fade{animation:wrFade .8s ease both}.wr-bar{transform-origin:left;animation:wrBar .8s cubic-bezier(.2,.7,.2,1) both}.wr-grow{transform-origin:bottom;animation:wrGrow .7s cubic-bezier(.2,.7,.2,1) both}@keyframes wrFill{from{transform:scaleX(0)}to{transform:none}}@keyframes wrScreen{from{opacity:0;transform:translateX(var(--dx)) scale(.985)}to{opacity:1;transform:none}}.wr-screen{animation:wrScreen .45s cubic-bezier(.2,.7,.2,1) both}@keyframes wrDot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}.wr-dot{animation:wrDot .35s ease both}@keyframes wrGlow{0%,100%{filter:drop-shadow(0 0 14px color-mix(in srgb,var(--g) 35%,transparent))}50%{filter:drop-shadow(0 0 30px color-mix(in srgb,var(--g) 70%,transparent))}}.wr-glow{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both,wrGlow 3s ease-in-out .6s infinite}.wr-shine{position:absolute;top:0;bottom:0;width:60%;left:-70%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16),transparent);animation:wrShine 3.6s ease-in-out 1.2s infinite;pointer-events:none}@keyframes wrShine{0%{left:-70%}55%,100%{left:130%}}.wr-card{animation:wrCard .7s cubic-bezier(.2,.8,.2,1) both}@keyframes wrCard{from{opacity:0;transform:translateY(30px) scale(.94) rotate(-1.5deg)}to{opacity:1;transform:none}}@keyframes wrBob{from{translate:0 0}to{translate:0 -6px}}.wr-bob{animation:wrIn .55s cubic-bezier(.2,.7,.2,1) both}@keyframes wrDrift{from{translate:0 0}to{translate:0 -22px}}.wr-drift{animation:wrDrift 12s ease-in-out infinite alternate}@keyframes wrIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes wrFade{from{opacity:0}to{opacity:.55}}@keyframes wrBar{from{transform:scaleX(0)}to{transform:none}}@keyframes wrGrow{from{transform:scaleY(0)}to{transform:none}}@media (prefers-reduced-motion:reduce){.wr-a,.wr-bob,.wr-fade,.wr-bar,.wr-grow,.wr-drift,.wr-screen,.wr-dot,.wr-glow,.wr-shine,.wr-card{animation:none!important}}"}</style>
       </div>
     </div>, document.body);
 }
