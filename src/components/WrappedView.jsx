@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { computeWrapped } from "../lib/wrapped";
-import { renderWrappedImage } from "../lib/wrappedImage";
+import { renderWrappedImage, renderWrappedVideo, videoSupported } from "../lib/wrappedImage";
 import { TYPE_COLORS, MONTH_PT, MONTH_EN } from "../config/constants";
 
 // Wrapped do ano em «histórias»: toca à direita para avançar, à esquerda para voltar, Esc fecha.
@@ -257,40 +257,48 @@ function FinalScreen({ w, en, h, types, name }) {
   const avail = types.map(([t]) => t).filter(t => (w.topByType[t] || []).length);
   const [cat, setCat] = useState(avail[0]);
   const [busy, setBusy] = useState("");
+  const [pct, setPct] = useState(0);
   const [err, setErr] = useState(false);
   const opts = [["resumo", en ? "Summary" : "Resumo"], ["top9", "Top 9"], ["cat", en ? "Category" : "Categoria"]];
   const Card = v === "top9" ? Top9Card : v === "cat" ? CategoriaCard : ResumoCard;
+  const hasVideo = useMemo(() => videoSupported(), []);
   const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
-  const make = () => renderWrappedImage({ variant: v, w, en, hue: h, name, types, cat });
-  const save = async (blob) => {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `trackall-wrapped-${w.year}-${v}.png`;
+  const data = { variant: v, w, en, hue: h, name, types, cat };
+  const save = (blob, ext) => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `trackall-wrapped-${w.year}-${v}.${ext}`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
   const run = (kind) => async () => {
-    setBusy(kind); setErr(false);
+    if (busy) return;
+    setBusy(kind); setPct(0); setErr(false);
     try {
-      const blob = await make();
+      const asVideo = kind === "video" || (kind === "share" && hasVideo);
+      const out = asVideo ? await renderWrappedVideo(data, setPct) : { blob: await renderWrappedImage(data), ext: "png" };
+      const type = asVideo ? out.blob.type : "image/png";
       if (kind === "share") {
-        const file = new File([blob], `trackall-wrapped-${w.year}.png`, { type: "image/png" });
+        const file = new File([out.blob], `trackall-wrapped-${w.year}.${out.ext}`, { type });
         if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: `TrackAll Wrapped ${w.year}` });
-        else await save(blob);
-      } else await save(blob);
+        else save(out.blob, out.ext);
+      } else save(out.blob, out.ext);
     } catch (e) { if (e?.name !== "AbortError") setErr(true); }
     setBusy("");
   };
-  const btn = { flex: 1, height: 44, borderRadius: 10, fontFamily: "inherit", fontSize: 14, fontWeight: 800, cursor: busy ? "wait" : "pointer" };
+  const act = { display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: "none", padding: "8px 2px", cursor: busy ? "wait" : "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 700, color: "rgba(241,245,249,0.7)" };
+  const ico = (d2) => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d2}</svg>;
+  const lbl = (kind, text) => (busy === kind ? (kind === "image" ? (en ? "Creating…" : "A criar…") : `${en ? "Recording" : "A gravar"} ${Math.round(pct * 100)}%`) : text);
   return (
-    <div>
+    <div style={{ paddingBottom: 46 }}>
       <Card key={v} w={w} en={en} h={h} types={types} name={name} cat={cat} setCat={setCat} />
       <div onClick={e => e.stopPropagation()}>
         <div style={{ display: "flex", gap: 4, padding: 4, borderRadius: 10, background: "rgba(255,255,255,0.08)", marginTop: 16 }}>
           {opts.map(([k, l]) => <button key={k} type="button" onClick={() => setV(k)} style={{ flex: 1, height: 36, borderRadius: 7, border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 800, color: v === k ? "#0b0f1a" : "rgba(241,245,249,0.75)", background: v === k ? `hsl(${h},90%,80%)` : "transparent" }}>{l}</button>)}
         </div>
-        <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-          {canShare && <button type="button" disabled={!!busy} onClick={run("share")} style={{ ...btn, border: "none", background: `hsl(${h},90%,80%)`, color: "#0b0f1a" }}>{busy === "share" ? (en ? "Creating…" : "A criar…") : (en ? "Share" : "Partilhar")}</button>}
-          <button type="button" disabled={!!busy} onClick={run("save")} style={{ ...btn, background: "transparent", border: "1px solid rgba(241,245,249,0.35)", color: "#f1f5f9" }}>{busy === "save" ? (en ? "Creating…" : "A criar…") : (en ? "Save image" : "Guardar imagem")}</button>
+        <div style={{ display: "flex", justifyContent: "center", gap: 20, marginTop: 6 }}>
+          {canShare && <button type="button" onClick={run("share")} style={act}>{ico(<><path d="M12 15V3" /><path d="M8 7l4-4 4 4" /><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></>)}{busy === "share" ? lbl("video", "") : (en ? "Share" : "Partilhar")}</button>}
+          {hasVideo && <button type="button" onClick={run("video")} style={act}>{ico(<><path d="M12 3v12" /><path d="M8 11l4 4 4-4" /><path d="M5 21h14" /></>)}{lbl("video", en ? "Save video" : "Guardar vídeo")}</button>}
+          <button type="button" onClick={run("image")} style={act}>{ico(<><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="9" cy="9" r="1.6" /><path d="M21 16l-5-5-9 9" /></>)}{lbl("image", en ? "Save image" : "Guardar imagem")}</button>
         </div>
-        {err && <div style={{ fontSize: 12.5, marginTop: 10, color: "#fda4af" }}>{en ? "Couldn't create the image. Try again." : "Não foi possível criar a imagem. Tenta outra vez."}</div>}
+        {err && <div style={{ fontSize: 12.5, marginTop: 6, textAlign: "center", color: "#fda4af" }}>{en ? "Couldn't create it. Try again." : "Não foi possível criar. Tenta outra vez."}</div>}
       </div>
     </div>
   );
