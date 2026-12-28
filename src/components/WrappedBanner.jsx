@@ -9,7 +9,7 @@ export function WrappedBanner({ library, onOpen, pad = 16 }) {
   const total = useMemo(() => computeWrapped(library).total, [library]);
   if (!total) return null;
   return (
-    <div style={{ padding: `12px ${pad}px 0` }}>
+    <div style={{ padding: `12px ${pad}px 16px` }}>
       <button type="button" onClick={onOpen} style={{ width: "100%", boxSizing: "border-box", textAlign: "left", cursor: "pointer", fontFamily: "inherit", color: "#f1f5f9", padding: "14px 16px", borderRadius: 10, border: "1px solid rgba(124,156,255,0.35)", background: "linear-gradient(135deg, #1a2a5c 0%, #101a33 55%, #0b0f1a 100%)", display: "flex", alignItems: "center", gap: 14 }}>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: 1.6, textTransform: "uppercase", color: "#7c9cff" }}>Wrapped 2026</div>
