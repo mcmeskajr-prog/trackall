@@ -418,7 +418,7 @@ export function buildScreens(w, en, name = "") {
           <div style={{ fontSize: 13, color: "rgba(241,245,249,0.65)" }}>{label}</div>
           <div style={{ fontSize: 22, fontWeight: 900, marginTop: 4, lineHeight: 1.15, letterSpacing: -0.3 }}>{it.title}</div>
           <div style={{ fontSize: 13, marginTop: 6, color: `hsl(${h},90%,78%)`, fontWeight: 700 }}>{fmtDay(it.at, en)} · {(en ? TYPE_EN : TYPE_PT)[it.type] || it.type}</div>
-          {it.rating > 0 && <div style={{ fontSize: 12.5, marginTop: 5, color: "rgba(241,245,249,0.5)" }}>{en ? "Your rating" : "A tua nota"} <span style={{ color: "rgba(241,245,249,0.8)", fontWeight: 800 }}>{Number.isInteger(it.rating) ? it.rating : it.rating.toFixed(1)}</span></div>}
+          {it.rating > 0 && <div aria-label={en ? "Your rating" : "A tua nota"} style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 6, fontSize: 15, fontWeight: 800, color: "rgba(241,245,249,0.7)", fontVariantNumeric: "tabular-nums" }}>{Number.isInteger(it.rating) ? it.rating : it.rating.toFixed(1)}<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z" /></svg></div>}
         </div>
       </div>
     );
