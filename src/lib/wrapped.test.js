@@ -27,7 +27,7 @@ describe("computeWrapped", () => {
   it("mês mais ativo e histograma", () => {
     const w = computeWrapped(lib(mk("a", "anime", D(10, 1)), mk("b", "anime", D(10, 9)), mk("c", "anime", D(3, 9))));
     expect(w.months[9]).toBe(2);
-    expect(w.busiestMonth).toEqual({ month: 9, count: 2 });
+    expect(w.busiestMonth).toMatchObject({ month: 9, count: 2 });
   });
 
   it("sequência de dias seguidos (repetições contam) e maratona de 7 dias", () => {
@@ -42,7 +42,7 @@ describe("computeWrapped", () => {
       mk("b", "anime", D(2, 2), { genres: [{ name: "Ação" }], review: "velha", reviewAt: new Date(2025, 1, 1).getTime() }),
       mk("c", "filmes", D(2, 3), { revisions: [{ at: D(6, 1) }, { at: D(7, 1) }, { at: new Date(2027, 1, 1).getTime() }] }),
     ));
-    expect(w.genres[0]).toEqual({ name: "Ação", count: 2 });
+    expect(w.genres[0]).toMatchObject({ name: "Ação", count: 2 });
     expect(w.reviews.map(r => r.id)).toEqual(["a"]);
     expect(w.repeats.events).toBe(2);
     expect(w.repeats.list[0]).toMatchObject({ id: "c", times: 3 });
@@ -54,6 +54,27 @@ describe("computeWrapped", () => {
     expect(w.community.below.id).toBe("b");
     expect(w.firstLast.first.id).toBe("a");
     expect(w.firstLast.last.id).toBe("b");
+  });
+
+  it("capas do ano: sem repetidas, só com capa, e a primeira de cada categoria", () => {
+    const w = computeWrapped(lib(mk("a", "anime", D(1, 1), { cover: "A", userRating: 5 }), mk("b", "anime", D(1, 2), { cover: "B", userRating: 9 }), mk("c", "filmes", D(1, 3), { cover: "B" }), mk("d", "filmes", D(1, 4))));
+    expect(w.covers).toEqual(["B", "A"]);
+    expect(w.coverByType).toEqual({ anime: "B", filmes: "B" });
+  });
+
+  it("capas por mês, género e maratona; média do ano", () => {
+    const w = computeWrapped(lib(mk("a", "anime", D(5, 1), { cover: "A", userRating: 8, genres: ["Ação"] }), mk("b", "anime", D(5, 2), { cover: "B", userRating: 10, genres: ["Ação"] }), mk("c", "anime", D(9, 9), { cover: "C", userRating: 6 })));
+    expect(w.busiestMonth.covers).toEqual(["B", "A"]);
+    expect(w.marathon.covers).toEqual(["B", "A"]);
+    expect(w.genres[0].covers).toEqual(["B", "A"]);
+    expect(w.avgRating).toBe(8);
+  });
+
+  it("nota da comunidade em 0–100 é passada para 0–10", () => {
+    const w = computeWrapped(lib(mk("a", "manga", D(1, 1), { userRating: 6.5, score: 82 }), mk("b", "anime", D(1, 2), { userRating: 8, score: 8 }), mk("c", "anime", D(1, 3), { userRating: 5, score: 250 })));
+    expect(w.community.below).toMatchObject({ id: "a", score: 8.2 });
+    expect(w.community.avgPublic).toBeCloseTo(8.1, 5);
+    expect(w.community.avgMine).toBeCloseTo(7.25, 5);
   });
 
   it("biblioteca vazia não rebenta", () => {

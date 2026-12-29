@@ -14,7 +14,7 @@ import higanLine from "../assets/higan-line.webp";
 // ─── Cartão de perfil (Fase 1 do redesign) ───
 // Cartão de vidro com o item em destaque (tilt + brilho que segue o rato), nome, bio e ações.
 // Só aparece em modo de visualização; a edição continua no cabeçalho do ProfileView.
-export function ProfileCard({ profile, avatar, items, library, featuredItem, onOpen, onEdit, onPersonalize, onSettings, onSignOut, onPickFeatured, onSaveNote, onFilter }) {
+export function ProfileCard({ profile, avatar, items, library, featuredItem, onOpen, onEdit, onPersonalize, onSettings, onSignOut, onPickFeatured, onSaveNote, onFilter, onOpenWrapped }) {
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState("");
   const lp = useRef({ t: null, x: 0, y: 0, fired: false });
@@ -61,6 +61,7 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, onO
     const menuItems = [
       { label: lang === "en" ? "Edit profile" : "Editar perfil", onClick: onEdit },
       { label: lang === "en" ? "Customise" : "Personalizar", onClick: onPersonalize },
+      ...(onOpenWrapped ? [{ label: lang === "en" ? "My Wrapped 2026" : "O meu Wrapped 2026", onClick: onOpenWrapped }] : []),
       ...(onSettings ? [{ label: lang === "en" ? "Settings" : "Definições", onClick: onSettings }] : []),
       { label: lang === "en" ? "Sign out" : "Terminar sessão", onClick: onSignOut, danger: true },
     ];

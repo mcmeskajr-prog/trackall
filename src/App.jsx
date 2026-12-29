@@ -9,6 +9,7 @@ import { t, detectLang, saveLang } from './translations';
 import { MEDIA_TYPES, STATUS_OPTIONS, mediaLabel } from './config/constants';
 import { MAX_FAVORITES_PER_TYPE } from './config/limits';
 import { lazyNamed, prefetchIdle } from './lib/lazyNamed';
+import { wrappedEnabled } from './lib/wrappedAccess';
 import { isColorDark, accentShade } from './config/theme';
 import { imageLuminance, imageStats, needsLegibility, legibleTheme, isLightOverlay, LEGIBLE_MIN_OVERLAY, overlayAlpha, isDarkLum, hexRgb, relLum, onAccent as onAccentColor } from './lib/contrast';
 import { appBgPaint } from './lib/bannerColors';
@@ -58,6 +59,7 @@ const LandingPage = lazyNamed(() => import('./components/LandingPage'), 'Landing
 const FriendsView = lazyNamed(() => import('./components/FriendsView'), 'FriendsView');
 const CollectionViewer = lazyNamed(() => import('./components/CollectionViewer'), 'CollectionViewer');
 const TierListEditor = lazyNamed(() => import('./components/TierListEditor'), 'TierListEditor');
+const WrappedView = lazyNamed(() => import('./components/WrappedView'), 'WrappedView');
 const TierListViewer = lazyNamed(() => import('./components/TierListViewer'), 'TierListViewer');
 import { LogScreen } from './components/LogScreen'; // estático: abre instantâneo no Log Rápido
 import { DEMO_LIBRARY, DEMO_PROFILE } from './config/demoData';
@@ -128,6 +130,8 @@ export default function TrackAll() {
   const [darkMode, setDarkMode] = useState(() => isColorDark(_bt.bgColor || "#0d1117"));
   const [profile, setProfile] = useState({ name: "", bio: "", avatar: "", hallOfFame: [] });
   const [library, setLibrary] = useState({});
+  const [showWrapped, setShowWrapped] = useState(false);
+  const wrappedOn = useMemo(() => wrappedEnabled(), []);
   // Cópia sempre atualizada da biblioteca: os handlers leem daqui para nunca gravarem por cima de alterações recentes (ex.: rating + completado seguidos)
   const libraryRef = useRef({});
   const saveQueueRef = useRef(Promise.resolve());
@@ -2315,7 +2319,7 @@ export default function TrackAll() {
           }}
         >
 
-        <HomeView onOpenFriendItem={setSelectedItem} onOpenFriendList={openFriendList} onOpenFriend={(id, info) => { setOpenFriendRequest({ id, info }); setView("friends"); }} view={view} setView={setView} profile={profile} user={user} items={items} library={library} setLibrary={setLibrary} stats={stats} homeStatColors={homeStatColors} homeDashboard={homeDashboard} homeFilter={homeFilter} setHomeFilter={setHomeFilter} graveyardOpen={graveyardOpen} setGraveyardOpen={setGraveyardOpen} recos={recos} personalRecos={personalRecos} recoLoading={recoLoading} loadRecos={loadRecos} setFilterStatus={setFilterStatus} setSelectedItem={setSelectedItem} />
+        <HomeView onOpenWrapped={wrappedOn ? () => setShowWrapped(true) : null} onOpenFriendItem={setSelectedItem} onOpenFriendList={openFriendList} onOpenFriend={(id, info) => { setOpenFriendRequest({ id, info }); setView("friends"); }} view={view} setView={setView} profile={profile} user={user} items={items} library={library} setLibrary={setLibrary} stats={stats} homeStatColors={homeStatColors} homeDashboard={homeDashboard} homeFilter={homeFilter} setHomeFilter={setHomeFilter} graveyardOpen={graveyardOpen} setGraveyardOpen={setGraveyardOpen} recos={recos} personalRecos={personalRecos} recoLoading={recoLoading} loadRecos={loadRecos} setFilterStatus={setFilterStatus} setSelectedItem={setSelectedItem} />
         {seen.current.search && <SearchView canLoadMore={searchMoreByType} loadingMore={loadingMore} onLoadMore={loadMoreSearch} view={view} activeTab={activeTab} setActiveTab={setActiveTab} searchQuery={searchQuery} setSearchQuery={setSearchQuery} doSearch={doSearch} isSearching={isSearching} searchError={searchError} searchResultsByType={searchResultsByType} searchHistory={searchHistory} setSearchHistory={setSearchHistory} library={library} setSelectedItem={setSelectedItem} />}
         {seen.current.explore && <ExploreView view={view} library={library} setSelectedItem={setSelectedItem} addToLibrary={addToLibrary} workerUrl={workerUrl} onBack={() => goTab("home")} />}
         {seen.current.library && <LibraryView view={view} setView={setView} items={items} filteredLib={filteredLib} sortedLib={sortedLib} library={library} activeTab={activeTab} setActiveTab={setActiveTab} filterStatus={filterStatus} setFilterStatus={setFilterStatus} filterRating={filterRating} setFilterRating={setFilterRating} libSearch={libSearch} setLibSearch={setLibSearch} libSort={libSort} setLibSort={setLibSort} libViewMode={libViewMode} setLibViewModePersist={setLibViewModePersist} searchQuery={searchQuery} doSearch={doSearch} setSelectedItem={setSelectedItem} filterMinRating={filterMinRating} setFilterMinRating={setFilterMinRating} filterGenre={filterGenre} setFilterGenre={setFilterGenre} onChangeStatus={updateStatus} onAdd={(t) => { setQuickSearchType(t && t !== "all" ? t : null); setLogOpen(true); }} />}
@@ -2337,6 +2341,7 @@ export default function TrackAll() {
         <div style={{ display: view === "profile" ? "block" : "none" }}>{seen.current.profile && <>
           <div className="profile-desktop-wrap" style={{ padding: 0, background: "transparent", minHeight: "100vh" }}>
           <Suspense fallback={null}><ProfileView
+            onOpenWrapped={wrappedOn ? () => setShowWrapped(true) : null}
             onOpenLibrary={openLibraryFiltered}
             onRemoveRevision={removeRewatch}
             profile={activeProfile}
@@ -2441,6 +2446,8 @@ export default function TrackAll() {
 
         </div>
         </div>
+
+        {showWrapped && <Suspense fallback={null}><WrappedView library={library} lang={lang} name={profile?.name || ""} onClose={() => setShowWrapped(false)} /></Suspense>}
 
         {/* TierList Viewer */}
         {viewingTierlist && (
