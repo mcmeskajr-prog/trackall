@@ -363,6 +363,7 @@ export default function TrackAll() {
     const restore = async () => {
       try {
         const user = await withTimeout(supa.getSession(), 8000);
+        try { console.info(`[TrackAll] arranque: sessão em ${Math.round(performance.now())} ms`); } catch { /* ignora */ }
         if (user) {
           setUser(user);
           try { sessionStorage.removeItem("trackall_boot_retry"); } catch {}
@@ -371,9 +372,11 @@ export default function TrackAll() {
           const cached = await cacheGet(`boot_${user.id}`);
           if (cached?.lib && cached.v === 1 && Object.keys(cached.lib).length > 0) {
             let prof = null;
-            try { prof = await withTimeout(fetchProfileRow(user.id), 8000); } catch {}
+            // Se a cópia já tem o perfil, abre sem esperar pela rede (o perfil do servidor chega por baixo); sem perfil na cópia, espera por ele
+            if (!cached.prof) { try { prof = await withTimeout(fetchProfileRow(user.id), 8000); } catch {} }
             applyUserData(user.id, { prof: prof || cached.prof, lib: cached.lib, hr: cached.hr }, true);
             setAuthLoading(false);
+            try { console.info(`[TrackAll] arranque: app visível aos ${Math.round(performance.now())} ms (cópia local)`); } catch { /* ignora */ }
             (async () => {
               try {
                 const freshProf = prof || await fetchProfileRow(user.id);
