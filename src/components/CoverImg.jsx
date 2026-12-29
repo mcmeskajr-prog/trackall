@@ -69,6 +69,11 @@ export function CoverImg({ src, hi = false, style, onLoad, onError, ...rest }) {
   useLayoutEffect(() => { tries.current = 0; }, [src]);
 
   useLayoutEffect(() => { setUseOrig(false); }, [src]);
+  // O brilho é absoluto: se o pai não for posicionado, esticava-se pela página inteira (listras brancas sobre a Home)
+  useLayoutEffect(() => {
+    const p = ref.current && ref.current.parentElement;
+    if (p && getComputedStyle(p).position === "static") p.style.position = "relative";
+  }, []);
   useLayoutEffect(() => {
     const el = ref.current;
     if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "error");

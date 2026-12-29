@@ -96,7 +96,7 @@ export function HomeFriendsActivity({ user, onOpenItem, onOpenList, onOpenFriend
                 {d.item && <div style={{ marginTop: 4, fontSize: 13, fontWeight: 700, color: text, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.item.title}{d.rating > 0 && <span style={{ marginLeft: 8, color: "#f5c04a", fontWeight: 800 }}>★ {ratingText(d.rating)}</span>}</div>}
                 {d.snippet && <div style={{ marginTop: 4, fontSize: 12.5, lineHeight: 1.55, color: muted, overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{d.snippet}</div>}
               </div>
-              {src && <div style={{ width: 38, aspectRatio: "2/3", borderRadius: 4, overflow: "hidden", flexShrink: 0, background: "rgba(255,255,255,0.06)" }}><CoverImg src={src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(ev) => { ev.currentTarget.style.display = "none"; }} /></div>}
+              {src && <div style={{ position: "relative", width: 38, aspectRatio: "2/3", borderRadius: 4, overflow: "hidden", flexShrink: 0, background: "rgba(255,255,255,0.06)" }}><CoverImg src={src} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(ev) => { ev.currentTarget.style.display = "none"; }} /></div>}
             </div>
           );
         })}
