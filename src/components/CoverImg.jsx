@@ -18,12 +18,12 @@ function tick() {
     if (!onScreen(el)) { w.since = 0; return; }
     if (!w.since) { w.since = now; return; }
     const waited = now - w.since;
-    if (waited > 800 && el.loading === "lazy") { el.loading = "eager"; dbg("lazy forçado", short(el.src)); }
+    if (waited > 150 && el.loading === "lazy") { el.loading = "eager"; dbg("lazy forçado", short(el.src)); }
     if (waited > 7000 && !w.retried && /^https?:/.test(el.src)) { w.retried = true; dbg("pedido preso há 7 s, repetido", short(el.src)); const s = el.src; el.removeAttribute("src"); el.src = s + (s.includes("?") ? "&" : "?") + "_r=" + now; } // novo pedido (o mesmo URL reaproveitaria o pedido parado)
   });
   if (!watching.size) { clearInterval(watchTimer); watchTimer = 0; }
 }
-function watch(el, fix) { watching.set(el, { since: 0, retried: false, fix }); if (!watchTimer) watchTimer = setInterval(tick, 1000); }
+function watch(el, fix) { watching.set(el, { since: 0, retried: false, fix }); if (!watchTimer) watchTimer = setInterval(tick, 250); }
 
 // Diagnóstico: o que acontece às capas fica na consola (F12 → Consola, filtrar por «capas»). Só escreve quando algo corre mal.
 const dbg = (...a) => { try { console.info("[capas]", Math.round(performance.now()) + "ms", ...a); } catch { /* ignora */ } };
@@ -72,7 +72,11 @@ export function CoverImg({ src, hi = false, style, onLoad, onError, ...rest }) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "error");
-    else setState("loading");
+    else {
+      setState("loading");
+      // Já está à vista: não esperar pelo lazy nativo (no Firefox deixava capas visíveis por arrancar)
+      if (el && el.loading === "lazy" && onScreen(el)) el.loading = "eager";
+    }
   }, [shown]);
 
   useEffect(() => {
