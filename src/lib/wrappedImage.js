@@ -17,16 +17,38 @@ export function centerOut(list) {
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const at = (t, start, dur = 0.8) => 1 - Math.pow(1 - clamp((t - start) / dur), 3);
 
-function loadImg(src, ms = 9000) {
+// Carrega uma imagem para o canvas sem o "sujar" (precisa de CORS).
+function tryImg(src, ms, cors = true) {
   return new Promise((resolve) => {
-    if (!src) return resolve(null);
     const im = new Image();
-    if (!String(src).startsWith("data:")) im.crossOrigin = "anonymous";
+    if (cors) im.crossOrigin = "anonymous";
     const timer = setTimeout(() => resolve(null), ms);
     im.onload = () => { clearTimeout(timer); resolve(im); };
     im.onerror = () => { clearTimeout(timer); resolve(null); };
     im.src = src;
   });
+}
+// A cache do browser pode ter guardado a capa sem cabeçalhos CORS (porque o ecrã a mostrou numa <img> normal),
+// e o pedido "anónimo" falha. Um fetch que ignora a cache resolve isso.
+async function viaFetch(src, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await fetch(src, { mode: "cors", cache: "reload", signal: ctl.signal });
+    if (!r.ok) return null;
+    const url = URL.createObjectURL(await r.blob());
+    const im = await tryImg(url, ms, false);
+    URL.revokeObjectURL(url);
+    return im;
+  } catch { return null; } finally { clearTimeout(timer); }
+}
+// Último recurso para sites sem CORS: ajudante público de imagens
+const PROXY = (u) => `https://wsrv.nl/?url=${encodeURIComponent(u)}&w=600`;
+
+async function loadImg(src, ms = 6000) {
+  if (!src) return null;
+  if (String(src).startsWith("data:")) return tryImg(src, ms, false);
+  return (await tryImg(src, ms)) || (await viaFetch(src, ms)) || (await viaFetch(PROXY(src), ms));
 }
 
 const rr = (c, x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
