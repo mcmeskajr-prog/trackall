@@ -13,7 +13,8 @@ const onScreen = (el) => {
 function tick() {
   const now = Date.now();
   watching.forEach((w, el) => {
-    if (!el.isConnected || el.complete) { watching.delete(el); return; }
+    if (!el.isConnected) { watching.delete(el); return; }
+    if (el.complete) { watching.delete(el); w.fix(); return; } // já carregou mas o estado ficou em «a carregar»: corrige
     if (!onScreen(el)) { w.since = 0; return; }
     if (!w.since) { w.since = now; return; }
     const waited = now - w.since;
@@ -22,7 +23,7 @@ function tick() {
   });
   if (!watching.size) { clearInterval(watchTimer); watchTimer = 0; }
 }
-function watch(el) { watching.set(el, { since: 0, retried: false }); if (!watchTimer) watchTimer = setInterval(tick, 1000); }
+function watch(el, fix) { watching.set(el, { since: 0, retried: false, fix }); if (!watchTimer) watchTimer = setInterval(tick, 1000); }
 
 // Imagem de capa com esqueleto: mostra um brilho enquanto carrega e aparece com fade.
 // O elemento pai tem de ter position: relative (todos os cartões de capa já têm).
@@ -43,7 +44,7 @@ export function CoverImg({ src, hi = false, style, onLoad, onError, ...rest }) {
   useEffect(() => {
     const el = ref.current;
     if (state !== "loading" || !el) return undefined;
-    watch(el);
+    watch(el, () => setState(el.naturalWidth > 0 ? "ok" : "error"));
     return () => { watching.delete(el); };
   }, [state, shown]);
 
