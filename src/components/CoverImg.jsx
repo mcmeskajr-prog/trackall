@@ -1,9 +1,8 @@
 import { useState, useRef, useLayoutEffect, useEffect } from "react";
 import { hiRes } from "../lib/utils";
 
-// Vigia de capas presas: se uma capa visível continua a «carregar» (pedido lazy que nunca arrancou ou pedido parado),
-// obriga-a a carregar e, se ainda assim não vier, repete o pedido uma vez. Um só temporizador para todas.
-const watching = new Map(); // img → { since, retried }
+// Vigia de capas presas: obriga a carregar capas visíveis que o lazy nativo não arrancou e corrige o estado de capas que já carregaram. Um só temporizador para todas.
+const watching = new Map(); // img → { since, fix }
 let watchTimer = 0;
 const onScreen = (el) => {
   if (!el.isConnected || el.offsetParent === null) return false;
@@ -14,20 +13,16 @@ function tick() {
   const now = Date.now();
   watching.forEach((w, el) => {
     if (!el.isConnected) { watching.delete(el); return; }
-    if (el.complete) { watching.delete(el); if (el.naturalWidth > 0) dbg("já tinha carregado mas estava «a carregar»", short(el.src)); w.fix(); return; } // já carregou mas o estado ficou em «a carregar»: corrige
+    if (el.complete) { watching.delete(el); w.fix(); return; } // já carregou mas o estado ficou em «a carregar»: corrige
     if (!onScreen(el)) { w.since = 0; return; }
     if (!w.since) { w.since = now; return; }
     const waited = now - w.since;
-    if (waited > 150 && el.loading === "lazy") { el.loading = "eager"; dbg("lazy forçado", short(el.src)); }
-    if (waited > 7000 && !w.retried && /^https?:/.test(el.src)) { w.retried = true; dbg("pedido preso há 7 s, repetido", short(el.src)); const s = el.src; el.removeAttribute("src"); el.src = s + (s.includes("?") ? "&" : "?") + "_r=" + now; } // novo pedido (o mesmo URL reaproveitaria o pedido parado)
+    if (waited > 150 && el.loading === "lazy") { el.loading = "eager"; }
   });
   if (!watching.size) { clearInterval(watchTimer); watchTimer = 0; }
 }
-function watch(el, fix) { watching.set(el, { since: 0, retried: false, fix }); if (!watchTimer) watchTimer = setInterval(tick, 250); }
+function watch(el, fix) { watching.set(el, { since: 0, fix }); if (!watchTimer) watchTimer = setInterval(tick, 250); }
 
-// Diagnóstico: o que acontece às capas fica na consola (F12 → Consola, filtrar por «capas»). Só escreve quando algo corre mal.
-const dbg = (...a) => { try { console.info("[capas]", Math.round(performance.now()) + "ms", ...a); } catch { /* ignora */ } };
-const short = (s) => String(s || "").slice(-60);
 
 // Imagem de capa com esqueleto: mostra um brilho enquanto carrega e aparece com fade.
 // O elemento pai tem de ter position: relative (todos os cartões de capa já têm).
@@ -53,7 +48,6 @@ export function CoverImg({ src, hi = false, style, onLoad, onError, ...rest }) {
   };
   const scheduleRetry = () => {
     const wait = [1200, 3500][tries.current];
-    dbg(wait == null ? "desistiu" : `falhou, tentativa ${tries.current + 1}`, short(ref.current?.src), "online:", navigator.onLine);
     if (wait == null) return false;
     tries.current += 1;
     clearTimeout(timer.current);

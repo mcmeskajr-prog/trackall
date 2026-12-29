@@ -363,7 +363,6 @@ export default function TrackAll() {
     const restore = async () => {
       try {
         const user = await withTimeout(supa.getSession(), 8000);
-        try { console.info(`[TrackAll] arranque: sessão em ${Math.round(performance.now())} ms`); } catch { /* ignora */ }
         if (user) {
           setUser(user);
           try { sessionStorage.removeItem("trackall_boot_retry"); } catch {}
@@ -376,7 +375,6 @@ export default function TrackAll() {
             if (!cached.prof) { try { prof = await withTimeout(fetchProfileRow(user.id), 8000); } catch {} }
             applyUserData(user.id, { prof: prof || cached.prof, lib: cached.lib, hr: cached.hr }, true);
             setAuthLoading(false);
-            try { console.info(`[TrackAll] arranque: app visível aos ${Math.round(performance.now())} ms (cópia local)`); } catch { /* ignora */ }
             (async () => {
               try {
                 const freshProf = prof || await fetchProfileRow(user.id);
