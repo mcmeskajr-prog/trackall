@@ -7,23 +7,23 @@ describe("endereço ↔ separador", () => {
   it("início, biblioteca e perfil", () => {
     expect(parseRoute("", tabs)).toEqual({ view: "home", tab: null });
     expect(parseRoute("#/", tabs)).toEqual({ view: "home", tab: null });
-    expect(parseRoute("#/perfil", tabs)).toEqual({ view: "profile", tab: null });
-    expect(parseRoute("#/biblioteca", tabs)).toEqual({ view: "library", tab: "all" });
-    expect(parseRoute("#/biblioteca/anime", tabs)).toEqual({ view: "library", tab: "anime" });
+    expect(parseRoute("#/profile", tabs)).toEqual({ view: "profile", tab: null });
+    expect(parseRoute("#/library", tabs)).toEqual({ view: "library", tab: "all" });
+    expect(parseRoute("#/library/anime", tabs)).toEqual({ view: "library", tab: "anime" });
   });
   it("tipo desconhecido na biblioteca cai para «todos»", () => {
-    expect(parseRoute("#/biblioteca/xyz", tabs)).toEqual({ view: "library", tab: "all" });
+    expect(parseRoute("#/library/xyz", tabs)).toEqual({ view: "library", tab: "all" });
   });
   it("não é nosso: hashes de outras coisas e vistas desconhecidas", () => {
     expect(parseRoute("#access_token=abc&type=recovery", tabs)).toBeNull();
-    expect(parseRoute("#/nada", tabs)).toBeNull();
+    expect(parseRoute("#/nothing", tabs)).toBeNull();
   });
   it("constrói o hash", () => {
     expect(buildHash("home", "all")).toBe("");
-    expect(buildHash("library", "all")).toBe("#/biblioteca");
-    expect(buildHash("library", "manga")).toBe("#/biblioteca/manga");
-    expect(buildHash("profile", "manga")).toBe("#/perfil");
-    expect(buildHash("search", "anime")).toBe("#/pesquisa");
+    expect(buildHash("library", "all")).toBe("#/library");
+    expect(buildHash("library", "manga")).toBe("#/library/manga");
+    expect(buildHash("profile", "manga")).toBe("#/profile");
+    expect(buildHash("search", "anime")).toBe("#/search");
   });
   it("coleção aberta não tem endereço próprio", () => {
     expect(buildHash("collection", "all")).toBeNull();

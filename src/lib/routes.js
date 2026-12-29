@@ -1,6 +1,6 @@
-// O endereço reflete o separador atual: #/biblioteca, #/biblioteca/anime, #/perfil, ...
+// O endereço reflete o separador atual: #/library, #/library/anime, #/profile, ...
 // Só mexemos em hashes que começam por "#/" — outros (ex.: o link de recuperar palavra-passe do Supabase) não são nossos.
-export const VIEW_SLUG = { home: "", search: "pesquisa", explore: "explorar", library: "biblioteca", friends: "amigos", profile: "perfil" };
+export const VIEW_SLUG = { home: "", search: "search", explore: "explore", library: "library", friends: "friends", profile: "profile" };
 const SLUG_VIEW = Object.fromEntries(Object.entries(VIEW_SLUG).filter(([, s]) => s).map(([v, s]) => [s, v]));
 
 // → { view, tab } se o hash for nosso (ou vazio = início); null se for de outra coisa.
