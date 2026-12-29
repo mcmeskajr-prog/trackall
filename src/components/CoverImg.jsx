@@ -1,5 +1,28 @@
-import { useState, useRef, useLayoutEffect } from "react";
+import { useState, useRef, useLayoutEffect, useEffect } from "react";
 import { hiRes } from "../lib/utils";
+
+// Vigia de capas presas: se uma capa visível continua a «carregar» (pedido lazy que nunca arrancou ou pedido parado),
+// obriga-a a carregar e, se ainda assim não vier, repete o pedido uma vez. Um só temporizador para todas.
+const watching = new Map(); // img → { since, retried }
+let watchTimer = 0;
+const onScreen = (el) => {
+  if (!el.isConnected || el.offsetParent === null) return false;
+  const r = el.getBoundingClientRect();
+  return r.bottom > -200 && r.top < (window.innerHeight || 800) + 200 && r.right > 0 && r.left < (window.innerWidth || 1200);
+};
+function tick() {
+  const now = Date.now();
+  watching.forEach((w, el) => {
+    if (!el.isConnected || el.complete) { watching.delete(el); return; }
+    if (!onScreen(el)) { w.since = 0; return; }
+    if (!w.since) { w.since = now; return; }
+    const waited = now - w.since;
+    if (waited > 800 && el.loading === "lazy") el.loading = "eager";
+    if (waited > 7000 && !w.retried && /^https?:/.test(el.src)) { w.retried = true; const s = el.src; el.removeAttribute("src"); el.src = s + (s.includes("?") ? "&" : "?") + "_r=" + now; } // novo pedido (o mesmo URL reaproveitaria o pedido parado)
+  });
+  if (!watching.size) { clearInterval(watchTimer); watchTimer = 0; }
+}
+function watch(el) { watching.set(el, { since: 0, retried: false }); if (!watchTimer) watchTimer = setInterval(tick, 1000); }
 
 // Imagem de capa com esqueleto: mostra um brilho enquanto carrega e aparece com fade.
 // O elemento pai tem de ter position: relative (todos os cartões de capa já têm).
@@ -16,6 +39,13 @@ export function CoverImg({ src, hi = false, style, onLoad, onError, ...rest }) {
     if (el && el.complete) setState(el.naturalWidth > 0 ? "ok" : "error");
     else setState("loading");
   }, [shown]);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (state !== "loading" || !el) return undefined;
+    watch(el);
+    return () => { watching.delete(el); };
+  }, [state, shown]);
 
   return (
     <>
