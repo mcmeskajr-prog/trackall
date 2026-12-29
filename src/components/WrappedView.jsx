@@ -308,12 +308,9 @@ function FinalScreen({ w, en, h, types, name }) {
 
 const REV_CAP = 40;
 const REV_BOX = "min(400px, 48vh)";
-const revMs = (r) => Math.min(6500, 2600 + (r.review?.length || 0) * 28);
 // Fase 1: as reviews passam depressa e abrandam até assentarem na melhor
 const tickPool = (list) => list.slice(0, 12).reverse();
 const tickDelays = (m) => Array.from({ length: m }, (_, j) => Math.round(75 * Math.pow(1.17, j)));
-const tickMs = (list) => (list.length < 2 ? 0 : tickDelays(Math.min(12, list.length)).reduce((a, b) => a + b, 0));
-const revTotal = (w) => { const l = w.reviews.slice(0, REV_CAP); return tickMs(l) + revMs(l[0]) + 3000; };
 const fmtRating = (r) => (r > 0 ? (Number.isInteger(r) ? r : r.toFixed(1)) : "");
 
 function RevRow({ it, open, onToggle, h, en, clamp, anim, delay = 0 }) {
@@ -423,7 +420,7 @@ export function buildScreens(w, en, name = "") {
     </div>
     <Strip covers={w.genres[0].covers} h={h} size={54} label={en ? `Your best ${w.genres[0].name}` : `Os teus melhores de ${w.genres[0].name}`} />
   </>) });
-  if (w.reviews.length) S.push({ id: "reviews", ms: revTotal(w), render: (h, paused, ctl) => <ReviewsScreen w={w} en={en} h={h} paused={paused} ctl={ctl} /> });
+  if (w.reviews.length) S.push({ id: "reviews", render: (h, paused, ctl) => <ReviewsScreen w={w} en={en} h={h} paused={paused} ctl={ctl} /> });
   if (w.worst) S.push({ id: "worst", render: (h) => (<>
     <Kicker h={h}>{en ? "The lowest rating" : "A pior nota"}</Kicker>
     <div style={{ display: "flex", gap: 16, alignItems: "flex-end" }}><div className="wr-a"><Cover it={w.worst} w={130} h={195} /></div><Count n={w.worst.rating} size={130} /></div>
@@ -539,7 +536,6 @@ export function WrappedView({ library, lang, name = "", onClose }) {
   const [paused, setPaused] = useState(false);
   const [frozen, setFrozen] = useState(false);
   const held = useRef(0);
-  const auto = useMemo(() => !reduced(), []);
   const last = screens.length - 1;
   const go = useCallback((d) => { setDir(d); setFrozen(false); setI(x => Math.min(last, Math.max(0, x + d))); }, [last]);
   const freeze = useCallback(() => setFrozen(true), []);
@@ -553,7 +549,11 @@ export function WrappedView({ library, lang, name = "", onClose }) {
     return () => { window.removeEventListener("keydown", k); document.body.style.overflow = prev; };
   }, [go, onClose]);
 
-  const h = useCoverHue(screens[i]?.hero, HUES[i % HUES.length]);
+  const [hueOv, setHueOv] = useState(null);
+  const hCover = useCoverHue(screens[i]?.hero, HUES[i % HUES.length]);
+  const onFinal = screens[i]?.id === "final";
+  const h = onFinal && hueOv != null ? hueOv : hCover;
+  const shuffleHue = () => setHueOv(() => { let n; do { n = Math.floor(Math.random() * 360); } while (Math.abs(((n - h + 540) % 360) - 180) < 40); return n; });
   // Telemóveis baixos: mede o conteúdo de cada ecrã e encolhe só o necessário para caber sem scroll
   const boxRef = useRef(null), bodyRef = useRef(null);
   useLayoutEffect(() => {
@@ -582,12 +582,14 @@ export function WrappedView({ library, lang, name = "", onClose }) {
         <Backdrop src={screens[i]?.hero} h={h} covers={w.covers} seed={i} />
         <div style={{ position: "absolute", left: 12, right: 12, top: "calc(10px + env(safe-area-inset-top))", display: "flex", gap: 4, zIndex: 2 }}>
           {screens.map((s, n) => <div key={s.id} style={{ flex: 1, height: 3, borderRadius: 2, background: "rgba(255,255,255,0.22)", overflow: "hidden" }}>
-            {n < i || (n === i && (!auto || n === last)) ? <div style={{ height: "100%", background: "rgba(255,255,255,0.92)" }} />
-              : n === i ? <div key={i} onAnimationEnd={() => go(1)} style={{ height: "100%", background: "rgba(255,255,255,0.92)", transformOrigin: "left", animation: `wrFill ${(s.ms || 7000) / 1000}s linear both`, animationPlayState: paused || frozen ? "paused" : "running" }} /> : null}
+            {n <= i ? <div style={{ height: "100%", background: "rgba(255,255,255,0.92)" }} /> : null}
           </div>)}
         </div>
         <button type="button" aria-label={en ? "Close" : "Fechar"} onClick={(e) => { e.stopPropagation(); onClose(); }}
           style={{ position: "absolute", right: 10, top: "calc(22px + env(safe-area-inset-top))", zIndex: 3, width: 40, height: 40, borderRadius: 8, border: "none", background: "rgba(0,0,0,0.3)", color: "#fff", cursor: "pointer", fontSize: 20, lineHeight: 1 }}>×</button>
+        {onFinal && <button type="button" aria-label={en ? "Change colour" : "Trocar cor"} title={en ? "Change colour" : "Trocar cor"} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); shuffleHue(); }}
+          style={{ position: "absolute", right: 56, top: "calc(22px + env(safe-area-inset-top))", zIndex: 3, width: 40, height: 40, borderRadius: 8, border: "none", background: "rgba(0,0,0,0.18)", color: "rgba(255,255,255,0.7)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" /></svg></button>}
         <div ref={boxRef} style={{ position: "absolute", inset: 0, padding: "calc(70px + env(safe-area-inset-top)) 26px calc(40px + env(safe-area-inset-bottom))", boxSizing: "border-box", overflowY: "auto", display: "flex", flexDirection: "column", justifyContent: "center" }}>
           {w.isEmpty
             ? <div><Kicker h={225}>TrackAll Wrapped {w.year}</Kicker><Sub>{en ? "No titles completed with a date this year yet." : "Ainda não tens títulos completados com data neste ano."}</Sub></div>
