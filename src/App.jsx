@@ -10,6 +10,7 @@ import { MEDIA_TYPES, STATUS_OPTIONS, mediaLabel } from './config/constants';
 import { MAX_FAVORITES_PER_TYPE } from './config/limits';
 import { lazyNamed, prefetchIdle } from './lib/lazyNamed';
 import { wrappedEnabled } from './lib/wrappedAccess';
+import { parseRoute, buildHash } from './lib/routes';
 import { isColorDark, accentShade } from './config/theme';
 import { imageLuminance, imageStats, needsLegibility, legibleTheme, isLightOverlay, LEGIBLE_MIN_OVERLAY, overlayAlpha, isDarkLum, hexRgb, relLum, onAccent as onAccentColor } from './lib/contrast';
 import { appBgPaint } from './lib/bannerColors';
@@ -141,7 +142,8 @@ export default function TrackAll() {
   libraryRef.current = library;
   const [tmdbKey, setTmdbKey] = useState(DEFAULT_TMDB_KEY);
   const [workerUrl, setWorkerUrl] = useState(DEFAULT_WORKER_URL);
-  const [view, setView] = useState("home");
+  const TAB_IDS = useMemo(() => MEDIA_TYPES.map(t => t.id), []);
+  const [view, setView] = useState(() => { try { return parseRoute(window.location.hash, MEDIA_TYPES.map(t => t.id))?.view || "home"; } catch { return "home"; } });
   // Vistas pesadas só montam na 1.ª visita (depois ficam montadas, escondidas) — menos JS no arranque
   const seen = useRef({ home: true });
   seen.current[view] = true;
@@ -1107,6 +1109,42 @@ export default function TrackAll() {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, [isMobileDevice]);
+
+  // ── Endereço = separador atual (#/biblioteca/anime, #/perfil, …) ──
+  // Ao abrir um link já pronto, a biblioteca abre no tipo do endereço
+  useEffect(() => {
+    const r = parseRoute(window.location.hash, TAB_IDS);
+    if (r?.view === "library") setActiveTab(r.tab);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Estado → endereço: no PC cada mudança de separador é uma entrada no histórico (Voltar/Avançar funcionam);
+  // no telemóvel só atualiza o endereço, porque o botão Voltar já tem o comportamento próprio acima.
+  const urlReady = useRef(false);
+  useEffect(() => {
+    if (!user && !demoMode) return;
+    const hash = buildHash(view, activeTab);
+    if (hash === null) return;
+    if (!urlReady.current) { urlReady.current = true; return; } // 1.ª vez: o endereço de entrada manda (e hashes alheios ficam como estão)
+    const cur = window.location.hash;
+    const curR = parseRoute(cur, TAB_IDS);
+    const curNorm = curR ? buildHash(curR.view, curR.tab || "all") : cur;
+    if (curNorm === hash) return;
+    const url = window.location.pathname + window.location.search + hash;
+    const sameLib = curR?.view === "library" && view === "library";
+    try { if (isMobileDevice || sameLib) window.history.replaceState(window.history.state, "", url); else window.history.pushState({ trackall: true }, "", url); } catch {}
+  }, [view, activeTab, user, demoMode, isMobileDevice, TAB_IDS]);
+  // Endereço → estado (PC: botões Voltar/Avançar do browser ou endereço editado)
+  useEffect(() => {
+    if (isMobileDevice) return undefined;
+    const onPop = () => {
+      const r = parseRoute(window.location.hash, TAB_IDS);
+      if (!r) return;
+      setSelectedItem(null);
+      setView(r.view);
+      if (r.view === "library") setActiveTab(r.tab);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [isMobileDevice, TAB_IDS]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Barra de topo: transparente no topo da página (mesmo fundo), vidro só depois de deslizar
   const [navScrolled, setNavScrolled] = useState(false);
