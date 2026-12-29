@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { parseRoute, buildHash } from "./routes";
 
-const tabs = ["anime", "manga", "filmes"];
+const tabs = ["anime", "manga", "filmes", "jogos", "visualnovels"];
 
 describe("endereço ↔ separador", () => {
   it("início, biblioteca e perfil", () => {
@@ -10,6 +10,17 @@ describe("endereço ↔ separador", () => {
     expect(parseRoute("#/profile", tabs)).toEqual({ view: "profile", tab: null });
     expect(parseRoute("#/library", tabs)).toEqual({ view: "library", tab: "all" });
     expect(parseRoute("#/library/anime", tabs)).toEqual({ view: "library", tab: "anime" });
+  });
+  it("tipos em inglês no endereço (ids internos em português)", () => {
+    expect(parseRoute("#/library/games", tabs)).toEqual({ view: "library", tab: "jogos" });
+    expect(parseRoute("#/library/movies", tabs)).toEqual({ view: "library", tab: "filmes" });
+    expect(parseRoute("#/library/visual-novels", tabs)).toEqual({ view: "library", tab: "visualnovels" });
+    expect(buildHash("library", "jogos")).toBe("#/library/games");
+    expect(buildHash("library", "visualnovels")).toBe("#/library/visual-novels");
+    expect(buildHash("library", "anime")).toBe("#/library/anime");
+  });
+  it("links antigos com o id em português continuam a abrir", () => {
+    expect(parseRoute("#/library/jogos", tabs)).toEqual({ view: "library", tab: "jogos" });
   });
   it("tipo desconhecido na biblioteca cai para «todos»", () => {
     expect(parseRoute("#/library/xyz", tabs)).toEqual({ view: "library", tab: "all" });
