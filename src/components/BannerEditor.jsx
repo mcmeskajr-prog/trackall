@@ -57,9 +57,6 @@ export function BannerEditor({ url, style, onStyle, onFile, onRemove, uploading,
           {picker && <ColorPicker value={style.c || (palette?.[0]?.hex) || "808080"} onChange={(hex) => set("c", hex)} suggestions={PICKER_SUGGESTIONS} lang={lang} />}
           {slider("m", en ? "Tint strength" : "Mistura da cor", 0, 100, (v) => `${v}%`)}
           </>)}
-          {slider("d", en ? "Darken towards the bottom" : "Escurecer ao descer", 0, 100, (v) => v === 0 ? (en ? "none" : "nada") : `${v}%`)}
-          {slider("b", en ? "Brightness" : "Brilho", 60, 140, (v) => `${v}%`)}
-          <button type="button" onClick={() => onStyle({ c: "", m: 70, d: 55, b: 100, a: 1, g: style.g, fx: 50, fy: 50, z: 100 })} style={{ ...btn, marginTop: 12, fontSize: 11.5, padding: "6px 12px", color: muted }}>{en ? "Reset style" : "Repor estilo"}</button>
           </div>
           </BannerFraming>
           <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
