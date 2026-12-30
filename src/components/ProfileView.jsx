@@ -548,7 +548,7 @@ export function ProfileView(props) {
       {/* Layout novo do PC: banner + identidade (em todos os separadores, menos Definições, que mantém o cabeçalho antigo) */}
       {v2 && profileTab !== "definicoes" && (
         <ProfileHeaderPC profile={profile} avatar={currentAvatar} items={items}
-          onEdit={() => setPersonalizing(true)} onSettings={() => setProfileTab("definicoes")} onFilter={onOpenLibrary} panelBg={panelBg ? computedPanelBg : null} />
+          onEdit={isMobileDevice ? () => setPersonalizing(true) : openEditModal} onSettings={() => setProfileTab("definicoes")} onFilter={onOpenLibrary} panelBg={panelBg ? computedPanelBg : null} />
       )}
 
       {/* Perfil sem moldura: banner a toda a largura, depois os separadores */}
