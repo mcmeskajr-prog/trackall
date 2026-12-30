@@ -30,3 +30,15 @@ describe("altura do banner", () => {
     expect(old.ph).toBeUndefined(); expect(bannerHeight(old, "pc")).toBe(156);
   });
 });
+
+describe("modo Esbater do banner (es)", () => {
+  it("vai e volta no fragmento do URL", () => {
+    const joined = joinBanner("https://x/y.jpg", { ...DEFAULT_BANNER_STYLE, es: 1 });
+    expect(joined).toContain("es=1");
+    expect(splitBanner(joined).style.es).toBe(1);
+  });
+  it("sem es continua igual: URL limpo e sem a chave", () => {
+    expect(joinBanner("https://x/y.jpg", { ...DEFAULT_BANNER_STYLE })).toBe("https://x/y.jpg");
+    expect(splitBanner("https://x/y.jpg#mx=70&dk=55&br=100").style.es).toBeUndefined();
+  });
+});
