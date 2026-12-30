@@ -6,7 +6,7 @@ import { BannerEditor } from "./BannerEditor";
 // «Editar perfil» no PC (layout novo): só a foto e o banner (com zoom e posição). Nome, bio e e-mail ficam numa secção recolhida.
 // Portal para o body: o ProfileView vive dentro de um ancestral com transform (ver DEV_GUIDE).
 export function EditProfileModal({ lang, avatar, onAvatarFile, uploadingImage, uploadError, bannerUrl, bannerStyle, onBannerStyle, onBannerFile, onBannerRemove,
-  hideBannerMobile, onHideBannerMobile, name, onName, bio, onBio, saving, onSave, onClose }) {
+  hideBannerMobile, onHideBannerMobile, onBannerPickUrl, pickerData, name, onName, bio, onBio, saving, onSave, onClose }) {
   const { accent, darkMode } = useTheme();
   const en = lang === "en";
   const fileRef = useRef(null);
@@ -41,7 +41,7 @@ export function EditProfileModal({ lang, avatar, onAvatarFile, uploadingImage, u
           </div>
 
           <BannerEditor url={bannerUrl} style={bannerStyle} onStyle={onBannerStyle} onFile={onBannerFile} onRemove={onBannerRemove}
-            uploading={uploadingImage === "banner"} hide={hideBannerMobile} onHide={onHideBannerMobile} lang={lang} avatar={avatar} name={name} />
+            uploading={uploadingImage === "banner"} hide={hideBannerMobile} onHide={onHideBannerMobile} lang={lang} avatar={avatar} name={name} onPickUrl={onBannerPickUrl} pickerData={pickerData} />
 
           <details style={box}>
             <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 800 }}>{en ? "Name and bio" : "Nome e bio"}</summary>
