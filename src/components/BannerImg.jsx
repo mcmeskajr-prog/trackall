@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { bannerFit } from "../lib/bannerColors";
+import { bannerFit, esbaterWidth } from "../lib/bannerColors";
 
 // Imagem do banner. Dois modos:
 //  · Preencher (por defeito): a imagem cobre o banner todo, cortada pelo enquadramento (foco + zoom).
@@ -17,7 +17,7 @@ export function BannerImg({ url, st, device = "pc", filter, crossOrigin: co = "a
   if (!st?.es) {
     return <img src={url} alt="" decoding="async" crossOrigin={crossOrigin} onError={onError} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", ...fit, display: "block", filter, pointerEvents: "none" }} />;
   }
-  const w = device === "mobile" ? 72 : 62; // largura da parte nítida (% do banner)
+  const w = esbaterWidth(st, device); // largura da parte nítida (% do banner)
   const edge = "linear-gradient(90deg, transparent 0%, #000 24%, #000 76%, transparent 100%)";
   const blurred = [filter, "blur(22px)", "brightness(0.6)", "saturate(1.15)"].filter(Boolean).join(" ");
   return (

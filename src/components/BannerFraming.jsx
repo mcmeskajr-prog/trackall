@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
-import { bannerFilter, bannerHeight, BANNER_H, BANNER_REF_W } from "../lib/bannerColors";
+import { bannerFilter, bannerHeight, BANNER_H, BANNER_REF_W, esbaterWidth } from "../lib/bannerColors";
 import { BannerImg } from "./BannerImg";
 
 // Enquadramento do banner: seletor PC | Telemóvel, pré-visualização que se arrasta com o dedo/rato e zoom.
@@ -39,7 +39,7 @@ export function BannerFraming({ url, style, onStyle, lang, initialDevice = "pc",
   const hv = bannerHeight(style, dev);
   const area = mob ? BANNER_REF_W.mobile : BANNER_REF_W.pc;   // o banner real mantém esta proporção em qualquer ecrã
   const es = !!style.es;
-  const pw = es ? fw * (mob ? 0.72 : 0.62) : fw;   // largura da parte nítida: no modo Esbater é só uma parte do banner
+  const pw = es ? fw * esbaterWidth(style, dev) / 100 : fw;   // largura da parte nítida: no modo Esbater é só uma parte do banner
   const band = Math.max(24, Math.round(hv * fw / area));
   const H = Math.max(mob ? 150 : 128, band + 28), bandTop = Math.round((H - band) / 2);
   const setH = (v) => onStyle({ ...style, [hkey]: v === cfg.def ? undefined : v });
@@ -84,6 +84,11 @@ export function BannerFraming({ url, style, onStyle, lang, initialDevice = "pc",
         <span aria-hidden="true" style={{ color: muted, fontSize: 11 }}>{more ? "▾" : "▸"}</span>{en ? "More adjustments" : "Mais ajustes"}
       </button>
       {more && (<div>
+      {es && (<div style={{ marginTop: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: muted, marginBottom: 6 }}><span>{en ? "Sharp area" : "Parte nítida"}</span><span style={{ color: text, fontWeight: 700 }}>{esbaterWidth(style, dev)}%</span></div>
+        <input type="range" min={30} max={95} value={esbaterWidth(style, dev)} onChange={(e) => { const v = Number(e.target.value); const d = mob ? 72 : 62; const { ew: _w, ...rest } = style; onStyle(v === d ? rest : { ...rest, ew: v }); }} aria-label={en ? "Sharp area" : "Parte nítida"} style={{ width: "100%", accentColor: accent, display: "block" }} />
+        <div style={{ fontSize: 11.5, color: muted, marginTop: 4 }}>{en ? "Smaller = more fade on the sides." : "Menor = mais esbatimento nos lados."}</div>
+      </div>)}
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
         <button type="button" aria-label="−" onClick={() => write(fx, fy, Math.max(100, z - 10))} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${line}`, background: "transparent", color: text, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>−</button>
         <input type="range" min={100} max={250} value={z} onChange={(e) => write(fx, fy, Number(e.target.value))} aria-label="Zoom" style={{ flex: 1, accentColor: accent }} />

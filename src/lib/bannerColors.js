@@ -13,6 +13,8 @@ export const BANNER_H = {
   pc: { def: 156, min: 100, max: 400, marks: [["Baixo", "Low", 110], ["Médio", "Medium", 156], ["Alto", "High", 210], ["Muito alto", "Very high", 300], ["Máximo", "Max", 390]] },
   mobile: { def: 184, min: 100, max: 260, marks: [["Baixo", "Low", 120], ["Médio", "Medium", 184], ["Alto", "High", 230]] },
 };
+// Largura da parte nítida no modo Esbater (% do banner): a escolhida (ew) ou a de cada aparelho
+export const esbaterWidth = (style, device = "pc") => { const v = Number(style?.ew); return Number.isFinite(v) && style?.ew != null ? clamp(Math.round(v), 30, 95) : device === "mobile" ? 72 : 62; };
 export const bannerHeight = (style, device = "pc") => {
   const c = device === "mobile" ? BANNER_H.mobile : BANNER_H.pc;
   const v = device === "mobile" ? style?.mh : style?.ph;
@@ -35,14 +37,14 @@ export function splitBanner(str) {
   const q = new URLSearchParams(str.slice(i + 1));
   const num = (k, def, a, b) => { const v = Number(q.get(k)); return q.has(k) && Number.isFinite(v) ? clamp(v, a, b) : def; };
   const tc = (q.get("tc") || "").replace("#", "");
-  return { url, style: { c: isHex(tc) ? tc.toLowerCase() : "", m: num("mx", 70, 0, 100), d: num("dk", 55, 0, 100), b: num("br", 100, 60, 140), a: q.get("ac") === "0" ? 0 : 1, g: q.get("bg") === "0" ? 0 : 1, fx: num("fx", 50, 0, 100), fy: num("fy", 50, 0, 100), z: num("zm", 100, 100, 250), ...(q.get("hp") === "1" ? { hpc: true } : {}), ...(q.get("es") === "1" ? { es: 1 } : {}), ...(q.has("ph") ? { ph: num("ph", BANNER_H.pc.def, BANNER_H.pc.min, BANNER_H.pc.max) } : {}), ...(q.has("mh") ? { mh: num("mh", BANNER_H.mobile.def, BANNER_H.mobile.min, BANNER_H.mobile.max) } : {}), ...(q.has("mfx") || q.has("mfy") || q.has("mzm") ? { mfx: num("mfx", 50, 0, 100), mfy: num("mfy", 50, 0, 100), mz: num("mzm", 100, 100, 250) } : {}) } };
+  return { url, style: { c: isHex(tc) ? tc.toLowerCase() : "", m: num("mx", 70, 0, 100), d: num("dk", 55, 0, 100), b: num("br", 100, 60, 140), a: q.get("ac") === "0" ? 0 : 1, g: q.get("bg") === "0" ? 0 : 1, fx: num("fx", 50, 0, 100), fy: num("fy", 50, 0, 100), z: num("zm", 100, 100, 250), ...(q.get("hp") === "1" ? { hpc: true } : {}), ...(q.get("es") === "1" ? { es: 1 } : {}), ...(q.has("ew") ? { ew: num("ew", 62, 30, 95) } : {}), ...(q.has("ph") ? { ph: num("ph", BANNER_H.pc.def, BANNER_H.pc.min, BANNER_H.pc.max) } : {}), ...(q.has("mh") ? { mh: num("mh", BANNER_H.mobile.def, BANNER_H.mobile.min, BANNER_H.mobile.max) } : {}), ...(q.has("mfx") || q.has("mfy") || q.has("mzm") ? { mfx: num("mfx", 50, 0, 100), mfy: num("mfy", 50, 0, 100), mz: num("mzm", 100, 100, 250) } : {}) } };
 }
 
 export function joinBanner(url, style) {
   if (!url) return "";
   if (url.startsWith("data:")) return url; // base64 não leva fragmento (o upload tenta sempre devolver URL)
   const s = { ...DEFAULT_BANNER_STYLE, ...(style || {}) };
-  const isDefault = !s.c && s.m === 70 && s.d === 55 && s.b === 100 && s.a !== 0 && s.g !== 0 && s.fx === 50 && s.fy === 50 && s.z === 100 && s.mfx == null && !s.hpc && !s.es && bannerHeight(s, "pc") === BANNER_H.pc.def && bannerHeight(s, "mobile") === BANNER_H.mobile.def;
+  const isDefault = !s.c && s.m === 70 && s.d === 55 && s.b === 100 && s.a !== 0 && s.g !== 0 && s.fx === 50 && s.fy === 50 && s.z === 100 && s.mfx == null && !s.hpc && !s.es && s.ew == null && bannerHeight(s, "pc") === BANNER_H.pc.def && bannerHeight(s, "mobile") === BANNER_H.mobile.def;
   if (isDefault) return url;
   const p = [];
   if (s.c) p.push(`tc=${s.c.replace("#", "")}`);
@@ -52,6 +54,7 @@ export function joinBanner(url, style) {
   if (s.fx !== 50 || s.fy !== 50) p.push(`fx=${Math.round(s.fx)}`, `fy=${Math.round(s.fy)}`);
   if (s.z !== 100) p.push(`zm=${Math.round(s.z)}`);
   if (s.hpc) p.push("hp=1"); // banner escondido no PC
+  if (s.ew != null) p.push(`ew=${Math.round(s.ew)}`); // largura da parte nítida no modo Esbater (%)
   if (s.es) p.push("es=1"); // modo «Esbater»: imagem nítida ao centro e o resto desfocado
   if (s.ph != null && bannerHeight(s, "pc") !== BANNER_H.pc.def) p.push(`ph=${bannerHeight(s, "pc")}`);
   if (s.mh != null && bannerHeight(s, "mobile") !== BANNER_H.mobile.def) p.push(`mh=${bannerHeight(s, "mobile")}`);
