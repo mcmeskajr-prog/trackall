@@ -65,3 +65,15 @@ describe("largura da parte nítida do Esbater (ew)", () => {
     expect(esbaterWidth({ ew: 500 }, "pc")).toBe(95);
   });
 });
+
+describe("styleForNewBanner (o fundo não muda sozinho)", () => {
+  it("com Cor ou wallpaper, o primeiro banner não segue o fundo", async () => {
+    const { styleForNewBanner, tintFromAccent } = await import("./bannerColors");
+    const st = { ...DEFAULT_BANNER_STYLE };
+    const accent = "#4f7cf0";
+    expect(styleForNewBanner(st, { hadBanner: false, bgColor: "#101010", bgImage: "", accent }).g).toBe(0);
+    expect(styleForNewBanner(st, { hadBanner: false, bgColor: tintFromAccent(accent).bg, bgImage: "x.png", accent }).g).toBe(0);
+    expect(styleForNewBanner(st, { hadBanner: false, bgColor: tintFromAccent(accent).bg, bgImage: "", accent }).g).toBe(1);
+    expect(styleForNewBanner(st, { hadBanner: true, bgColor: "#101010", bgImage: "", accent }).g).toBe(1);
+  });
+});

@@ -19,7 +19,7 @@ import { BannerPageTint } from "./BannerHero";
 import { ProfileHeaderPC } from "./ProfileHeaderPC";
 import { FeaturedCardPC } from "./FeaturedCardPC";
 import { useUiPref } from "../lib/uiPrefs";
-import { splitBanner, joinBanner, extractPalette, bannerAccentHex, tintFromAccent } from "../lib/bannerColors";
+import { splitBanner, joinBanner, extractPalette, bannerAccentHex, tintFromAccent, styleForNewBanner } from "../lib/bannerColors";
 import { CollectionCard } from "./CollectionCard";
 import { TierListCard } from "./TierListCard";
 import { RecentSection } from "./RecentSection";
@@ -201,7 +201,7 @@ export function ProfileView(props) {
   };
   const handleSave = async () => {
     const prev = profile, prevAccent = accent;
-    await onUpdateProfile({ ...profile, name, bio, avatar: avatarPreview, banner: joinBanner(bannerUrl, bannerStyle), hideBannerMobile });
+    await onUpdateProfile({ ...profile, name, bio, avatar: avatarPreview, banner: joinBanner(bannerUrl, styleForNewBanner(bannerStyle, { hadBanner: !!splitBanner(profile.banner).url, bgColor: (bgSeparateDevices ? bgColorMobile : bgColor) || bgColor, bgImage: bgSeparateDevices ? bgImageMobile : bgImage, accent })), hideBannerMobile });
     setEditing(false); setShowEditModal(false);
     let accentChanged = false;
     // Uma só cor para tudo: a cor do banner passa a ser a cor de destaque da app (e fica guardada no perfil)
