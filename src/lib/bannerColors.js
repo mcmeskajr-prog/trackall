@@ -40,6 +40,14 @@ export function splitBanner(str) {
   return { url, style: { c: isHex(tc) ? tc.toLowerCase() : "", m: num("mx", 70, 0, 100), d: num("dk", 55, 0, 100), b: num("br", 100, 60, 140), a: q.get("ac") === "0" ? 0 : 1, g: q.get("bg") === "0" ? 0 : 1, fx: num("fx", 50, 0, 100), fy: num("fy", 50, 0, 100), z: num("zm", 100, 100, 250), ...(q.get("hp") === "1" ? { hpc: true } : {}), ...(q.get("es") === "1" ? { es: 1 } : {}), ...(q.has("ew") ? { ew: num("ew", 62, 30, 95) } : {}), ...(q.has("ph") ? { ph: num("ph", BANNER_H.pc.def, BANNER_H.pc.min, BANNER_H.pc.max) } : {}), ...(q.has("mh") ? { mh: num("mh", BANNER_H.mobile.def, BANNER_H.mobile.min, BANNER_H.mobile.max) } : {}), ...(q.has("mfx") || q.has("mfy") || q.has("mzm") ? { mfx: num("mfx", 50, 0, 100), mfy: num("mfy", 50, 0, 100), mz: num("mzm", 100, 100, 250) } : {}) } };
 }
 
+// Primeiro banner (ou banner depois de removido): o fundo só passa a seguir o banner («Automático») se já estava no automático
+// (sem wallpaper e com o fundo igual ao tom da cor de destaque). Com «Cor» ou wallpaper escolhidos, o fundo fica como está (bg=0).
+export function styleForNewBanner(style, { hadBanner, bgColor, bgImage, accent } = {}) {
+  if (hadBanner) return style;
+  const auto = !bgImage && String(bgColor || "").toLowerCase() === String(tintFromAccent(accent).bg).toLowerCase();
+  return auto ? style : { ...style, g: 0 };
+}
+
 export function joinBanner(url, style) {
   if (!url) return "";
   if (url.startsWith("data:")) return url; // base64 não leva fragmento (o upload tenta sempre devolver URL)
