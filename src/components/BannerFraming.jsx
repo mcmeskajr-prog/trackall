@@ -84,26 +84,30 @@ export function BannerFraming({ url, style, onStyle, lang, initialDevice = "pc",
         <span aria-hidden="true" style={{ color: muted, fontSize: 11 }}>{more ? "▾" : "▸"}</span>{en ? "More adjustments" : "Mais ajustes"}
       </button>
       {more && (<div>
-      {es && (<div style={{ marginTop: 12 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: muted, marginBottom: 6 }}><span>{en ? "Sharp area" : "Parte nítida"}</span><span style={{ color: text, fontWeight: 700 }}>{esbaterWidth(style, dev)}%</span></div>
-        <input type="range" min={30} max={95} value={esbaterWidth(style, dev)} onChange={(e) => { const v = Number(e.target.value); const d = mob ? 72 : 62; const { ew: _w, ...rest } = style; onStyle(v === d ? rest : { ...rest, ew: v }); }} aria-label={en ? "Sharp area" : "Parte nítida"} style={{ width: "100%", accentColor: accent, display: "block" }} />
-        <div style={{ fontSize: 11.5, color: muted, marginTop: 4 }}>{en ? "Smaller = more fade on the sides." : "Menor = mais esbatimento nos lados."}</div>
-      </div>)}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
-        <button type="button" aria-label="−" onClick={() => write(fx, fy, Math.max(100, z - 10))} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${line}`, background: "transparent", color: text, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>−</button>
-        <input type="range" min={100} max={250} value={z} onChange={(e) => write(fx, fy, Number(e.target.value))} aria-label="Zoom" style={{ flex: 1, accentColor: accent }} />
-        <button type="button" aria-label="+" onClick={() => write(fx, fy, Math.min(250, z + 10))} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${line}`, background: "transparent", color: text, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>+</button>
-        <span style={{ width: 42, textAlign: "right", fontSize: 12.5, fontWeight: 800, color: accent }}>{Math.round(z)}%</span>
-      </div>
-      <div style={{ marginTop: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: muted, marginBottom: 6 }}><span>{en ? "Height" : "Altura"}</span><span style={{ color: text, fontWeight: 700 }}>{hv} px</span></div>
-        <input type="range" min={cfg.min} max={cfg.max} step={2} value={hv} onChange={(e) => setH(Number(e.target.value))} aria-label={en ? "Banner height" : "Altura do banner"} style={{ width: "100%", accentColor: accent, display: "block" }} />
-        <div style={{ position: "relative", height: 20, marginTop: 2 }}>
-          {cfg.marks.map(([pt, enL, v]) => (
-            <button key={v} type="button" onClick={() => setH(v)} style={{ position: "absolute", left: `${((v - cfg.min) / (cfg.max - cfg.min)) * 100}%`, transform: "translateX(-50%)", top: 0, padding: "2px 4px", border: "none", background: "none", fontFamily: "inherit", fontSize: 10.5, fontWeight: hv === v ? 800 : 500, color: hv === v ? text : muted, cursor: "pointer" }}>{en ? enL : pt}</button>
-          ))}
-        </div>
-      </div>
+      {(() => {
+        // Cada barra tem o mesmo formato: nome à esquerda, valor à direita, barra por baixo
+        const rng = { width: "100%", accentColor: accent, display: "block", margin: 0 };
+        const sharp = esbaterWidth(style, dev), fade = 100 - sharp, defSharp = mob ? 72 : 62;
+        return (<>
+          <BarRow muted={muted} text={text} label="Zoom" value={`${Math.round(z)}%`} gap={16}>
+            <input type="range" min={100} max={250} value={z} onChange={(e) => write(fx, fy, Number(e.target.value))} aria-label="Zoom" style={rng} />
+          </BarRow>
+          <BarRow muted={muted} text={text} label={en ? "Height" : "Altura"} value={`${hv} px`}>
+            <input type="range" min={cfg.min} max={cfg.max} step={2} value={hv} onChange={(e) => setH(Number(e.target.value))} aria-label={en ? "Banner height" : "Altura do banner"} style={rng} />
+            <div style={{ position: "relative", height: 20, marginTop: 2 }}>
+              {cfg.marks.map(([pt, enL, v]) => (
+                <button key={v} type="button" onClick={() => setH(v)} style={{ position: "absolute", left: `${((v - cfg.min) / (cfg.max - cfg.min)) * 100}%`, transform: "translateX(-50%)", top: 0, padding: "2px 4px", border: "none", background: "none", fontFamily: "inherit", fontSize: 10.5, fontWeight: hv === v ? 800 : 500, color: hv === v ? text : muted, cursor: "pointer" }}>{en ? enL : pt}</button>
+              ))}
+            </div>
+          </BarRow>
+          {es && (
+            <BarRow muted={muted} text={text} label={en ? "Fade" : "Esbatimento"} value={`${fade}%`}>
+              <input type="range" min={5} max={70} value={fade} onChange={(e) => { const v = 100 - Number(e.target.value); const { ew: _w, ...rest } = style; onStyle(v === defSharp ? rest : { ...rest, ew: v }); }} aria-label={en ? "Fade" : "Esbatimento"} style={rng} />
+            </BarRow>
+          )}
+          <div style={{ marginTop: 20, borderTop: `1px solid ${line}` }} />
+        </>);
+      })()}
       <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14, cursor: "pointer" }}>
         <input type="checkbox" checked={shown} onChange={(e) => setShown(e.target.checked)} style={{ width: 18, height: 18, accentColor: accent }} />
         <span style={{ fontSize: 13, color: muted }}>{en ? "Show banner" : "Mostrar banner"}</span>
@@ -113,6 +117,16 @@ export function BannerFraming({ url, style, onStyle, lang, initialDevice = "pc",
       )}
       {children}
       </div>)}
+    </div>
+  );
+}
+
+// Uma barra do «Mais ajustes»: nome à esquerda, valor à direita, barra por baixo (fora do componente para não remontar a barra ao arrastar)
+function BarRow({ label, value, children, gap = 22, muted, text }) {
+  return (
+    <div style={{ marginTop: gap }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 6 }}><span style={{ color: muted, fontWeight: 600 }}>{label}</span><span style={{ color: text, fontWeight: 800 }}>{value}</span></div>
+      {children}
     </div>
   );
 }
