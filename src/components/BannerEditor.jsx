@@ -2,15 +2,17 @@ import { useRef, useState } from "react";
 import { ColorPicker, PICKER_SUGGESTIONS } from "./ColorPicker";
 import { useTheme } from "../contexts/ThemeContext";
 import { BannerFraming } from "./BannerFraming";
+import { BannerImagePicker } from "./BannerImagePicker";
 import { useBannerPalette } from "../lib/bannerColors";
 
 // Editor do banner (no "Editar perfil"): imagem, cores tiradas do banner, e 3 controlos.
 // A pré-visualização é o mesmo componente que o perfil usa no telemóvel → o que vês é o que fica.
-export function BannerEditor({ url, style, onStyle, onFile, onRemove, uploading, hide, onHide, lang, avatar, name }) {
+export function BannerEditor({ url, style, onStyle, onFile, onRemove, uploading, hide, onHide, lang, avatar, name, onPickUrl, pickerData }) {
   const { accent, darkMode, isMobileDevice } = useTheme();
   const en = lang === "en";
   const fileRef = useRef();
   const [picker, setPicker] = useState(false);
+  const [pickItems, setPickItems] = useState(false); // seletor «Dos meus itens»
   const palette = useBannerPalette(url);
   const line = darkMode ? "#30363d" : "#e2e8f0";
   const muted = darkMode ? "#8b949e" : "#64748b";
@@ -29,7 +31,10 @@ export function BannerEditor({ url, style, onStyle, onFile, onRemove, uploading,
       <div style={{ fontSize: 13, fontWeight: 800, color: text, marginBottom: 4 }}>{en ? "Banner" : "Banner"}</div>
       <input type="file" accept="image/*" ref={fileRef} onChange={(e) => { onFile(e); e.target.value = ""; }} style={{ display: "none" }} />
       {!url ? (
-        <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} style={{ ...btn, width: "100%", padding: "22px 10px", borderStyle: "dashed", color: muted }}>{uploading ? (en ? "Uploading…" : "A enviar…") : (en ? "+ Add banner image" : "+ Adicionar imagem de banner")}</button>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} style={{ ...btn, flex: 1, padding: "22px 10px", borderStyle: "dashed", color: muted }}>{uploading ? (en ? "Uploading…" : "A enviar…") : (en ? "+ Add banner image" : "+ Adicionar imagem de banner")}</button>
+          {onPickUrl && <button type="button" onClick={() => setPickItems(true)} style={{ ...btn, flex: 1, padding: "22px 10px", borderStyle: "dashed", color: muted }}>{en ? "+ From my items" : "+ Dos meus itens"}</button>}
+        </div>
       ) : (
         <>
           <BannerFraming url={url} style={style} onStyle={onStyle} lang={lang} hideMobile={hide} onHideMobile={onHide} >
@@ -60,11 +65,13 @@ export function BannerEditor({ url, style, onStyle, onFile, onRemove, uploading,
           </div>
           </BannerFraming>
           <div style={{ display: "flex", gap: 8, marginTop: 14, flexWrap: "wrap" }}>
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} style={btn}>{uploading ? (en ? "Uploading…" : "A enviar…") : (en ? "Change image" : "Trocar imagem")}</button>
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading} style={btn}>{uploading ? (en ? "Uploading…" : "A enviar…") : (en ? "Upload image" : "Carregar imagem")}</button>
+            {onPickUrl && <button type="button" onClick={() => setPickItems(true)} style={btn}>{en ? "From my items" : "Dos meus itens"}</button>}
             <button type="button" onClick={onRemove} style={{ ...btn, color: "#f87171", borderColor: "#ef444455" }}>{en ? "Remove" : "Remover"}</button>
           </div>
         </>
       )}
+      {pickItems && <BannerImagePicker lang={lang} onClose={() => setPickItems(false)} onPick={(u) => { setPickItems(false); onPickUrl(u); }} {...(pickerData || {})} />}
     </div>
   );
 }

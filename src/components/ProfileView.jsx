@@ -153,6 +153,9 @@ export function ProfileView(props) {
   };
 
   // Banner: sem recorte fixo. Vai a imagem inteira (até 2400 px) e o enquadramento escolhe-se com o ponto focal no editor.
+  // Imagem escolhida entre as dos itens: fica só o endereço (nada é enviado); o enquadramento volta ao centro e ao modo Preencher, porque são imagens largas
+  const pickBannerUrl = (u) => { setBannerPreview(u); setBannerUrl(u); setBannerStyle((st) => { const { mfx, mfy, mz, es, ...rest } = st; return { ...rest, fx: 50, fy: 50, z: 100 }; }); };
+  const pickerData = { hallOfFame, favorites, tmdbKey, workerUrl };
   const handleBannerFile = async (e) => {
     const file = pickImage(e); if (!file) return;
     const dataUrl = await compressImage(file, 2400, 2400, 0.9);
@@ -374,6 +377,7 @@ export function ProfileView(props) {
   };
 
   const personalizeProps = {
+    pickerData: { hallOfFame, favorites, tmdbKey, workerUrl },
     profile, currentUserId, onUpdateProfile, lang, savedThemes: onSavedThemes,
     accent, bgColor, bgColorMobile, bgSeparateDevices, bgImage, bgImageMobile, panelBg, panelOpacity, bgOverlay, bgBlur, legiblePanels,
     textContrast: props.textContrast, textContrastMobile: props.textContrastMobile, onTextContrast: props.onTextContrast, onTextContrastMobile: props.onTextContrastMobile,
@@ -506,7 +510,7 @@ export function ProfileView(props) {
             {!isMobileDevice && (
             <BannerEditor url={bannerPreview} style={bannerStyle} onStyle={setBannerStyle} onFile={handleBannerFile}
               onRemove={() => { setBannerPreview(""); setBannerUrl(""); }} uploading={uploadingImage === "banner"}
-              hide={hideBannerMobile} onHide={setHideBannerMobile} lang={lang} avatar={avatarPreview} name={name} />
+              hide={hideBannerMobile} onHide={setHideBannerMobile} lang={lang} avatar={avatarPreview} name={name} onPickUrl={pickBannerUrl} pickerData={pickerData} />
             )}
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder={useT("namePlaceholder")} style={{ padding: "10px 14px", textAlign: "center", fontSize: 16, fontWeight: 700 }} />
             <input value={bio} onChange={(e) => setBio(e.target.value)} placeholder={useT("bioPlaceholder")} style={{ padding: "10px 14px", fontSize: 13 }} />
@@ -951,7 +955,7 @@ export function ProfileView(props) {
     {showEditModal && (
       <EditProfileModal lang={lang} avatar={avatarPreview} onAvatarFile={handleAvatarFile} uploadingImage={uploadingImage} uploadError={uploadError}
         bannerUrl={bannerPreview} bannerStyle={bannerStyle} onBannerStyle={setBannerStyle} onBannerFile={handleBannerFile}
-        onBannerRemove={() => { setBannerPreview(""); setBannerUrl(""); }} hideBannerMobile={hideBannerMobile} onHideBannerMobile={setHideBannerMobile}
+        onBannerRemove={() => { setBannerPreview(""); setBannerUrl(""); }} hideBannerMobile={hideBannerMobile} onHideBannerMobile={setHideBannerMobile} onBannerPickUrl={pickBannerUrl} pickerData={pickerData}
         name={name} onName={setName} bio={bio} onBio={setBio}
         onSave={handleSave} onClose={closeEditModal} />
     )}

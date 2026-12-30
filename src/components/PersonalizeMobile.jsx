@@ -12,6 +12,7 @@ const CropModal = lazyNamed(() => import("./CropModal"), "CropModal");
 import { ColorPicker, PICKER_SUGGESTIONS } from "./ColorPicker";
 import { BannerHero } from "./BannerHero";
 import { BannerFraming } from "./BannerFraming";
+import { BannerImagePicker } from "./BannerImagePicker";
 import { splitBanner, joinBanner, useBannerPalette, bannerAccentHex, rgbToHsl, hslToHex, tintFromAccent, panelFromBg } from "../lib/bannerColors";
 import { useUiPref } from "../lib/uiPrefs";
 import { hexRgb, hexLum, overlayAlpha, onAccent as onAccentColor } from "../lib/contrast";
@@ -27,7 +28,7 @@ export function PersonalizeMobile({
   profile, currentUserId, onUpdateProfile, lang, savedThemes,
   accent, bgColor, bgColorMobile, bgSeparateDevices, bgImage, bgImageMobile, panelBg, panelOpacity, bgOverlay, bgBlur,
   onAccentChange, onBgChange, onBgColorMobile, onBgImage, onBgImageMobile, onPanelBg, onPanelOpacity, onBgSeparateDevices, onBgOverlay, onBgBlur, legiblePanels = false, onLegiblePanels,
-  textContrast = 100, textContrastMobile = 100, onTextContrast, onTextContrastMobile, onDirty,
+  textContrast = 100, textContrastMobile = 100, onTextContrast, onTextContrastMobile, onDirty, pickerData,
 }) {
   const { darkMode } = useTheme();
   const theme = useTheme();
@@ -47,6 +48,7 @@ export function PersonalizeMobile({
     name: profile.name || "", bio: profile.bio || "",
   }), [profile.banner, profile.name, profile.bio, accent, curBg, curImg, panelBg, panelOpacity, bgOverlay, bgBlur, legiblePanels]); // eslint-disable-line
   const [d, setD] = useState(initial);
+  const [pickItems, setPickItems] = useState(false); // seletor de imagem «Dos meus itens»
   const [sheet, setSheet] = useState(null); // "banner" | "color" | "bg" | "picker"
   const [crop, setCrop] = useState(null);   // { src, type }
   const [busy, setBusy] = useState(null);   // "banner" | "avatar"
@@ -453,6 +455,9 @@ export function PersonalizeMobile({
           <button type="button" onClick={() => { const u = undo; setUndo(null); u.restore(); }} style={{ background: "none", border: "none", color: A, fontFamily: "inherit", fontSize: 13.5, fontWeight: 800, cursor: "pointer", padding: 6 }}>{en ? "Undo" : "Desfazer"}</button>
         </div>, document.body)}
 
+      {pickItems && pickerData && <BannerImagePicker lang={lang} onClose={() => setPickItems(false)} {...pickerData}
+        onPick={(u) => { setPickItems(false); setD((x) => { const { mfx, mfy, mz, es, ...rest } = x.style; return { ...x, url: u, style: { ...rest, fx: 50, fy: 50, z: 100 } }; }); }} />}
+
       {/* Folha: Banner */}
       {sheet === "banner" && (
         renderSheet("Banner", <>
@@ -461,11 +466,15 @@ export function PersonalizeMobile({
               <BannerFraming url={d.url} style={d.style} onStyle={(st) => set({ style: st })} lang={lang} initialDevice="mobile" accent={A} hideMobile={!!d.hide} onHideMobile={(h) => set({ hide: h })} />
               <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
                 <button type="button" onClick={() => fileRef.current?.click()} style={{ padding: "9px 14px", borderRadius: 11, border: `1px solid ${line}`, background: "transparent", color: "inherit", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{en ? "Change image" : "Trocar imagem"}</button>
+                {pickerData && <button type="button" onClick={() => setPickItems(true)} style={{ padding: "9px 14px", borderRadius: 11, border: `1px solid ${line}`, background: "transparent", color: "inherit", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{en ? "From my items" : "Dos meus itens"}</button>}
                 <button type="button" onClick={() => set({ url: "" })} style={{ padding: "9px 14px", borderRadius: 11, border: "1px solid #ef444455", background: "transparent", color: "#f87171", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{en ? "Remove" : "Remover"}</button>
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => fileRef.current?.click()} style={{ width: "100%", height: 116, borderRadius: 16, border: `1.5px dashed ${muted}`, background: "transparent", color: muted, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{en ? "+ Choose an image" : "+ Escolher imagem"}</button>
+            <div style={{ display: "flex", gap: 10 }}>
+            <button type="button" onClick={() => fileRef.current?.click()} style={{ flex: 1, height: 116, borderRadius: 16, border: `1.5px dashed ${muted}`, background: "transparent", color: muted, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{en ? "+ Choose an image" : "+ Escolher imagem"}</button>
+              {pickerData && <button type="button" onClick={() => setPickItems(true)} style={{ flex: 1, height: 116, borderRadius: 16, border: `1.5px dashed ${muted}`, background: "transparent", color: muted, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>{en ? "+ From my items" : "+ Dos meus itens"}</button>}
+            </div>
           )}
           {d.url && (
             <button type="button" role="checkbox" aria-checked={follow} onClick={() => { if (follow) { setStyle({ a: 0 }); if (d.bgMode === "auto") set({ bgMode: "accent" }); } else setStyle({ a: 1 }); }}
