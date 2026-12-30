@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
-import { bannerFilter, bannerHeight, BANNER_H } from "../lib/bannerColors";
+import { bannerFilter, bannerHeight, BANNER_H, BANNER_REF_W, esbaterWidth } from "../lib/bannerColors";
 import { BannerImg } from "./BannerImg";
 
 // Enquadramento do banner: seletor PC | Telemóvel, pré-visualização que se arrasta com o dedo/rato e zoom.
@@ -37,9 +37,9 @@ export function BannerFraming({ url, style, onStyle, lang, initialDevice = "pc",
   // Altura do banner (px reais) e a faixa que ela ocupa na moldura, à escala da largura real do banner
   const cfg = mob ? BANNER_H.mobile : BANNER_H.pc, hkey = mob ? "mh" : "ph";
   const hv = bannerHeight(style, dev);
-  const area = mob ? Math.max(320, window.innerWidth || 390) : Math.max(900, (window.innerWidth || 1534) - 245);
+  const area = mob ? BANNER_REF_W.mobile : BANNER_REF_W.pc;   // o banner real mantém esta proporção em qualquer ecrã
   const es = !!style.es;
-  const pw = es ? fw * (mob ? 0.72 : 0.62) : fw;   // largura da parte nítida: no modo Esbater é só uma parte do banner
+  const pw = es ? fw * esbaterWidth(style, dev) / 100 : fw;   // largura da parte nítida: no modo Esbater é só uma parte do banner
   const band = Math.max(24, Math.round(hv * fw / area));
   const H = Math.max(mob ? 150 : 128, band + 28), bandTop = Math.round((H - band) / 2);
   const setH = (v) => onStyle({ ...style, [hkey]: v === cfg.def ? undefined : v });
@@ -84,21 +84,30 @@ export function BannerFraming({ url, style, onStyle, lang, initialDevice = "pc",
         <span aria-hidden="true" style={{ color: muted, fontSize: 11 }}>{more ? "▾" : "▸"}</span>{en ? "More adjustments" : "Mais ajustes"}
       </button>
       {more && (<div>
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
-        <button type="button" aria-label="−" onClick={() => write(fx, fy, Math.max(100, z - 10))} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${line}`, background: "transparent", color: text, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>−</button>
-        <input type="range" min={100} max={250} value={z} onChange={(e) => write(fx, fy, Number(e.target.value))} aria-label="Zoom" style={{ flex: 1, accentColor: accent }} />
-        <button type="button" aria-label="+" onClick={() => write(fx, fy, Math.min(250, z + 10))} style={{ width: 30, height: 30, borderRadius: 8, border: `1px solid ${line}`, background: "transparent", color: text, fontSize: 17, cursor: "pointer", fontFamily: "inherit" }}>+</button>
-        <span style={{ width: 42, textAlign: "right", fontSize: 12.5, fontWeight: 800, color: accent }}>{Math.round(z)}%</span>
-      </div>
-      <div style={{ marginTop: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: muted, marginBottom: 6 }}><span>{en ? "Height" : "Altura"}</span><span style={{ color: text, fontWeight: 700 }}>{hv} px</span></div>
-        <input type="range" min={cfg.min} max={cfg.max} step={2} value={hv} onChange={(e) => setH(Number(e.target.value))} aria-label={en ? "Banner height" : "Altura do banner"} style={{ width: "100%", accentColor: accent, display: "block" }} />
-        <div style={{ position: "relative", height: 20, marginTop: 2 }}>
-          {cfg.marks.map(([pt, enL, v]) => (
-            <button key={v} type="button" onClick={() => setH(v)} style={{ position: "absolute", left: `${((v - cfg.min) / (cfg.max - cfg.min)) * 100}%`, transform: "translateX(-50%)", top: 0, padding: "2px 4px", border: "none", background: "none", fontFamily: "inherit", fontSize: 10.5, fontWeight: hv === v ? 800 : 500, color: hv === v ? text : muted, cursor: "pointer" }}>{en ? enL : pt}</button>
-          ))}
-        </div>
-      </div>
+      {(() => {
+        // Cada barra tem o mesmo formato: nome à esquerda, valor à direita, barra por baixo
+        const rng = { width: "100%", accentColor: accent, display: "block", margin: 0 };
+        const sharp = esbaterWidth(style, dev), fade = 100 - sharp, defSharp = mob ? 72 : 62;
+        return (<>
+          <BarRow muted={muted} text={text} label="Zoom" value={`${Math.round(z)}%`} gap={16}>
+            <input type="range" min={100} max={250} value={z} onChange={(e) => write(fx, fy, Number(e.target.value))} aria-label="Zoom" style={rng} />
+          </BarRow>
+          <BarRow muted={muted} text={text} label={en ? "Height" : "Altura"} value={`${hv} px`}>
+            <input type="range" min={cfg.min} max={cfg.max} step={2} value={hv} onChange={(e) => setH(Number(e.target.value))} aria-label={en ? "Banner height" : "Altura do banner"} style={rng} />
+            <div style={{ position: "relative", height: 20, marginTop: 2 }}>
+              {cfg.marks.map(([pt, enL, v]) => (
+                <button key={v} type="button" onClick={() => setH(v)} style={{ position: "absolute", left: `${((v - cfg.min) / (cfg.max - cfg.min)) * 100}%`, transform: "translateX(-50%)", top: 0, padding: "2px 4px", border: "none", background: "none", fontFamily: "inherit", fontSize: 10.5, fontWeight: hv === v ? 800 : 500, color: hv === v ? text : muted, cursor: "pointer" }}>{en ? enL : pt}</button>
+              ))}
+            </div>
+          </BarRow>
+          {es && (
+            <BarRow muted={muted} text={text} label={en ? "Fade" : "Esbatimento"} value={`${fade}%`}>
+              <input type="range" min={5} max={70} value={fade} onChange={(e) => { const v = 100 - Number(e.target.value); const { ew: _w, ...rest } = style; onStyle(v === defSharp ? rest : { ...rest, ew: v }); }} aria-label={en ? "Fade" : "Esbatimento"} style={rng} />
+            </BarRow>
+          )}
+          <div style={{ marginTop: 20, borderTop: `1px solid ${line}` }} />
+        </>);
+      })()}
       <label style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 14, cursor: "pointer" }}>
         <input type="checkbox" checked={shown} onChange={(e) => setShown(e.target.checked)} style={{ width: 18, height: 18, accentColor: accent }} />
         <span style={{ fontSize: 13, color: muted }}>{en ? "Show banner" : "Mostrar banner"}</span>
@@ -108,6 +117,16 @@ export function BannerFraming({ url, style, onStyle, lang, initialDevice = "pc",
       )}
       {children}
       </div>)}
+    </div>
+  );
+}
+
+// Uma barra do «Mais ajustes»: nome à esquerda, valor à direita, barra por baixo (fora do componente para não remontar a barra ao arrastar)
+function BarRow({ label, value, children, gap = 22, muted, text }) {
+  return (
+    <div style={{ marginTop: gap }}>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5, marginBottom: 6 }}><span style={{ color: muted, fontWeight: 600 }}>{label}</span><span style={{ color: text, fontWeight: 800 }}>{value}</span></div>
+      {children}
     </div>
   );
 }

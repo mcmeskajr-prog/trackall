@@ -42,3 +42,26 @@ describe("modo Esbater do banner (es)", () => {
     expect(splitBanner("https://x/y.jpg#mx=70&dk=55&br=100").style.es).toBeUndefined();
   });
 });
+
+describe("bannerBox (altura proporcional à largura)", () => {
+  it("mantém a proporção guardada e limita a altura", async () => {
+    const { bannerBox, BANNER_REF_W } = await import("./bannerColors");
+    const b = bannerBox({ ph: 300 }, "pc");
+    expect(b.aspectRatio).toBe(`${BANNER_REF_W.pc} / 300`);
+    expect(b.maxHeight).toBe(450);
+    expect(b.minHeight).toBe(110);
+    expect(bannerBox({}, "mobile").aspectRatio).toBe(`${BANNER_REF_W.mobile} / 184`);
+  });
+});
+
+describe("largura da parte nítida do Esbater (ew)", () => {
+  it("lê, escreve e tem valores por defeito por aparelho", async () => {
+    const { esbaterWidth, joinBanner: jb, splitBanner: sb } = await import("./bannerColors");
+    expect(esbaterWidth({}, "pc")).toBe(62);
+    expect(esbaterWidth({}, "mobile")).toBe(72);
+    const u = jb("https://x/a.jpg", { ...DEFAULT_BANNER_STYLE, es: 1, ew: 50 });
+    expect(u).toContain("ew=50");
+    expect(sb(u).style.ew).toBe(50);
+    expect(esbaterWidth({ ew: 500 }, "pc")).toBe(95);
+  });
+});

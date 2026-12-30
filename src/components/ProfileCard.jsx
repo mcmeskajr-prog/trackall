@@ -8,7 +8,7 @@ import { gradientFor, hiRes } from "../lib/utils";
 import { MEDIA_TYPES, mediaLabel } from "../config/constants";
 import { TiltCard } from "./TiltCard";
 import { TypeIcon } from "./TypeIcon";
-import { splitBanner, bannerFilter, bannerHeight } from "../lib/bannerColors";
+import { splitBanner, bannerFilter, bannerBox } from "../lib/bannerColors";
 import { BannerImg } from "./BannerImg";
 import higanLine from "../assets/higan-line.webp";
 
@@ -128,7 +128,7 @@ export function ProfileCard({ profile, avatar, items, library, featuredItem, onO
       const outBtn = (c) => ({ flex: 1, height: 44, borderRadius: 14, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 700, background: c === accent ? `${accent}14` : "transparent", color: accent, border: `1.5px solid ${c}` });
       return (
         <div style={{ color: text }}>
-          <div style={{ position: "relative", height: bannerHeight(bst, "mobile") }}>
+          <div style={{ position: "relative", ...bannerBox(bst, "mobile") }}>
             <ProfileMenu items={menuItems} accent={accent} darkMode={darkMode} lang={lang} style={{ right: 14, top: "calc(12px + env(safe-area-inset-top))" }} />
             {bUrl && <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none", WebkitMaskImage: mask, maskImage: mask }}><BannerImg url={bUrl} st={bst} device="mobile" filter={filt} /></div>}
           </div>
