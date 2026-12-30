@@ -18,6 +18,13 @@ export const bannerHeight = (style, device = "pc") => {
   const v = device === "mobile" ? style?.mh : style?.ph;
   return v == null || !Number.isFinite(Number(v)) ? c.def : clamp(Math.round(Number(v)), c.min, c.max);
 };
+// A altura guardada (px) vale para esta largura de referência; o banner mantém essa proporção em qualquer ecrã/zoom (aspect-ratio),
+// por isso o enquadramento da imagem é o mesmo em todo o lado. Limites para não ficar minúsculo nem enorme.
+export const BANNER_REF_W = { pc: 1500, mobile: 390 };
+export const bannerBox = (style, device = "pc") => {
+  const h = bannerHeight(style, device), mob = device === "mobile";
+  return { width: "100%", aspectRatio: `${BANNER_REF_W[mob ? "mobile" : "pc"]} / ${h}`, minHeight: Math.min(h, mob ? 120 : 110), maxHeight: Math.round(h * 1.5) };
+};
 const isHex = (s) => /^[0-9a-f]{6}$/i.test(s || "");
 
 export function splitBanner(str) {

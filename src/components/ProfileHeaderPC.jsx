@@ -1,6 +1,6 @@
 import { useTheme } from "../contexts/ThemeContext";
 import { useLang } from "../contexts/LangContext";
-import { splitBanner, bannerFilter, bannerHeight } from "../lib/bannerColors";
+import { splitBanner, bannerFilter, bannerBox } from "../lib/bannerColors";
 import { BannerImg } from "./BannerImg";
 
 // Cabeçalho do perfil no PC (layout novo): banner largo com engrenagem, avatar por cima, nome, números e «Editar perfil».
@@ -19,7 +19,7 @@ export function ProfileHeaderPC({ profile, avatar, items, onEdit, onSettings, on
 
   return (
     <div style={{ position: "relative", color: text }}>
-      <div style={{ position: "relative", height: bannerHeight(bst, "pc"), overflow: "hidden", background: "transparent" }}>
+      <div style={{ position: "relative", ...bannerBox(bst, "pc"), overflow: "hidden", background: "transparent" }}>
         {url && <div aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", WebkitMaskImage: mask, maskImage: mask, pointerEvents: "none" }}><BannerImg url={url} st={bst} filter={filt} /></div>}
         {!url && <div aria-hidden="true" style={{ position: "absolute", inset: 0, WebkitMaskImage: mask, maskImage: mask, background: darkMode ? "linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01))" : "linear-gradient(180deg, rgba(15,23,42,0.05), rgba(15,23,42,0.01))", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)" }} />}
         {leftSlot && <div style={{ position: "absolute", top: 16, left: 32, zIndex: 2 }}>{leftSlot}</div>}

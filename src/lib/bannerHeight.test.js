@@ -42,3 +42,14 @@ describe("modo Esbater do banner (es)", () => {
     expect(splitBanner("https://x/y.jpg#mx=70&dk=55&br=100").style.es).toBeUndefined();
   });
 });
+
+describe("bannerBox (altura proporcional à largura)", () => {
+  it("mantém a proporção guardada e limita a altura", async () => {
+    const { bannerBox, BANNER_REF_W } = await import("./bannerColors");
+    const b = bannerBox({ ph: 300 }, "pc");
+    expect(b.aspectRatio).toBe(`${BANNER_REF_W.pc} / 300`);
+    expect(b.maxHeight).toBe(450);
+    expect(b.minHeight).toBe(110);
+    expect(bannerBox({}, "mobile").aspectRatio).toBe(`${BANNER_REF_W.mobile} / 184`);
+  });
+});

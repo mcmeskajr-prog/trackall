@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "../contexts/ThemeContext";
-import { bannerFilter, bannerHeight, BANNER_H } from "../lib/bannerColors";
+import { bannerFilter, bannerHeight, BANNER_H, BANNER_REF_W } from "../lib/bannerColors";
 import { BannerImg } from "./BannerImg";
 
 // Enquadramento do banner: seletor PC | Telemóvel, pré-visualização que se arrasta com o dedo/rato e zoom.
@@ -37,7 +37,7 @@ export function BannerFraming({ url, style, onStyle, lang, initialDevice = "pc",
   // Altura do banner (px reais) e a faixa que ela ocupa na moldura, à escala da largura real do banner
   const cfg = mob ? BANNER_H.mobile : BANNER_H.pc, hkey = mob ? "mh" : "ph";
   const hv = bannerHeight(style, dev);
-  const area = mob ? Math.max(320, window.innerWidth || 390) : Math.max(900, (window.innerWidth || 1534) - 245);
+  const area = mob ? BANNER_REF_W.mobile : BANNER_REF_W.pc;   // o banner real mantém esta proporção em qualquer ecrã
   const es = !!style.es;
   const pw = es ? fw * (mob ? 0.72 : 0.62) : fw;   // largura da parte nítida: no modo Esbater é só uma parte do banner
   const band = Math.max(24, Math.round(hv * fw / area));
