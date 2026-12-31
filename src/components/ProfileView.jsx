@@ -65,7 +65,7 @@ function SectionAccordion({ title, darkMode, children }) {
 }
 
 export function ProfileView(props) {
-  const { profile, library, accent, bgColor, bgColorMobile, bgImage, bgImageMobile, bgSeparateDevices, onBgSeparateDevices, onBgImageMobile, onBgColorMobile, isMobileDevice, bgOverlay, bgBlur, bgParallax, legiblePanels, onLegiblePanels, darkMode, panelBg, panelOpacity, textContrast, textContrastMobile, sidebarColor, onUpdateProfile, onAccentChange, onBgChange, onBgImage, onBgOverlay, onBgBlur, onBgParallax, onPanelBg, onPanelOpacity, onTextContrast, onTextContrastMobile, onSidebarColor, onSavedThemes, onTmdbKey, tmdbKey, workerUrl, onWorkerUrl, onSignOut, userEmail, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onImportMihon, onImportPaperback, onImportLetterboxd, onImportAniList, onImportMal, onImportNotes, onImportGoodreads, onOpen, diaryPanel = null, lang = "en", useT = (k) => k, onChangeLang, userTierlists = [], userLikes = [], currentUserId = null, onCreateTierlist, onViewTierlist, onLikeTierlist, onDeleteTierlist, userCollections = [], userCollectionLikes = [], onCreateCollection, onViewCollection, onLikeCollection, onDeleteCollection, featuredItem = null, onSetFeatured, onOpenLibrary = null, onOpenWrapped = null, onReorderHallOfFame = null, onReorderFavorites = null, onSaveFeaturedNote = null , favChars = [], onFavChars } = props;
+  const { profile, library, accent, bgColor, bgColorMobile, bgImage, bgImageMobile, bgSeparateDevices, onBgSeparateDevices, onBgImageMobile, onBgColorMobile, isMobileDevice, bgOverlay, bgBlur, bgParallax, legiblePanels, onLegiblePanels, darkMode, panelBg, panelOpacity, textContrast, textContrastMobile, sidebarColor, onUpdateProfile, onAccentChange, onBgChange, onBgImage, onBgOverlay, onBgBlur, onBgParallax, onPanelBg, onPanelOpacity, onTextContrast, onTextContrastMobile, onSidebarColor, onSavedThemes, onTmdbKey, tmdbKey, workerUrl, onWorkerUrl, onSignOut, userEmail, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onImportMihon, onImportPaperback, onImportLetterboxd, onImportAniList, onImportMal, onImportNotes, onImportGoodreads, onOpen, diaryPanel = null, lang = "en", useT = (k) => k, onChangeLang, userTierlists = [], userLikes = [], currentUserId = null, onCreateTierlist, onViewTierlist, onLikeTierlist, onDeleteTierlist, userCollections = [], userCollectionLikes = [], onCreateCollection, onViewCollection, onLikeCollection, onDeleteCollection, featuredItem = null, onSetFeatured, onOpenLibrary = null, onOpenWrapped = null, onReorderHallOfFame = null, onReorderFavorites = null, onSaveFeaturedNote = null , favChars = [], onFavChars, onUploadCharImage } = props;
   const { panelDark } = useTheme() || {};
   const panelDM = panelBg ? (panelDark ?? darkMode) : darkMode;
   const [tabsBg, setTabsBg] = useState(() => { try { return localStorage.getItem(TABS_BG_KEY) || ""; } catch { return ""; } });
@@ -258,8 +258,7 @@ export function ProfileView(props) {
   // ── Favoritos: máx. MAX_FAVORITES_PER_TYPE por tipo (aplicado ao adicionar, ver toggleFavorite no App) ──
   const favoritesBlock = (() => {
     const typesWithFavs = MEDIA_TYPES.slice(1).filter(t => favorites.some(f => f.type === t.id));
-    const showCharsChip = v2 && !isMobileDevice && (favChars.length > 0 || !!onFavChars);
-    const fEff = favFilter === "characters" ? (showCharsChip ? "characters" : "all") : (favFilter !== "all" && !typesWithFavs.some(t => t.id === favFilter) ? "all" : favFilter);
+    const fEff = favFilter !== "all" && !typesWithFavs.some(t => t.id === favFilter) ? "all" : favFilter;
     const byRating = (a, b) => ((b.userRating || 0) - (a.userRating || 0)) || ((b.addedAt || 0) - (a.addedAt || 0));
     const ratingOf = (item) => findLibraryEntry(library, item.id, item.type)?.item?.userRating ?? item.userRating ?? 0;
     const sortedOf = (tid) => favorites.filter(f => f.type === tid).map(f => ({ ...f, userRating: ratingOf(f) })).sort(byRating);
@@ -270,11 +269,11 @@ export function ProfileView(props) {
           <h3 style={{ fontSize: isMobileDevice ? 18 : 20, fontWeight: 800, color: darkMode ? "#e6edf3" : "#0f172a", margin: 0 }}>{lang === "en" ? "Favorites" : "Favoritos"}</h3>
           <span style={{ fontSize: 12, color: darkMode ? "#aab4c0" : "#64748b" }}>{favorites.length}</span>
         </div>
-        {v2 && typesWithFavs.length + (showCharsChip ? 1 : 0) > 1 && (
+        {v2 && typesWithFavs.length > 1 && (
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12 }}>
-            {[{ id: "all" }, ...typesWithFavs, ...(showCharsChip ? [{ id: "characters" }] : [])].map(t => {
+            {[{ id: "all" }, ...typesWithFavs].map(t => {
               const on = fEff === t.id;
-              return <button key={t.id} type="button" onClick={() => setFavFilter(t.id)} style={{ minHeight: 34, padding: "0 14px", borderRadius: 8, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", border: `1px solid ${on ? accent : hair}`, background: on ? accent : "transparent", color: on ? "white" : (darkMode ? "#aab4c0" : "#475569") }}>{t.id === "all" ? (lang === "en" ? "All" : "Tudo") : t.id === "characters" ? (lang === "en" ? "Characters" : "Personagens") : mediaLabel(t, lang)}</button>;
+              return <button key={t.id} type="button" onClick={() => setFavFilter(t.id)} style={{ minHeight: 34, padding: "0 14px", borderRadius: 8, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", border: `1px solid ${on ? accent : hair}`, background: on ? accent : "transparent", color: on ? "white" : (darkMode ? "#aab4c0" : "#475569") }}>{t.id === "all" ? (lang === "en" ? "All" : "Tudo") : mediaLabel(t, lang)}</button>;
             })}
           </div>
         )}
@@ -285,7 +284,7 @@ export function ProfileView(props) {
         <p style={{ color: "#484f58", fontSize: 13 }}>{txt}</p>
       </div>
     );
-    if (favorites.length === 0 && !showCharsChip) return (
+    if (favorites.length === 0) return (
       <div style={{ marginBottom: isMobileDevice ? 8 : 28 }}>{!isMobileDevice && heading}{empty(lang === "en" ? "Open any item and click ☆ Favorite" : "Abre qualquer item e clica em ☆ Favorito")}</div>
     );
 
@@ -327,12 +326,6 @@ export function ProfileView(props) {
     );
 
     // ── PC: uma fila por tipo (7 colunas = o máximo por tipo, cabem todos) ──
-    if (fEff === "characters") return (
-      <div style={{ marginBottom: 28 }}>
-        {heading}
-        <FavCharactersCard variant="tiles" chars={favChars} editable={!!onFavChars} onChange={onFavChars} lang={lang} accent={accent} darkMode={panelDM} workerUrl={workerUrl} tmdbKey={tmdbKey} library={library} cols={MAX_FAVORITES_PER_TYPE} gap={v2 ? 12 : 14} />
-      </div>
-    );
     const groups = (fEff === "all" ? typesWithFavs : typesWithFavs.filter(t => t.id === fEff)).map(t => ({ t, list: sortedOf(t.id) }));
     return (
       <div style={{ marginBottom: 28 }}>
@@ -629,7 +622,7 @@ export function ProfileView(props) {
       {hofSection}
 
       {/* Telemóvel: personagens favoritas logo a seguir ao Hall of Fame */}
-      {isMobileDevice && (favChars.length > 0 || onFavChars) && <div style={{ padding: "0 16px", margin: "0 0 20px" }}><FavCharactersCard isMobile chars={favChars} editable={!!onFavChars} onChange={onFavChars} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} tmdbKey={tmdbKey} library={library} /></div>}
+      {isMobileDevice && (favChars.length > 0 || onFavChars) && <div style={{ padding: "0 16px", margin: "0 0 20px" }}><FavCharactersCard isMobile chars={favChars} editable={!!onFavChars} onChange={onFavChars} onUploadImage={onUploadCharImage} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} /></div>}
 
       {/* Telemóvel: Recentes e Em curso logo a seguir ao Hall of Fame */}
       {isMobileDevice && items.length > 0 && (<>
@@ -714,6 +707,7 @@ export function ProfileView(props) {
         const diaryCount = Math.min(15, 5 + 5 * (favRows - 1));
         return (
           <div style={{ padding: "8px 32px 0", maxWidth: 1600, margin: "0 auto", boxSizing: "border-box" }}>
+            <div style={{ margin: "0 0 12px" }}><ProfileStats compact items={items} panelBg={panelBg ? computedPanelBg : null} onFilter={onOpenLibrary} /></div>
             <style>{`.pv2-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}.pv2-aside{display:flex;flex-direction:column;gap:14px}@media (max-width:1180px){.pv2-grid{grid-template-columns:minmax(0,1fr)}.pv2-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pv2-aside>*:first-child{grid-column:1 / -1}}`}</style>
             <div className="pv2-grid">
               <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
@@ -725,6 +719,7 @@ export function ProfileView(props) {
                 <FeaturedCardPC featuredItem={featuredItem} library={library} items={items} onOpen={onOpen}
                   onPickFeatured={onSetFeatured ? () => setShowFeaturedPicker(true) : null}
                   onSaveNote={onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null} />
+                <FavCharactersCard chars={favChars} editable={!!onFavChars} onChange={onFavChars} onUploadImage={onUploadCharImage} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} />
                 {cursoList.length > 0 && (
                   <div className="pv2-curso" style={{ ...panel, borderRadius: 10 }}>
                     <InProgressHoverCss accent={accent} />
