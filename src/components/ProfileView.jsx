@@ -26,6 +26,7 @@ import { RecentSection } from "./RecentSection";
 import { ProfileTabCompletos } from "./ProfileTabCompletos";
 import { ProfileTabDiario } from "./ProfileTabDiario";
 import { ProfileCard } from "./ProfileCard";
+import { FavCharactersCard } from "./FavCharactersCard";
 import { ProfileStats } from "./ProfileStats";
 import { ProfileActivity } from "./ProfileActivity";
 import { ProfileEstatisticas } from "./ProfileEstatisticas";
@@ -64,7 +65,7 @@ function SectionAccordion({ title, darkMode, children }) {
 }
 
 export function ProfileView(props) {
-  const { profile, library, accent, bgColor, bgColorMobile, bgImage, bgImageMobile, bgSeparateDevices, onBgSeparateDevices, onBgImageMobile, onBgColorMobile, isMobileDevice, bgOverlay, bgBlur, bgParallax, legiblePanels, onLegiblePanels, darkMode, panelBg, panelOpacity, textContrast, textContrastMobile, sidebarColor, onUpdateProfile, onAccentChange, onBgChange, onBgImage, onBgOverlay, onBgBlur, onBgParallax, onPanelBg, onPanelOpacity, onTextContrast, onTextContrastMobile, onSidebarColor, onSavedThemes, onTmdbKey, tmdbKey, workerUrl, onWorkerUrl, onSignOut, userEmail, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onImportMihon, onImportPaperback, onImportLetterboxd, onImportAniList, onImportMal, onImportNotes, onImportGoodreads, onOpen, diaryPanel = null, lang = "en", useT = (k) => k, onChangeLang, userTierlists = [], userLikes = [], currentUserId = null, onCreateTierlist, onViewTierlist, onLikeTierlist, onDeleteTierlist, userCollections = [], userCollectionLikes = [], onCreateCollection, onViewCollection, onLikeCollection, onDeleteCollection, featuredItem = null, onSetFeatured, onOpenLibrary = null, onOpenWrapped = null, onReorderHallOfFame = null, onReorderFavorites = null, onSaveFeaturedNote = null } = props;
+  const { profile, library, accent, bgColor, bgColorMobile, bgImage, bgImageMobile, bgSeparateDevices, onBgSeparateDevices, onBgImageMobile, onBgColorMobile, isMobileDevice, bgOverlay, bgBlur, bgParallax, legiblePanels, onLegiblePanels, darkMode, panelBg, panelOpacity, textContrast, textContrastMobile, sidebarColor, onUpdateProfile, onAccentChange, onBgChange, onBgImage, onBgOverlay, onBgBlur, onBgParallax, onPanelBg, onPanelOpacity, onTextContrast, onTextContrastMobile, onSidebarColor, onSavedThemes, onTmdbKey, tmdbKey, workerUrl, onWorkerUrl, onSignOut, userEmail, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onImportMihon, onImportPaperback, onImportLetterboxd, onImportAniList, onImportMal, onImportNotes, onImportGoodreads, onOpen, diaryPanel = null, lang = "en", useT = (k) => k, onChangeLang, userTierlists = [], userLikes = [], currentUserId = null, onCreateTierlist, onViewTierlist, onLikeTierlist, onDeleteTierlist, userCollections = [], userCollectionLikes = [], onCreateCollection, onViewCollection, onLikeCollection, onDeleteCollection, featuredItem = null, onSetFeatured, onOpenLibrary = null, onOpenWrapped = null, onReorderHallOfFame = null, onReorderFavorites = null, onSaveFeaturedNote = null , favChars = [], onFavChars, onUploadCharImage } = props;
   const { panelDark } = useTheme() || {};
   const panelDM = panelBg ? (panelDark ?? darkMode) : darkMode;
   const [tabsBg, setTabsBg] = useState(() => { try { return localStorage.getItem(TABS_BG_KEY) || ""; } catch { return ""; } });
@@ -620,6 +621,9 @@ export function ProfileView(props) {
       {/* ── Hall of Fame ── */}
       {hofSection}
 
+      {/* Telemóvel: personagens favoritas logo a seguir ao Hall of Fame */}
+      {isMobileDevice && (favChars.length > 0 || onFavChars) && <div style={{ padding: "0 16px", margin: "0 0 20px" }}><FavCharactersCard isMobile chars={favChars} editable={!!onFavChars} onChange={onFavChars} onUploadImage={onUploadCharImage} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} /></div>}
+
       {/* Telemóvel: Recentes e Em curso logo a seguir ao Hall of Fame */}
       {isMobileDevice && items.length > 0 && (<>
         {nRecent > 0 && <div style={{ padding: "0 16px", margin: "6px 0 18px" }}><RecentSection items={items} onOpen={onOpen} showDiary={false} part="recent" bare inlineTitle={lang === "en" ? "Recent" : "Recentes"} /></div>}
@@ -715,6 +719,7 @@ export function ProfileView(props) {
                 <FeaturedCardPC featuredItem={featuredItem} library={library} items={items} onOpen={onOpen}
                   onPickFeatured={onSetFeatured ? () => setShowFeaturedPicker(true) : null}
                   onSaveNote={onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null} />
+                <FavCharactersCard chars={favChars} editable={!!onFavChars} onChange={onFavChars} onUploadImage={onUploadCharImage} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} />
                 {cursoList.length > 0 && (
                   <div className="pv2-curso" style={{ ...panel, borderRadius: 10 }}>
                     <InProgressHoverCss accent={accent} />
