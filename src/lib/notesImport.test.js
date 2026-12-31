@@ -192,3 +192,27 @@ describe("tipos extra nas notas", () => {
     expect(e[2].type).toBe("visualnovels");
   });
 });
+
+describe("parseNotes · ponto e vírgula dentro do título", () => {
+  it("mantém Steins;Gate inteiro", () => {
+    expect(parseNotes("Steins;Gate")[0].title).toBe("Steins;Gate");
+  });
+  it("Steins;Gate com nota e estado separados por ;", () => {
+    const e = parseNotes("Steins;Gate; 9; completo")[0];
+    expect(e.title).toBe("Steins;Gate");
+    expect(e.rating).toBe(9);
+    expect(e.status).toBe("completo");
+  });
+  it("continua a separar campos normais", () => {
+    const e = parseNotes("Frieren; 9; completo")[0];
+    expect(e.title).toBe("Frieren");
+    expect(e.rating).toBe(9);
+    expect(e.status).toBe("completo");
+  });
+  it("separa quando o ; vem colado a uma nota ou estado", () => {
+    const e = parseNotes("Frieren;9;completo")[0];
+    expect(e.title).toBe("Frieren");
+    expect(e.rating).toBe(9);
+    expect(e.status).toBe("completo");
+  });
+});
