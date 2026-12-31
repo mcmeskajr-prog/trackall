@@ -224,24 +224,28 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
       )}
     </div>
   );
-  const favEff = favFilter !== "all" && !favTypes.some(t => t.id === favFilter) ? "all" : favFilter;
-  const favsPC = favTypes.length > 0 && (
+  const friendChars = normalizeChars(data.chars);
+  const charsChip = isV2 && friendChars.length > 0;
+  const favEff = favFilter === "characters" ? (charsChip ? "characters" : "all") : (favFilter !== "all" && !favTypes.some(t => t.id === favFilter) ? "all" : favFilter);
+  const favsPC = (favTypes.length > 0 || charsChip) && (
     <div style={{ marginBottom: isV2 ? 0 : 28 }}>
       <div style={{ marginBottom: 12 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <h3 style={h3}>{en ? "Favorites" : "Favoritos"}</h3>
           <span style={{ fontSize: 12, color: muted }}>{favs.length}</span>
         </div>
-        {isV2 && favTypes.length > 1 && (
+        {isV2 && favTypes.length + (charsChip ? 1 : 0) > 1 && (
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12 }}>
-            {[{ id: "all" }, ...favTypes].map(t => {
+            {[{ id: "all" }, ...favTypes, ...(charsChip ? [{ id: "characters" }] : [])].map(t => {
               const on = favEff === t.id;
-              return <button key={t.id} type="button" onClick={() => setFavFilter(t.id)} style={{ minHeight: 34, padding: "0 14px", borderRadius: 8, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", border: `1px solid ${on ? accent : line}`, background: on ? accent : "transparent", color: on ? "white" : muted }}>{t.id === "all" ? (en ? "All" : "Tudo") : mediaLabel(t, lang)}</button>;
+              return <button key={t.id} type="button" onClick={() => setFavFilter(t.id)} style={{ minHeight: 34, padding: "0 14px", borderRadius: 8, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", border: `1px solid ${on ? accent : line}`, background: on ? accent : "transparent", color: on ? "white" : muted }}>{t.id === "all" ? (en ? "All" : "Tudo") : t.id === "characters" ? (en ? "Characters" : "Personagens") : mediaLabel(t, lang)}</button>;
             })}
           </div>
         )}
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      {favEff === "characters" ? (
+        <FavCharactersCard variant="tiles" chars={friendChars} lang={lang} accent={accent} darkMode={darkMode} cols={MAX_FAVORITES_PER_TYPE} gap={isV2 ? 12 : 14} />
+      ) : <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
         {(favEff === "all" ? favTypes : favTypes.filter(t => t.id === favEff)).map(t => (
           <div key={t.id}>
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, fontSize: 12, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: muted }}>
@@ -253,7 +257,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
             </div>
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   );
   const bothPC = common.both.length > 0 && (
@@ -341,7 +345,6 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
         </div>
         <div className="pv2-aside">
           <FeaturedCardPC featuredItem={featuredItem} library={data.library || {}} items={libItems} onOpen={openItem} readOnly />
-          <FavCharactersCard chars={normalizeChars(data.chars)} lang={lang} accent={accent} darkMode={darkMode} />
           {matchPill}
           {cursoV2.length > 0 && (
             <div className="pv2-curso" style={panelV2}>
