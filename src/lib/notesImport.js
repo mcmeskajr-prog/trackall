@@ -34,6 +34,20 @@ export function parseRating(seg) {
   return null;
 }
 
+// «;» separa campos ("Frieren; 9; completo"), mas dentro de um título cola-se ("Steins;Gate", "Re:Zero; 9").
+// Com espaço de um dos lados separa sempre; colado, só separa se o que vem a seguir for nota, estado ou tipo.
+function splitSemicolons(piece) {
+  const parts = String(piece).split(/(\s*;\s*)/);
+  const out = [parts[0]];
+  for (let i = 1; i < parts.length; i += 2) {
+    const sep = parts[i], next = parts[i + 1] ?? "";
+    const known = parseRating(next.trim()) !== null || statusFromWord(next.trim()) || typeFromWord(next.trim());
+    if (/\s/.test(sep) || known) out.push(next);
+    else out[out.length - 1] += sep + next;
+  }
+  return out;
+}
+
 // Texto → entradas { line, raw, title, year, rating, status, type }
 export function parseNotes(text) {
   const out = [];
@@ -60,7 +74,7 @@ export function parseNotes(text) {
     let m = /\s+(\d+(?:[.,]\d+)?\s*\/\s*(?:5|10|100))\s*$/.exec(line) || /\s+(★\s*\d+(?:[.,]\d+)?)\s*$/.exec(line);
     if (m) { rating = parseRating(m[1]); line = line.slice(0, m.index).trim(); }
 
-    const segs = line.split(/\s+[-–—|]\s+|\s*;\s*|\t+/).map(x => x.trim()).filter(Boolean);
+    const segs = line.split(/\s+[-–—|]\s+|\t+/).flatMap(splitSemicolons).map(x => x.trim()).filter(Boolean);
     let title = segs.shift() || "";
     segs.forEach(seg => {
       const r = parseRating(seg);
