@@ -88,6 +88,7 @@ export function ProfileView(props) {
   const [favFilterPref, setFavFilterPref] = useUiPref("trackall_profile_fav_filter"); // layout novo: lembra o último filtro
   const [favFilterTmp, setFavFilterTmp] = useState("all");
   const [layoutPrefEarly] = useUiPref("trackall_profile_layout");
+  const [statsPref] = useUiPref("trackall_profile_stats");
   const favFilter = !isMobileDevice && layoutPrefEarly !== "classic" ? favFilterPref : favFilterTmp;
   const setFavFilter = (v) => { setFavFilterTmp(v); setFavFilterPref(v); };
   const [moreOpen, setMoreOpen] = useState(false); // telemóvel: menu «⋯» dos separadores
@@ -616,7 +617,7 @@ export function ProfileView(props) {
       <div style={{ flex: 1, minWidth: 0, margin: "0 -16px", ...(isMobileDevice ? {} : { display: "flex", flexDirection: "column" }) }}>
 
       {/* ── Estatísticas (Fase 2) ── */}
-      {!isMobileDevice && <ProfileStats items={items} panelBg={panelBg ? computedPanelBg : null} onFilter={onOpenLibrary} />}
+      {!isMobileDevice && statsPref !== "off" && <ProfileStats items={items} panelBg={panelBg ? computedPanelBg : null} onFilter={onOpenLibrary} />}
 
       {/* ── Hall of Fame ── */}
       {hofSection}
@@ -707,7 +708,7 @@ export function ProfileView(props) {
         const diaryCount = Math.min(15, 5 + 5 * (favRows - 1));
         return (
           <div style={{ padding: "8px 32px 0", maxWidth: 1600, margin: "0 auto", boxSizing: "border-box" }}>
-            <div style={{ margin: "0 0 12px" }}><ProfileStats compact items={items} panelBg={panelBg ? computedPanelBg : null} onFilter={onOpenLibrary} /></div>
+            {statsPref !== "off" && <div style={{ margin: "0 0 12px" }}><ProfileStats compact items={items} panelBg={panelBg ? computedPanelBg : null} onFilter={onOpenLibrary} /></div>}
             <style>{`.pv2-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}.pv2-aside{display:flex;flex-direction:column;gap:14px}@media (max-width:1180px){.pv2-grid{grid-template-columns:minmax(0,1fr)}.pv2-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pv2-aside>*:first-child{grid-column:1 / -1}}`}</style>
             <div className="pv2-grid">
               <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
