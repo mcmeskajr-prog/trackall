@@ -720,7 +720,6 @@ export function ProfileView(props) {
                 <FeaturedCardPC featuredItem={featuredItem} library={library} items={items} onOpen={onOpen}
                   onPickFeatured={onSetFeatured ? () => setShowFeaturedPicker(true) : null}
                   onSaveNote={onSetFeatured && featuredItem ? (note) => onSetFeatured(featuredItem, note) : null} />
-                <FavCharactersCard chars={favChars} editable={!!onFavChars} onChange={onFavChars} onUploadImage={onUploadCharImage} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} />
                 {cursoList.length > 0 && (
                   <div className="pv2-curso" style={{ ...panel, borderRadius: 10 }}>
                     <InProgressHoverCss accent={accent} />
@@ -745,6 +744,7 @@ export function ProfileView(props) {
                     </div>
                   </div>
                 )}
+                <FavCharactersCard chars={favChars} editable={!!onFavChars} onChange={onFavChars} onUploadImage={onUploadCharImage} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} />
                 {items.length > 0 && (
                   <>
                     <ProfileActivity items={items} accent={accent} darkMode={panelDM} compact lang={lang} panelBg={panelBg ? computedPanelBg : null} onOpen={onOpen} />

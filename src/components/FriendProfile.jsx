@@ -341,7 +341,6 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
         </div>
         <div className="pv2-aside">
           <FeaturedCardPC featuredItem={featuredItem} library={data.library || {}} items={libItems} onOpen={openItem} readOnly />
-          <FavCharactersCard chars={normalizeChars(data.chars)} lang={lang} accent={accent} darkMode={darkMode} />
           {matchPill}
           {cursoV2.length > 0 && (
             <div className="pv2-curso" style={panelV2}>
@@ -365,6 +364,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
               </div>
             </div>
           )}
+          <FavCharactersCard chars={normalizeChars(data.chars)} lang={lang} accent={accent} darkMode={darkMode} />
           <ProfileActivity items={libItems} accent={accent} darkMode={pdm} compact lang={lang} panelBg={panelBg} onOpen={openItem} />
           {topGenresV2}
           <DiaryRecent items={libItems} count={diaryCountV2} onOpen={openItem} onSeeAll={() => setTab("diario")} />
