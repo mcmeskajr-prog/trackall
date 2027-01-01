@@ -6,6 +6,7 @@ import { useLang } from "../contexts/LangContext";
 import { findLibraryEntry, mediaIdCandidates } from "../lib/mediaIds";
 import { gradientFor } from "../lib/utils";
 import { MEDIA_TYPES, STATUS_OPTIONS, mediaLabel, statusLabel } from "../config/constants";
+import { MAX_FAVORITES_PER_TYPE } from "../config/limits";
 import { fetchMediaDetails } from "../api/details";
 import { fetchAniListSafe } from "../api/anilist";
 import { StarRating } from "./StarRating";
@@ -331,8 +332,9 @@ export function DetailModal({ item, library, onAdd, onRemove, onUpdateStatus, on
   const coverSrc = libItem?.customCover || currentItem.customCover || currentItem.cover;
   const isFavorite = favorites.some(f => f.id === currentItem.id);
   const isHallOfFame = hallOfFame.some(f => f.id === currentItem.id);
-  const canAddFavorite = !isFavorite && !isHallOfFame && favorites.length < 30; // o que está no Hall of Fame não é favorito
-  const favBlockedLabel = isHallOfFame ? (lang === "en" ? "Already in Hall of Fame" : "Já está no Hall of Fame") : useT("favoritesFull");
+  const favsOfType = favorites.filter(f => f.type === currentItem.type).length; // o limite é por tipo de média (ver config/limits)
+  const canAddFavorite = !isFavorite && !isHallOfFame && favsOfType < MAX_FAVORITES_PER_TYPE; // o que está no Hall of Fame não é favorito
+  const favBlockedLabel = isHallOfFame ? (lang === "en" ? "Already in Hall of Fame" : "Já está no Hall of Fame") : (lang === "en" ? `Favorites full for this type (max ${MAX_FAVORITES_PER_TYPE})` : `Favoritos cheios para este tipo (máx. ${MAX_FAVORITES_PER_TYPE})`);
   const canAddHallOfFame = !isHallOfFame && hallOfFame.length < 10;
   const favIcon = <ActionIcon name="heart" size={17} filled={isFavorite} slash={!isFavorite && !canAddFavorite} />;
   const hofIcon = <ActionIcon name="star" size={17} filled={isHallOfFame} slash={!isHallOfFame && !canAddHallOfFame} />;
