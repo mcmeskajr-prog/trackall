@@ -624,7 +624,7 @@ export function ProfileView(props) {
       {hofSection}
 
       {/* Telemóvel: personagens favoritas logo a seguir ao Hall of Fame */}
-      {isMobileDevice && (favChars.length > 0 || onFavChars) && <div style={{ padding: "0 16px", margin: "0 0 20px" }}><FavCharactersCard isMobile chars={favChars} editable={!!onFavChars} onChange={onFavChars} library={library} tmdbKey={tmdbKey} onOpenMedia={(c) => { const it = charMediaItem(c, library, findLibraryEntry); if (it && onOpen) onOpen(it); }} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} /></div>}
+      {isMobileDevice && (favChars.length > 0 || onFavChars) && <div style={{ padding: "0 16px", margin: "8px 0 22px" }}><FavCharactersCard isMobile chars={favChars} editable={!!onFavChars} onChange={onFavChars} library={library} tmdbKey={tmdbKey} onOpenMedia={(c) => { const it = charMediaItem(c, library, findLibraryEntry); if (it && onOpen) onOpen(it); }} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} /></div>}
 
       {/* Telemóvel: Recentes e Em curso logo a seguir ao Hall of Fame */}
       {isMobileDevice && items.length > 0 && (<>
