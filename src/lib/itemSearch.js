@@ -90,7 +90,7 @@ export function mapComicChar(c) {
 
 // ── Item feito à mão (personagem ou outra coisa) ──
 // `link` é um item da biblioteca ou dos resultados ({id,title}) — fica guardado como mediaId para abrir a obra de onde vem.
-export function makeManualItem({ title, cover = "", kind = "character", link = null } = {}) {
+export function makeManualItem({ title, cover = "", kind = "character", link = null, fit = null } = {}) {
   const t = String(title || "").trim().slice(0, 80);
   if (!t) return null;
   const isChar = kind === "character";
@@ -106,6 +106,7 @@ export function makeManualItem({ title, cover = "", kind = "character", link = n
     mediaCover: link?.cover || "",
     medias: link ? [{ id: link.id, type: link.type || "anime", title: link.title || "", cover: link.cover || "" }] : [],
     manual: true,
+    ...(fit ? { fit } : {}),
   };
 }
 

@@ -5,6 +5,8 @@ import { useLang } from "../contexts/LangContext";
 import { PICKER_TABS, searchPicker, searchLibraryItems, makeManualItem } from "../lib/itemSearch";
 import { compressImage, gradientFor } from "../lib/utils";
 import { persistImage } from "../lib/imageStore";
+import { fitStyle } from "../lib/favCharacters";
+import { FrameModal } from "./CharFrameModal";
 
 // Seletor "Adicionar" partilhado pelas Listas e pelas Tier Lists.
 // `inList`: itens que já lá estão (só leitura). Os que escolhes aqui só entram quando carregas em Concluído.
@@ -172,6 +174,8 @@ function ManualForm({ forceKind = null, workerUrl, tmdbKey, library, onCreate, a
   const [linkQ, setLinkQ] = useState("");
   const [link, setLink] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [fit, setFit] = useState(null); // enquadramento da imagem (só personagens)
+  const [framing, setFraming] = useState(false);
   const fileRef = useRef(null);
   const [src, setSrc] = useState("biblioteca"); // onde procurar a obra: biblioteca ou uma API
   const [apiRes, setApiRes] = useState([]);
@@ -199,7 +203,7 @@ function ManualForm({ forceKind = null, workerUrl, tmdbKey, library, onCreate, a
   };
 
   const create = () => {
-    const item = makeManualItem({ title: name, cover, kind, link });
+    const item = makeManualItem({ title: name, cover, kind, link, fit: kind === "character" && cover ? fit : null });
     if (item) onCreate(item);
   };
 
@@ -211,11 +215,13 @@ function ManualForm({ forceKind = null, workerUrl, tmdbKey, library, onCreate, a
     <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "18px 2px", display: "flex", gap: 20, flexWrap: "wrap", alignContent: "flex-start" }}>
       <div style={{ width: 120, flexShrink: 0 }}>
         <button onClick={() => fileRef.current?.click()} style={{ all: "unset", cursor: "pointer", display: "block", width: 120, aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", position: "relative", background: cover ? "transparent" : (darkMode ? "rgba(255,255,255,0.05)" : "#f1f5f9"), border: cover ? "none" : `1.5px dashed ${line}` }}>
-          {cover ? <img src={cover} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          {cover ? <img src={cover} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", ...fitStyle(fit) }} />
             : <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 8, fontSize: 12, color: muted, lineHeight: 1.4 }}>{busy ? "…" : (en ? "Add image" : "Adicionar imagem")}</span>}
         </button>
         <input ref={fileRef} type="file" accept="image/*" onChange={pickFile} style={{ display: "none" }} />
-        {cover && <button onClick={() => setCover("")} style={{ background: "none", border: "none", color: muted, cursor: "pointer", fontFamily: "inherit", fontSize: 12, marginTop: 6, padding: 0 }}>{en ? "Remove image" : "Tirar imagem"}</button>}
+        {cover && kind === "character" && <button onClick={() => setFraming(true)} style={{ display: "block", background: "none", border: "none", color: accent, cursor: "pointer", fontFamily: "inherit", fontSize: 12, fontWeight: 700, marginTop: 6, padding: 0 }}>{en ? "Adjust image" : "Ajustar imagem"}</button>}
+        {framing && <FrameModal c={{ name: name.trim() || (en ? "Character" : "Personagem"), img: cover, fit }} en={en} accent={accent} darkMode={darkMode} onClose={() => setFraming(false)} onSave={(f) => { setFit(f); setFraming(false); }} />}
+        {cover && <button onClick={() => { setCover(""); setFit(null); }} style={{ background: "none", border: "none", color: muted, cursor: "pointer", fontFamily: "inherit", fontSize: 12, marginTop: 6, padding: 0 }}>{en ? "Remove image" : "Tirar imagem"}</button>}
       </div>
       <div style={{ flex: 1, minWidth: 220, display: "flex", flexDirection: "column", gap: 12 }}>
         {!forceKind && <div style={{ display: "flex", gap: 18 }}>{kindBtn("character", en ? "Character" : "Personagem")}{kindBtn("other", en ? "Something else" : "Outra coisa")}</div>}
