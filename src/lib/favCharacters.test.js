@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { normalizeChars, addChar, removeChar, moveChar, charMediaItem, MAX_CHARS } from "./favCharacters";
+import { normalizeChars, addChar, removeChar, moveChar, charMediaItem, cleanFit, setCharFit, MAX_CHARS } from "./favCharacters";
 
 describe("favCharacters", () => {
   it("limita a 3, tira duplicados e base64", () => {
@@ -41,5 +41,13 @@ describe("favCharacters", () => {
     const find = (lib, id) => (lib[id] ? { key: id, item: lib[id] } : null);
     expect(charMediaItem(c, { "al-manga-2": { id: "al-manga-2", title: "meu manga" } }, find).title).toBe("meu manga");
     expect(charMediaItem(c, {}, find)).toMatchObject({ id: "al-anime-1", cover: "https://x/a.jpg" });
+  });
+  it("guarda o enquadramento só se foi ajustado e limita os valores", () => {
+    expect(cleanFit({ z: 1, x: 50, y: 50 })).toBeNull();
+    expect(cleanFit({ z: 9, x: -5, y: 120 })).toEqual({ z: 3, x: 0, y: 100 });
+    const l = setCharFit(normalizeChars([{ id: "a", name: "A" }, { id: "b", name: "B" }]), "b", { z: 1.5, x: 30, y: 60 });
+    expect(l[0].fit).toBeUndefined();
+    expect(l[1].fit).toEqual({ z: 1.5, x: 30, y: 60 });
+    expect(setCharFit(l, "b", { z: 1, x: 50, y: 50 })[1].fit).toBeUndefined();
   });
 });
