@@ -34,4 +34,12 @@ describe("favCharacters", () => {
     expect(charMediaItem(c, {}, find)).toMatchObject({ id: "al-anime-16498", title: "Shingeki", type: "anime" });
     expect(charMediaItem({ id: "z", name: "Sem obra" }, {}, find)).toBeNull();
   });
+  it("com várias obras abre a que está na biblioteca (ex.: só tens o mangá)", () => {
+    const [c] = normalizeChars([{ id: "a", name: "Rokuro", from: "Sousei no Onmyouji", mediaId: "al-anime-1", mediaType: "anime", medias: [
+      { id: "al-anime-1", type: "anime", title: "Sousei no Onmyouji", cover: "https://x/a.jpg" },
+      { id: "al-manga-2", type: "manga", title: "Twin Star Exorcists", cover: "https://x/m.jpg" }] }]);
+    const find = (lib, id) => (lib[id] ? { key: id, item: lib[id] } : null);
+    expect(charMediaItem(c, { "al-manga-2": { id: "al-manga-2", title: "meu manga" } }, find).title).toBe("meu manga");
+    expect(charMediaItem(c, {}, find)).toMatchObject({ id: "al-anime-1", cover: "https://x/a.jpg" });
+  });
 });

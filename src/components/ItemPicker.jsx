@@ -237,7 +237,7 @@ function ManualForm({ forceKind = null, workerUrl, tmdbKey, library, onCreate, a
               </div>
               <input value={linkQ} onChange={(e) => setLinkQ(e.target.value)} placeholder={src === "biblioteca" ? (en ? "Search your library…" : "Pesquisar na tua biblioteca…") : (en ? "Search the work…" : "Pesquisar a obra…")} style={field} />
               {linkResults.map((r) => (
-                <button key={r.id} onClick={() => setLink({ id: r.id, title: r.title, type: r.type || r.mediaType || src })} style={{ all: "unset", cursor: "pointer", display: "block", width: "100%", boxSizing: "border-box", padding: "8px 4px", fontSize: 13, color: text, borderBottom: `1px solid ${line}` }}>{r.title} <span style={{ color: muted, fontSize: 12 }}>{r.subtitle}</span></button>
+                <button key={r.id} onClick={() => setLink({ id: r.id, title: r.title, type: r.type || r.mediaType || src, cover: r.cover || "" })} style={{ all: "unset", cursor: "pointer", display: "block", width: "100%", boxSizing: "border-box", padding: "8px 4px", fontSize: 13, color: text, borderBottom: `1px solid ${line}` }}>{r.title} <span style={{ color: muted, fontSize: 12 }}>{r.subtitle}</span></button>
               ))}
             </>
           )}

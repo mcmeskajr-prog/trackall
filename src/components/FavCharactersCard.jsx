@@ -67,7 +67,7 @@ function CharPicker({ lang, chars, library, workerUrl, tmdbKey, onChange, onClos
   const inList = chars.map((c) => ({ id: c.id, title: c.name, cover: c.img, subtitle: c.from }));
   const done = (picked) => {
     let next = chars;
-    for (const it of picked) next = addChar(next, { id: it.id, name: it.title, img: it.cover || it.customCover || "", from: it.subtitle || "", mediaId: it.mediaId || "", mediaType: it.mediaType || "" });
+    for (const it of picked) next = addChar(next, { id: it.id, name: it.title, img: it.cover || it.customCover || "", from: it.subtitle || "", mediaId: it.mediaId || "", mediaType: it.mediaType || "", mediaCover: it.mediaCover || "", medias: it.medias || [] });
     onChange && onChange(next);
     onClose();
   };
