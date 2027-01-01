@@ -941,7 +941,6 @@ export default function TrackAll() {
   };
 
   const saveFavChars = async (list) => { const n = normalizeChars(list); setFavChars(n); await persistHall(undefined, undefined, undefined, n); };
-  const uploadCharImage = async (blob) => { if (!user) throw new Error(lang === "en" ? "Sign in to upload images." : "Inicia sessão para carregar imagens."); return supa.uploadImage(user.id, blob, `char-${Date.now()}.jpg`); };
 
   const toggleHallOfFame = async (item) => {
     const normalizedItem = normalizeMediaItem(item);
@@ -2389,7 +2388,6 @@ export default function TrackAll() {
           <Suspense fallback={null}><ProfileView
             favChars={favChars}
             onFavChars={saveFavChars}
-            onUploadCharImage={uploadCharImage}
             onOpenWrapped={wrappedOn ? () => setShowWrapped(true) : null}
             onOpenLibrary={openLibraryFiltered}
             onRemoveRevision={removeRewatch}
