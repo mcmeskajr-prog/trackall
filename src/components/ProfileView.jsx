@@ -26,6 +26,8 @@ import { RecentSection } from "./RecentSection";
 import { ProfileTabCompletos } from "./ProfileTabCompletos";
 import { ProfileTabDiario } from "./ProfileTabDiario";
 import { ProfileCard } from "./ProfileCard";
+import { FavCharactersCard } from "./FavCharactersCard";
+import { charMediaItem } from "../lib/favCharacters";
 import { ProfileStats } from "./ProfileStats";
 import { ProfileActivity } from "./ProfileActivity";
 import { ProfileEstatisticas } from "./ProfileEstatisticas";
@@ -64,7 +66,7 @@ function SectionAccordion({ title, darkMode, children }) {
 }
 
 export function ProfileView(props) {
-  const { profile, library, accent, bgColor, bgColorMobile, bgImage, bgImageMobile, bgSeparateDevices, onBgSeparateDevices, onBgImageMobile, onBgColorMobile, isMobileDevice, bgOverlay, bgBlur, bgParallax, legiblePanels, onLegiblePanels, darkMode, panelBg, panelOpacity, textContrast, textContrastMobile, sidebarColor, onUpdateProfile, onAccentChange, onBgChange, onBgImage, onBgOverlay, onBgBlur, onBgParallax, onPanelBg, onPanelOpacity, onTextContrast, onTextContrastMobile, onSidebarColor, onSavedThemes, onTmdbKey, tmdbKey, workerUrl, onWorkerUrl, onSignOut, userEmail, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onImportMihon, onImportPaperback, onImportLetterboxd, onImportAniList, onImportMal, onImportNotes, onImportGoodreads, onOpen, diaryPanel = null, lang = "en", useT = (k) => k, onChangeLang, userTierlists = [], userLikes = [], currentUserId = null, onCreateTierlist, onViewTierlist, onLikeTierlist, onDeleteTierlist, userCollections = [], userCollectionLikes = [], onCreateCollection, onViewCollection, onLikeCollection, onDeleteCollection, featuredItem = null, onSetFeatured, onOpenLibrary = null, onOpenWrapped = null, onReorderHallOfFame = null, onReorderFavorites = null, onSaveFeaturedNote = null } = props;
+  const { profile, library, accent, bgColor, bgColorMobile, bgImage, bgImageMobile, bgSeparateDevices, onBgSeparateDevices, onBgImageMobile, onBgColorMobile, isMobileDevice, bgOverlay, bgBlur, bgParallax, legiblePanels, onLegiblePanels, darkMode, panelBg, panelOpacity, textContrast, textContrastMobile, sidebarColor, onUpdateProfile, onAccentChange, onBgChange, onBgImage, onBgOverlay, onBgBlur, onBgParallax, onPanelBg, onPanelOpacity, onTextContrast, onTextContrastMobile, onSidebarColor, onSavedThemes, onTmdbKey, tmdbKey, workerUrl, onWorkerUrl, onSignOut, userEmail, favorites = [], onToggleFavorite, hallOfFame = [], onToggleHallOfFame, onImportMihon, onImportPaperback, onImportLetterboxd, onImportAniList, onImportMal, onImportNotes, onImportGoodreads, onOpen, diaryPanel = null, lang = "en", useT = (k) => k, onChangeLang, userTierlists = [], userLikes = [], currentUserId = null, onCreateTierlist, onViewTierlist, onLikeTierlist, onDeleteTierlist, userCollections = [], userCollectionLikes = [], onCreateCollection, onViewCollection, onLikeCollection, onDeleteCollection, featuredItem = null, onSetFeatured, onOpenLibrary = null, onOpenWrapped = null, onReorderHallOfFame = null, onReorderFavorites = null, onSaveFeaturedNote = null , favChars = [], onFavChars } = props;
   const { panelDark } = useTheme() || {};
   const panelDM = panelBg ? (panelDark ?? darkMode) : darkMode;
   const [tabsBg, setTabsBg] = useState(() => { try { return localStorage.getItem(TABS_BG_KEY) || ""; } catch { return ""; } });
@@ -87,6 +89,7 @@ export function ProfileView(props) {
   const [favFilterPref, setFavFilterPref] = useUiPref("trackall_profile_fav_filter"); // layout novo: lembra o último filtro
   const [favFilterTmp, setFavFilterTmp] = useState("all");
   const [layoutPrefEarly] = useUiPref("trackall_profile_layout");
+  const [statsPref] = useUiPref("trackall_profile_stats");
   const favFilter = !isMobileDevice && layoutPrefEarly !== "classic" ? favFilterPref : favFilterTmp;
   const setFavFilter = (v) => { setFavFilterTmp(v); setFavFilterPref(v); };
   const [moreOpen, setMoreOpen] = useState(false); // telemóvel: menu «⋯» dos separadores
@@ -615,10 +618,13 @@ export function ProfileView(props) {
       <div style={{ flex: 1, minWidth: 0, margin: "0 -16px", ...(isMobileDevice ? {} : { display: "flex", flexDirection: "column" }) }}>
 
       {/* ── Estatísticas (Fase 2) ── */}
-      {!isMobileDevice && <ProfileStats items={items} panelBg={panelBg ? computedPanelBg : null} onFilter={onOpenLibrary} />}
+      {!isMobileDevice && statsPref !== "off" && <ProfileStats items={items} panelBg={panelBg ? computedPanelBg : null} onFilter={onOpenLibrary} />}
 
       {/* ── Hall of Fame ── */}
       {hofSection}
+
+      {/* Telemóvel: personagens favoritas logo a seguir ao Hall of Fame */}
+      {isMobileDevice && (favChars.length > 0 || onFavChars) && <div style={{ padding: "0 16px", margin: "0 0 20px" }}><FavCharactersCard isMobile chars={favChars} editable={!!onFavChars} onChange={onFavChars} library={library} tmdbKey={tmdbKey} onOpenMedia={(c) => { const it = charMediaItem(c, library, findLibraryEntry); if (it && onOpen) onOpen(it); }} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} /></div>}
 
       {/* Telemóvel: Recentes e Em curso logo a seguir ao Hall of Fame */}
       {isMobileDevice && items.length > 0 && (<>
@@ -703,7 +709,7 @@ export function ProfileView(props) {
         const diaryCount = Math.min(15, 5 + 5 * (favRows - 1));
         return (
           <div style={{ padding: "8px 32px 0", maxWidth: 1600, margin: "0 auto", boxSizing: "border-box" }}>
-            <div style={{ margin: "0 0 12px" }}><ProfileStats compact items={items} panelBg={panelBg ? computedPanelBg : null} onFilter={onOpenLibrary} /></div>
+            {statsPref !== "off" && <div style={{ margin: "0 0 12px" }}><ProfileStats compact items={items} panelBg={panelBg ? computedPanelBg : null} onFilter={onOpenLibrary} /></div>}
             <style>{`.pv2-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}.pv2-aside{display:flex;flex-direction:column;gap:14px}@media (max-width:1180px){.pv2-grid{grid-template-columns:minmax(0,1fr)}.pv2-aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pv2-aside>*:first-child{grid-column:1 / -1}}`}</style>
             <div className="pv2-grid">
               <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 20 }}>
@@ -739,6 +745,7 @@ export function ProfileView(props) {
                     </div>
                   </div>
                 )}
+                <FavCharactersCard chars={favChars} editable={!!onFavChars} onChange={onFavChars} library={library} tmdbKey={tmdbKey} onOpenMedia={(c) => { const it = charMediaItem(c, library, findLibraryEntry); if (it && onOpen) onOpen(it); }} lang={lang} accent={accent} darkMode={panelDM} panelBg={panelBg ? computedPanelBg : null} workerUrl={workerUrl} />
                 {items.length > 0 && (
                   <>
                     <ProfileActivity items={items} accent={accent} darkMode={panelDM} compact lang={lang} panelBg={panelBg ? computedPanelBg : null} onOpen={onOpen} />

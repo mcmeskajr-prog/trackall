@@ -54,8 +54,11 @@ export function mapMedia(m) {
 }
 
 export function mapAniChar(c) {
-  const media = c?.media?.nodes?.[0];
+  const nodes = c?.media?.nodes || [];
+  const media = nodes[0];
   const isManga = media?.type === "MANGA";
+  // Uma personagem aparece em várias obras (anime + mangá…): guardamos até 4 para abrir a que tens na biblioteca.
+  const medias = nodes.map((n) => { const m = n.type === "MANGA"; return { id: `al-${m ? "manga" : "anime"}-${n.id}`, type: m ? "manga" : "anime", title: n.title?.romaji || "", cover: n.coverImage?.large || "" }; });
   return {
     id: `alchar-${c.id}`,
     title: c.name?.full || "",
@@ -65,6 +68,8 @@ export function mapAniChar(c) {
     itemType: "character",
     mediaId: media ? `al-${isManga ? "manga" : "anime"}-${media.id}` : null,
     mediaType: media ? (isManga ? "manga" : "anime") : null,
+    mediaCover: medias[0]?.cover || "",
+    medias,
   };
 }
 
@@ -98,6 +103,8 @@ export function makeManualItem({ title, cover = "", kind = "character", link = n
     itemType: isChar ? "character" : "manual",
     mediaId: link?.id || null,
     mediaType: link?.type || null,
+    mediaCover: link?.cover || "",
+    medias: link ? [{ id: link.id, type: link.type || "anime", title: link.title || "", cover: link.cover || "" }] : [],
     manual: true,
   };
 }
@@ -108,7 +115,7 @@ const aniUrls = (workerUrl) => ["https://graphql.anilist.co", ...(workerUrl ? [w
 export async function searchCharacters(q, workerUrl, deps = {}) {
   const run = deps.fetchAniList || fetchAniListSafe;
   // O texto vai como variável, nunca colado dentro da pergunta.
-  const query = `query($q:String){Page(perPage:24){characters(search:$q){id name{full} image{large} media(perPage:1,sort:POPULARITY_DESC){nodes{id type title{romaji}}}}}}`;
+  const query = `query($q:String){Page(perPage:24){characters(search:$q){id name{full} image{large} media(perPage:4,sort:POPULARITY_DESC){nodes{id type title{romaji} coverImage{large}}}}}}`;
   const data = await run(aniUrls(workerUrl), JSON.stringify({ query, variables: { q } }));
   return (data?.data?.Page?.characters || []).map(mapAniChar);
 }

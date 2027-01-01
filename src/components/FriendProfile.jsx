@@ -17,6 +17,8 @@ import { supa } from "../config/supabase";
 import { TiltCard } from "./TiltCard";
 import { InProgressHoverCss } from "./InProgressHoverCss";
 import { ProfileCard } from "./ProfileCard";
+import { FavCharactersCard } from "./FavCharactersCard";
+import { normalizeChars, charMediaItem } from "../lib/favCharacters";
 import { ProfileActivity } from "./ProfileActivity";
 import { ProfileEstatisticas } from "./ProfileEstatisticas";
 import { RecentSection } from "./RecentSection";
@@ -362,6 +364,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
               </div>
             </div>
           )}
+          <FavCharactersCard chars={normalizeChars(data.chars)} onOpenMedia={(c) => { const it = charMediaItem(c, null); if (it) openItem(it); }} lang={lang} accent={accent} darkMode={darkMode} />
           <ProfileActivity items={libItems} accent={accent} darkMode={pdm} compact lang={lang} panelBg={panelBg} onOpen={openItem} />
           {topGenresV2}
           <DiaryRecent items={libItems} count={diaryCountV2} onOpen={openItem} onSeeAll={() => setTab("diario")} />
@@ -435,6 +438,7 @@ export function FriendProfile({ info, data, library, onBack, onRemove, onOpenIte
                     <HofGridMobile readOnly list={hall.map(h => h.id === featuredId ? { ...h, _feat: true } : h)} accent={accent} darkMode={darkMode} lang={lang} library={data.library || {}} onOpen={openItem} />
                   </div>
                 )}
+                {normalizeChars(data.chars).length > 0 && <div style={{ padding: "0 16px", margin: "0 0 20px" }}><FavCharactersCard isMobile chars={normalizeChars(data.chars)} onOpenMedia={(c) => { const it = charMediaItem(c, null); if (it) openItem(it); }} lang={lang} accent={accent} darkMode={darkMode} /></div>}
                 {completed.length > 0 && <div style={{ padding: "0 16px", margin: "6px 0 18px" }}><RecentSection items={libItems} onOpen={openItem} showDiary={false} part="recent" bare inlineTitle={en ? "Recent" : "Recentes"} /></div>}
                 {inProgress.length > 0 && <div style={{ padding: "0 16px", margin: "6px 0 18px" }}><RecentSection items={libItems} onOpen={openItem} showDiary={false} part="curso" bare inlineTitle={en ? "In progress" : "Em curso"} /></div>}
                 {favTypes.length > 0 && (

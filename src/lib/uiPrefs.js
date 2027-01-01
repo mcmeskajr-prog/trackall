@@ -7,6 +7,7 @@ export const UI_PREF_DEFAULTS = {
   trackall_sidebar_glass: "55",    // 0–100: intensidade do vidro
   trackall_profile_layout: "new",  // new (banner + duas colunas) | classic — só no PC
   trackall_profile_fav_filter: "all",  // último filtro dos Favoritos no perfil (all | id do tipo)
+  trackall_profile_stats: "on",    // on | off — caixas de números no topo do perfil (PC)
   trackall_top_accent: "profile",  // profile (brilho no Perfil + linha nas outras) | all (como antes) | none
 };
 

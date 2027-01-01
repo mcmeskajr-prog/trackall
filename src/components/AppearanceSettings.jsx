@@ -48,6 +48,7 @@ export function AppearanceSettings({
   const [sbGlass, setSbGlass] = useUiPref("trackall_sidebar_glass");
   const [topAcc, setTopAcc] = useUiPref("trackall_top_accent");
   const [profLayout, setProfLayout] = useUiPref("trackall_profile_layout");
+  const [statsPref, setStatsPref] = useUiPref("trackall_profile_stats");
   const [previewOpen, setPreviewOpen] = useState(false);
   const [ratingStyle, setRatingStyleState] = useState(() => { try { return localStorage.getItem(RATING_STYLE_KEY) || "stars"; } catch { return "stars"; } });
   const [tabsBg, setTabsBgState] = useState(() => { try { return localStorage.getItem(TABS_BG_KEY) || ""; } catch { return ""; } });
@@ -357,6 +358,12 @@ export function AppearanceSettings({
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {[["new", en ? "New (banner + two columns)" : "Novo (banner + duas colunas)"], ["classic", en ? "Classic" : "Clássico"]].map(([v, l]) => (
               <button key={v} type="button" onClick={() => setProfLayout(v)} style={chip(profLayout === v)}>{l}</button>
+            ))}
+          </div>
+          <div style={{ ...eyebrow, marginTop: 16 }}>{en ? "Number boxes" : "Caixas de números"}</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {[["on", en ? "Show" : "Mostrar"], ["off", en ? "Hide" : "Esconder"]].map(([v, l]) => (
+              <button key={v} type="button" onClick={() => setStatsPref(v)} style={chip(statsPref === v)}>{l}</button>
             ))}
           </div>
         </section>

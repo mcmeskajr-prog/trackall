@@ -249,7 +249,7 @@ const supa = {
   async getFriendHall(friendId) {
     const { data } = await supabase.from('library').select('data').eq('user_id', friendId).eq('media_id', '__hall_of_fame__').maybeSingle();
     const d = data?.data || {};
-    return { hall: Array.isArray(d.hall) ? d.hall : [], featured: d.featured || null, layout: d.layout === 'classic' ? 'classic' : null };
+    return { hall: Array.isArray(d.hall) ? d.hall : [], featured: d.featured || null, layout: d.layout === 'classic' ? 'classic' : null, chars: Array.isArray(d.chars) ? d.chars : [] };
   },
 
   async getFriendProfile(friendId) {
@@ -266,7 +266,7 @@ const supa = {
       supa.getFriendHall(friendId).catch(() => ({ hall: [], featured: null, layout: null })),
     ]);
     const hall = hallRow.hall.length ? hallRow.hall : (Array.isArray(profile?.hall_of_fame) ? profile.hall_of_fame : []);
-    return { profile, library, hall, featured: hallRow.featured, layout: hallRow.layout || null };
+    return { profile, library, hall, featured: hallRow.featured, layout: hallRow.layout || null, chars: hallRow.chars || [] };
   },
 
   // Atividade recente de vários amigos numa só consulta (só campos leves, só "completo"/"assistindo",

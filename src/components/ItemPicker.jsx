@@ -8,11 +8,12 @@ import { persistImage } from "../lib/imageStore";
 
 // Seletor "Adicionar" partilhado pelas Listas e pelas Tier Lists.
 // `inList`: itens que já lá estão (só leitura). Os que escolhes aqui só entram quando carregas em Concluído.
-export function ItemPicker({ inList = [], library, workerUrl, tmdbKey, title, onDone, onClose, zIndex = 170 }) {
+export function ItemPicker({ inList = [], library, workerUrl, tmdbKey, title, onDone, onClose, zIndex = 170, tabs = null, initialTab = "biblioteca", max = null, manualKind = null, listLabel = null }) {
   const { accent, darkMode, isMobileDevice } = useTheme();
   const { lang } = useLang();
   const en = lang === "en";
-  const [tab, setTab] = useState("biblioteca");
+  const [tab, setTab] = useState(initialTab);
+  const tabList = tabs ? PICKER_TABS.filter((t) => tabs.includes(t.id)) : PICKER_TABS;
   const [q, setQ] = useState("");
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -47,17 +48,21 @@ export function ItemPicker({ inList = [], library, workerUrl, tmdbKey, title, on
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  const full = max != null && inList.length + picked.length >= max; // limite de itens (ex.: 3 personagens)
   const toggle = (item) => {
     if (inListIds.has(item.id)) return;
-    setPicked((p) => (p.some((x) => x.id === item.id) ? p.filter((x) => x.id !== item.id) : [...p, item]));
+    setPicked((p) => {
+      if (p.some((x) => x.id === item.id)) return p.filter((x) => x.id !== item.id);
+      return max != null && inList.length + p.length >= max ? p : [...p, item];
+    });
   };
 
   const tile = (item) => {
     const already = inListIds.has(item.id);
     const on = pickedIds.has(item.id);
     return (
-      <button key={item.id} onClick={() => toggle(item)} disabled={already} title={item.title}
-        style={{ all: "unset", cursor: already ? "default" : "pointer", display: "flex", flexDirection: "column", gap: 5, minWidth: 0, opacity: already ? 0.45 : 1, WebkitTapHighlightColor: "transparent" }}>
+      <button key={item.id} onClick={() => toggle(item)} disabled={already || (full && !on)} title={item.title}
+        style={{ all: "unset", cursor: already ? "default" : "pointer", display: "flex", flexDirection: "column", gap: 5, minWidth: 0, opacity: already ? 0.45 : (full && !on ? 0.4 : 1), WebkitTapHighlightColor: "transparent" }}>
         <div style={{ position: "relative", aspectRatio: "2/3", borderRadius: 3, overflow: "hidden", background: gradientFor(item.id), boxShadow: on ? `0 0 0 2.5px ${accent}, 0 0 14px ${accent}88` : "0 2px 8px rgba(0,0,0,0.25)" }}>
           {item.cover ? <img src={item.cover} alt="" loading="lazy" draggable={false} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} onError={(e) => { e.currentTarget.style.display = "none"; }} />
             : <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 6, fontSize: 11, fontWeight: 700, color: "#fff", lineHeight: 1.2 }}>{item.title}</span>}
@@ -91,7 +96,7 @@ export function ItemPicker({ inList = [], library, workerUrl, tmdbKey, title, on
   const panel = (
     <div style={{ display: "flex", flexDirection: "column", minHeight: 0, flex: isMobileDevice ? "0 0 auto" : "0 0 264px", width: isMobileDevice ? "auto" : 264, borderLeft: isMobileDevice ? "none" : `1px solid ${line}`, borderTop: isMobileDevice ? `1px solid ${line}` : "none", padding: isMobileDevice ? "10px 16px calc(12px + env(safe-area-inset-bottom, 0px))" : "18px 18px 16px" }}>
       <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", color: muted, marginBottom: isMobileDevice ? 8 : 12, textTransform: "uppercase" }}>
-        {en ? "In the list" : "Na lista"} · {total}{picked.length > 0 ? ` (+${picked.length})` : ""}
+        {listLabel ? (en ? listLabel.en : listLabel.pt) : (en ? "In the list" : "Na lista")} · {total}{max != null ? ` / ${max}` : ""}{picked.length > 0 ? ` (+${picked.length})` : ""}
       </div>
       {!isMobileDevice && (
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
@@ -128,14 +133,14 @@ export function ItemPicker({ inList = [], library, workerUrl, tmdbKey, title, on
           {!manual && <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} style={field} />}
           <div style={{ display: "flex", alignItems: "flex-end", gap: 18, borderBottom: `1px solid ${line}`, margin: "12px 0 0", flexShrink: 0 }}>
             <div style={{ display: "flex", gap: 18, overflowX: "auto", scrollbarWidth: "none", flex: 1, minWidth: 0 }}>
-              {PICKER_TABS.map((t) => (
+              {tabList.map((t) => (
                 <button key={t.id} onClick={() => { setTab(t.id); setManual(false); }} style={{ all: "unset", flexShrink: 0, cursor: "pointer", padding: "8px 0", fontSize: 13, fontWeight: 700, color: tab === t.id && !manual ? text : muted, borderBottom: `2px solid ${tab === t.id && !manual ? accent : "transparent"}`, marginBottom: -1 }}>{tabLabel(t)}</button>
               ))}
             </div>
             <button onClick={() => setManual(true)} style={{ all: "unset", flexShrink: 0, cursor: "pointer", padding: "8px 0", fontSize: 13, fontWeight: 700, color: manual ? text : accent, borderBottom: `2px solid ${manual ? accent : "transparent"}`, marginBottom: -1 }}>{en ? "+ By hand" : "+ À mão"}</button>
           </div>
           {manual ? (
-            <ManualForm library={library} onCreate={(item) => { setPicked((p) => [...p, item]); setManual(false); }} {...{ accent, darkMode, text, muted, line, field, en }} />
+            <ManualForm forceKind={manualKind} workerUrl={workerUrl} tmdbKey={tmdbKey} library={library} onCreate={(item) => { setPicked((p) => (max != null && inList.length + p.length >= max ? p : [...p, item])); setManual(false); }} {...{ accent, darkMode, text, muted, line, field, en }} />
           ) : (
             <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "16px 2px 18px" }}>
               {results.length > 0 ? (
@@ -160,15 +165,27 @@ export function ItemPicker({ inList = [], library, workerUrl, tmdbKey, title, on
   );
 }
 
-function ManualForm({ library, onCreate, accent, darkMode, text, muted, line, field, en }) {
+function ManualForm({ forceKind = null, workerUrl, tmdbKey, library, onCreate, accent, darkMode, text, muted, line, field, en }) {
   const [name, setName] = useState("");
   const [cover, setCover] = useState("");
-  const [kind, setKind] = useState("character");
+  const [kind, setKind] = useState(forceKind || "character");
   const [linkQ, setLinkQ] = useState("");
   const [link, setLink] = useState(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
-  const linkResults = useMemo(() => (linkQ.trim() && !link ? searchLibraryItems(library, linkQ, { limit: 5 }) : []), [library, linkQ, link]);
+  const [src, setSrc] = useState("biblioteca"); // onde procurar a obra: biblioteca ou uma API
+  const [apiRes, setApiRes] = useState([]);
+  const libResults = useMemo(() => (src === "biblioteca" && linkQ.trim() && !link ? searchLibraryItems(library, linkQ, { limit: 5 }) : []), [library, linkQ, link, src]);
+  useEffect(() => {
+    if (src === "biblioteca" || link || linkQ.trim().length < 2) { setApiRes([]); return; }
+    let dead = false;
+    const t = setTimeout(async () => {
+      try { const r = await searchPicker(src, linkQ.trim(), { library, workerUrl, tmdbKey }); if (!dead) setApiRes((r || []).slice(0, 6)); } catch { if (!dead) setApiRes([]); }
+    }, 350);
+    return () => { dead = true; clearTimeout(t); };
+  }, [src, linkQ, link, library, workerUrl, tmdbKey]);
+  const linkResults = src === "biblioteca" ? libResults : apiRes;
+  const SRC = [["biblioteca", en ? "Library" : "Biblioteca"], ["anime", "Anime"], ["manga", en ? "Manga" : "Mangá"], ["filmes", en ? "Movies" : "Filmes"], ["series", en ? "Series" : "Séries"], ["jogos", en ? "Games" : "Jogos"]];
 
   const pickFile = async (e) => {
     const f = e.target.files?.[0];
@@ -201,7 +218,7 @@ function ManualForm({ library, onCreate, accent, darkMode, text, muted, line, fi
         {cover && <button onClick={() => setCover("")} style={{ background: "none", border: "none", color: muted, cursor: "pointer", fontFamily: "inherit", fontSize: 12, marginTop: 6, padding: 0 }}>{en ? "Remove image" : "Tirar imagem"}</button>}
       </div>
       <div style={{ flex: 1, minWidth: 220, display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ display: "flex", gap: 18 }}>{kindBtn("character", en ? "Character" : "Personagem")}{kindBtn("other", en ? "Something else" : "Outra coisa")}</div>
+        {!forceKind && <div style={{ display: "flex", gap: 18 }}>{kindBtn("character", en ? "Character" : "Personagem")}{kindBtn("other", en ? "Something else" : "Outra coisa")}</div>}
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder={en ? "Name" : "Nome"} maxLength={80} style={field} />
         <input value={cover.startsWith("data:") ? "" : cover} onChange={(e) => setCover(e.target.value)} placeholder={en ? "…or an image address" : "…ou o endereço de uma imagem"} style={field} />
         <div>
@@ -213,9 +230,14 @@ function ManualForm({ library, onCreate, accent, darkMode, text, muted, line, fi
             </div>
           ) : (
             <>
-              <input value={linkQ} onChange={(e) => setLinkQ(e.target.value)} placeholder={en ? "Search your library…" : "Pesquisar na tua biblioteca…"} style={field} />
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 14, marginBottom: 8 }}>
+                {SRC.map(([id, label]) => (
+                  <button key={id} type="button" onClick={() => setSrc(id)} style={{ all: "unset", cursor: "pointer", fontSize: 12, fontWeight: 700, padding: "2px 0", color: src === id ? text : muted, borderBottom: `2px solid ${src === id ? accent : "transparent"}` }}>{label}</button>
+                ))}
+              </div>
+              <input value={linkQ} onChange={(e) => setLinkQ(e.target.value)} placeholder={src === "biblioteca" ? (en ? "Search your library…" : "Pesquisar na tua biblioteca…") : (en ? "Search the work…" : "Pesquisar a obra…")} style={field} />
               {linkResults.map((r) => (
-                <button key={r.id} onClick={() => setLink({ id: r.id, title: r.title, type: r.type })} style={{ all: "unset", cursor: "pointer", display: "block", width: "100%", boxSizing: "border-box", padding: "8px 4px", fontSize: 13, color: text, borderBottom: `1px solid ${line}` }}>{r.title} <span style={{ color: muted, fontSize: 12 }}>{r.subtitle}</span></button>
+                <button key={r.id} onClick={() => setLink({ id: r.id, title: r.title, type: r.type || r.mediaType || src, cover: r.cover || "" })} style={{ all: "unset", cursor: "pointer", display: "block", width: "100%", boxSizing: "border-box", padding: "8px 4px", fontSize: 13, color: text, borderBottom: `1px solid ${line}` }}>{r.title} <span style={{ color: muted, fontSize: 12 }}>{r.subtitle}</span></button>
               ))}
             </>
           )}
